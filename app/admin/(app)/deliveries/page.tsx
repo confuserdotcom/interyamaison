@@ -7,7 +7,7 @@ import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
 import { DELIVERY_STATES,
-  type TripRow, deliveriesView, deliveryTotals, fromReady, fromTrip, groupDeliveryItems, legacyDeliveriesQuery, optionsOf, selectDeliveries,
+  type ReadyRow, type TripRow, deliveriesView, deliveryTotals, fromReady, fromTrip, groupDeliveryItems, legacyDeliveriesQuery, optionsOf, selectDeliveries,
 } from "@/lib/deliveries/view";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
@@ -19,6 +19,11 @@ export async function generateMetadata() {
 }
 
 const COLS = "id, order_id, number, client_name, client_phone, mode, status, planned_on, slot, city, client_city, driver_id, install, courier, tracking, tracking_url, cod_c, items_n, delivered_at, created_at";
+// the same without the cash to collect
+const WORK_COLS = "id, order_id, number, client_name, client_phone, mode, status, planned_on, slot, city, client_city, driver_id, install, courier, tracking, tracking_url, items_n, delivered_at, created_at";
+
+/** a trip as either list gives it: the cash to collect only to those who may read the order */
+type Trip = Omit<TripRow, "cod_c"> & { order_id: string; cod_c?: number };
 
 /**
  * The deliveries as one view (CON-173, ADR 0007): what is still to make, the ready orders nobody
@@ -47,11 +52,21 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   weekAgo.setUTCDate(weekAgo.getUTCDate() - 7);
   const day = weekAgo.toISOString().slice(0, 10);
   const since = localToUtc(`${day}T00:00`) ?? new Date(`${day}T00:00:00Z`);
+  // the artisan may not read the orders, which hold prices: the database hands them these lists instead (CON-435)
+  const trips = () => (orders ? sb.from("delivery_list").select(COLS) : sb.rpc("workshop_deliveries").select(WORK_COLS));
+  const readyOrders = async (a: number, b: number) => {
+    if (orders) {
+      const { data, error } = await sb.from("orders").select("id, number, due_on, created_at, clients!inner(name, phone, city)").eq("status", "ready").order("due_on", { ascending: true, nullsFirst: false }).order("id").range(a, b);
+      return { data: data?.map(({ clients: c, ...o }): ReadyRow => ({ ...o, client_name: c.name, client_phone: c.phone, client_city: c.city })) ?? null, error };
+    }
+    const { data, error } = await sb.rpc("workshop_orders").select("id, number, due_on, created_at, client_name, client_city").eq("status", "ready").order("due_on", { ascending: true, nullsFirst: false }).order("id").range(a, b);
+    return { data: data?.map((o): ReadyRow => ({ ...o, client_phone: null })) ?? null, error };
+  };
   // every row, not only the first 1000 one read returns: the counts and totals are over the whole list
   const [open, done, ready, team] = await Promise.all([
-    readAll((a, b) => sb.from("delivery_list").select(COLS).in("status", ["planned", "out"]).order("planned_on", { ascending: true, nullsFirst: false }).order("created_at").order("id").range(a, b), (d) => d.id!),
-    readAll((a, b) => sb.from("delivery_list").select(COLS).eq("status", "delivered").gte("delivered_at", since.toISOString()).order("delivered_at", { ascending: false }).order("id").range(a, b), (d) => d.id!),
-    readAll((a, b) => sb.from("orders").select("id, number, due_on, created_at, clients!inner(name, phone, city)").eq("status", "ready").order("due_on", { ascending: true, nullsFirst: false }).order("id").range(a, b), (o) => o.id),
+    readAll<Trip>((a, b) => trips().in("status", ["planned", "out"]).order("planned_on", { ascending: true, nullsFirst: false }).order("created_at").order("id").range(a, b), (d) => d.id!),
+    readAll<Trip>((a, b) => trips().eq("status", "delivered").gte("delivered_at", since.toISOString()).order("delivered_at", { ascending: false }).order("id").range(a, b), (d) => d.id!),
+    readAll(readyOrders, (o) => o.id),
     sb.from("profiles").select("id, full_name"),
   ]);
 
@@ -59,9 +74,8 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   const driver = (id: string) => names.get(id) ?? t("Ancien membre");
   const planned = new Set(open.rows.map((d) => d.order_id));
   const all = [
-    ...[...open.rows, ...done.rows].flatMap((d) => fromTrip(d as TripRow, today, driver) ?? []),
-    ...ready.rows.filter((o) => !planned.has(o.id)).map((o) =>
-      fromReady({ id: o.id, number: o.number, due_on: o.due_on, created_at: o.created_at, client_name: o.clients.name, client_phone: o.clients.phone, client_city: o.clients.city })),
+    ...[...open.rows, ...done.rows].flatMap((d) => fromTrip({ cod_c: 0, ...d }, today, driver) ?? []),
+    ...ready.rows.filter((o) => !planned.has(o.id)).map(fromReady),
   ];
   const items = selectDeliveries(all, query);
   const narrowed = query.q !== "" || Object.keys(query.f).length > 0;

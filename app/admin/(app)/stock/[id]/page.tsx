@@ -46,7 +46,7 @@ export default async function Material({ params, searchParams }: { params: Promi
   const icon = (I: typeof PencilLine) => <I aria-hidden="true" strokeWidth={1.75} />;
 
   // the one next step (CON-253, spec D13): say what came in or went out; nothing moves once archived
-  const primary = m.active ? <MoveForm id={m.id!} version={m.version!} unit={unit} name={m.name!} main /> : null;
+  const primary = m.active ? <MoveForm id={m.id!} version={m.version!} unit={unit} name={m.name!} main receives={me.role !== "artisan"} /> : null;
   const items: ActionMenuItem[] = [];
   if (buys && m.active && m.supplier_id) items.push({ id: "buy", label: t("Commander"), icon: icon(ShoppingCart), href: `/admin/stock/commandes/new?fournisseur=${m.supplier_id}` });
   if (buys) items.push({ id: "edit", label: t("Modifier"), icon: icon(PencilLine), href: "#modifier" });

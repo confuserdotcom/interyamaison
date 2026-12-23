@@ -52,8 +52,12 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const to = localToUtc(`${next}T00:00`) ?? new Date(`${next}T00:00:00Z`);
 
   const sb = await supabaseServer();
-  const [{ data: trips, error: e1 }, { data: visits, error: e2 }, { data: team }] = await Promise.all([
-    sb.from("delivery_list").select("id, number, client_name, mode, status, planned_on, slot, city, client_city, driver_id, install, courier")
+  // the artisan may not read the orders, which hold prices: the database hands them this list instead,
+  // and the rows are plain, because an order's page would refuse them (CON-435)
+  const opens = can(me.role, "sales.read");
+  const trips = () => (opens ? sb.from("delivery_list") : sb.rpc("workshop_deliveries"));
+  const [{ data: planned, error: e1 }, { data: visits, error: e2 }, { data: team }] = await Promise.all([
+    trips().select("id, number, client_name, mode, status, planned_on, slot, city, client_city, driver_id, install, courier")
       .in("status", ["planned", "out", "delivered"]).gte("planned_on", monday).lt("planned_on", next),
     sb.from("appointment_list").select("id, kind, status, starts_at, minutes, address, city, staff_id, client_id, client_name, client_city, request_number")
       .neq("status", "cancelled").gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()),
@@ -62,7 +66,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
 
   const items: CalItem[] = [
-    ...(trips ?? []).map((d): CalItem => {
+    ...(planned ?? []).map((d): CalItem => {
       const van = d.mode === "van";
       const slot = isSlot(d.slot) ? d.slot : null;
       return {
@@ -86,7 +90,8 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   ];
   // nothing booked or planned ever, not only this week: the page says what it is for (CON-314)
   const fresh = !e1 && !e2 && items.length === 0 && (await Promise.all([
-    sb.from("delivery_list").select("id", { count: "exact", head: true }).in("status", ["planned", "out", "delivered"]),
+    (opens ? sb.from("delivery_list").select("id", { count: "exact", head: true }) : sb.rpc("workshop_deliveries", undefined, { count: "exact", head: true }))
+      .in("status", ["planned", "out", "delivered"]),
     sb.from("appointment_list").select("id", { count: "exact", head: true }).neq("status", "cancelled"),
   ])).every((r) => !r.error && r.count === 0);
   const booker = can(me.role, "sales.write");
@@ -163,21 +168,20 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                 </h2>
                 {list.length === 0 ? <p className="text-sm text-[var(--color-text-secondary)]">{t("Rien de prévu.")}</p> : (
                   <ul className="flex list-none flex-col gap-1.5 p-0">
-                    {list.map((i) => (
-                      <li key={i.key}>
-                        <Link
-                          href={i.href}
-                          className={`flex min-h-11 min-w-0 flex-col rounded-[var(--radius-element)] border border-l-4 border-[var(--color-border)] px-2.5 py-2 text-sm [overflow-wrap:anywhere] no-underline hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 md:min-h-9 ${TINT[i.kind]} ${i.done ? "opacity-60" : ""}`}
-                          data-cal={i.kind} data-cal-done={i.done ? "1" : undefined}
-                        >
+                    {list.map((i) => {
+                      const look = `flex min-h-11 min-w-0 flex-col rounded-[var(--radius-element)] border border-l-4 border-[var(--color-border)] px-2.5 py-2 text-sm [overflow-wrap:anywhere] no-underline ${opens ? "hover:bg-[var(--color-overlay-hover)]" : ""} focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 md:min-h-9 ${TINT[i.kind]} ${i.done ? "opacity-60" : ""}`;
+                      const marks = { className: look, "data-cal": i.kind, "data-cal-done": i.done ? "1" : undefined };
+                      const body = (
+                        <>
                           <span className="font-semibold tabular-nums">{i.when}</span>
                           <span className="text-xs font-semibold text-[var(--k)]">{t(CAL_LABEL[i.kind])}{i.done ? t(", fait") : ""}</span>
                           <strong className="font-medium">{i.who}</strong>
                           {i.what && <span className="text-[var(--color-text-secondary)]">{i.what}</span>}
                           {i.person && !UUID.test(qui) && <span className="text-[var(--color-text-secondary)]">{names.get(i.person) ?? t("Ancien membre")}</span>}
-                        </Link>
-                      </li>
-                    ))}
+                        </>
+                      );
+                      return <li key={i.key}>{opens ? <Link href={i.href} {...marks}>{body}</Link> : <div {...marks}>{body}</div>}</li>;
+                    })}
                   </ul>
                 )}
               </li>

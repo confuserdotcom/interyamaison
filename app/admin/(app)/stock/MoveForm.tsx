@@ -22,14 +22,18 @@ type K = keyof typeof WORDS;
  * list had three buttons and an inline form per row); receiving is the usual move, so it is
  * the one picked first.
  */
-export function MoveForm({ id, version, unit, name, main = false }: {
+export function MoveForm({ id, version, unit, name, main = false, receives = true }: {
   id: string; version: number; unit: Unit; name: string;
   /** it is the page's next step (the material's own page): the solid button */
   main?: boolean;
+  /** may write down what came in, and its price; the database refuses the artisan, who counts and takes out */
+  receives?: boolean;
 }) {
   const t = useT();
+  const kinds = (Object.keys(WORDS) as K[]).filter((k) => receives || k !== "receive");
+  const first: K = receives ? "receive" : "count";
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<K>("receive");
+  const [kind, setKind] = useState<K>(first);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -51,7 +55,7 @@ export function MoveForm({ id, version, unit, name, main = false }: {
 
   return (
     <>
-      <button type="button" className={main ? primary : quiet} onClick={() => { setKind("receive"); setError(undefined); setOpen(true); }}
+      <button type="button" className={main ? primary : quiet} onClick={() => { setKind(first); setError(undefined); setOpen(true); }}
         aria-label={t("Mouvement de stock : {name}", { name })} data-move-open>
         {t("Mouvement")}
       </button>
@@ -68,8 +72,8 @@ export function MoveForm({ id, version, unit, name, main = false }: {
         >
           {/* key: a new kind starts with empty fields */}
           <form id={formId} key={kind} action={submit} className="flex flex-col gap-4" aria-label={`${t(w.btn)} : ${name}`} data-move-form={kind} data-move-for={id}>
-            <Segmented<K> label={t("Mouvement")} value={kind} onValueChange={(k) => { setKind(k); setError(undefined); }} className="grid grid-cols-3 md:inline-flex"
-              options={(Object.keys(WORDS) as K[]).map((k) => ({ value: k, label: t(WORDS[k].btn), attrs: { "data-move-kind": k } }))} />
+            <Segmented<K> label={t("Mouvement")} value={kind} onValueChange={(k) => { setKind(k); setError(undefined); }} className={`grid ${receives ? "grid-cols-3" : "grid-cols-2"} md:inline-flex`}
+              options={kinds.map((k) => ({ value: k, label: t(WORDS[k].btn), attrs: { "data-move-kind": k } }))} />
             <FormField label={`${t(w.qty)} (${t(UNIT_LABEL[unit])})`} hint={t(w.help)}>
 
               <input name="qty" inputMode="decimal" autoComplete="off" required className={field} data-move-qty autoFocus />

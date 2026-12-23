@@ -30,7 +30,7 @@ function stockFields(t: T, suppliers: readonly { value: string; label: string }[
   ];
 }
 
-export function StockView({ query, counts, saved, items, keep, sections, suppliers, low, archived, any, capped, failed, buyer, tabs, lang }: {
+export function StockView({ query, counts, saved, items, keep, sections, suppliers, low, archived, any, capped, failed, buyer, receives, tabs, lang }: {
   query: ViewQuery;
   counts: TabCounts;
   saved: SavedTab[];
@@ -48,6 +48,8 @@ export function StockView({ query, counts, saved, items, keep, sections, supplie
   failed: boolean;
   /** may order and add materials */
   buyer: boolean;
+  /** may write down what came in (not the artisan) */
+  receives: boolean;
   /** Matériaux, Inventaire, Bons de commande, Fournisseurs */
   tabs: ReactNode;
   lang: AdminLang;
@@ -122,7 +124,7 @@ export function StockView({ query, counts, saved, items, keep, sections, supplie
             { key: "name", label: t("Matériau"), sort: "name", cell: (m) => <Name m={m} t={t} /> },
             { key: "supplier", label: t("Fournisseur"), hideOnPhone: true, cell: (m) => m.supplier ?? "—" },
             { key: "left", label: t("Libre"), sort: "left", numeric: true, cell: (m) => <Left m={m} t={t} /> },
-            { key: "actions", label: t("Actions"), numeric: true, cell: (m) => <Actions m={m} buyer={buyer} t={t} /> },
+            { key: "actions", label: t("Actions"), numeric: true, cell: (m) => <Actions m={m} buyer={buyer} receives={receives} t={t} /> },
           ]}
         />
       ) : any || narrowed ? (
@@ -176,7 +178,7 @@ function Left({ m, t }: { m: MaterialItem; t: T }) {
 }
 
 /** above the row's own link, which covers the whole row */
-function Actions({ m, buyer, t }: { m: MaterialItem; buyer: boolean; t: T }) {
+function Actions({ m, buyer, receives, t }: { m: MaterialItem; buyer: boolean; receives: boolean; t: T }) {
   if (m.level === "archived") return null;
   return (
     <span className="relative z-[1] inline-flex items-center justify-end gap-2 max-md:flex-col max-md:items-stretch">
@@ -190,7 +192,7 @@ function Actions({ m, buyer, t }: { m: MaterialItem; buyer: boolean; t: T }) {
           <ShoppingCart aria-hidden="true" size={16} strokeWidth={1.75} />{t("Commander")}
         </Link>
       )}
-      <MoveForm id={m.id} version={m.version} unit={m.unit} name={m.name} />
+      <MoveForm id={m.id} version={m.version} unit={m.unit} name={m.name} receives={receives} />
     </span>
   );
 }

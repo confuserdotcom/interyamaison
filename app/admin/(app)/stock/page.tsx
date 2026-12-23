@@ -64,7 +64,8 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
         capped={capped}
         failed={failed}
         buyer={can(me.role, "purchasing.write")}
-        tabs={<StockNav here="materials" />}
+        receives={me.role !== "artisan"}
+        tabs={<StockNav here="materials" role={me.role} />}
         lang={lang}
       />
     </>
