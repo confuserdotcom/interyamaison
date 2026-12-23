@@ -14,6 +14,8 @@ export const DELIVERIES: Record<string, string> = {
   "Plus tard": "Later",
   "{n} aujourd'hui": "{n} today",
   "{n} en retard": "{n} late",
+  "{n} à venir": "{n} coming up",
+  "{n} sans date": "{n} without a date",
   "{n} chez le coursier": "{n} with the courier",
   "{n} prête sans livraison": "{n} ready, no delivery planned",
   "{n} prêtes sans livraison": "{n} ready, no delivery planned",

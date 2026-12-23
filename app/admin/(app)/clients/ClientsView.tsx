@@ -87,7 +87,7 @@ const T = {
   },
 } as const;
 
-const mad = (n: number, lang: Lang) => (n ? `${new Intl.NumberFormat(lang === "fr" ? "fr-MA" : "en-GB").format(n)} MAD` : "—");
+const mad = (n: number, lang: Lang) => (n ? `${new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-GB").format(n)} MAD` : "—");
 
 /** "il y a 12 jours", "3 months ago": how long since the last contact, measured from the server's now */
 function since(iso: string, now: string, lang: Lang): string {

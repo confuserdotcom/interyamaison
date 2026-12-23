@@ -87,6 +87,8 @@ jobs:
           # stops ("column client_auth_method ... does not exist", live v2.199.0, CLI v2.198.0).
           v=$(curl -sf -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_URL/auth/v1/health" | jq -r .version)
           case "$v" in v[0-9]*) mkdir -p supabase/.temp && echo "$v" > supabase/.temp/gotrue-version && echo "auth $v, as live" ;; *) echo "::warning::could not read the live auth version" ;; esac
+          # its ports, kept from outgoing connections (ci.yml, "Keep Supabase's ports free")
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54330
           npx --prefix "$GITHUB_WORKSPACE" supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
           "$GITHUB_WORKSPACE/scripts/backup/restore-check.sh" "$RUNNER_TEMP/backup/db" supabase_db_drill | tee "$RUNNER_TEMP/restore.txt"
       - name: Put the files back into the blank Supabase and read each one back
