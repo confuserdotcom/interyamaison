@@ -146,7 +146,7 @@ How the mirrors in `public/photos` were shot (CON-408). There is one photo per m
    - `--shape frame` for brass.
 
    Look at every cutout on a coloured background before going on.
-2. **The other finishes of a frame**: `npm run imagegen -- refinish --in sable-brass.png --colour "#2b2420" --out sable-black.png` repaints the frame's own pixels in the swatch from `catalogue/choices.csv`, keeping their light and shade. Then use the file in a shoot list with `"cut": "none"`.
+2. **The other finishes of a frame**: `npm run imagegen -- refinish --in sable-brass.png --colour "#2b2420" --out sable-black.png` repaints the frame's own pixels in the swatch from `catalogue/choices.csv`, keeping their light and shade. The frame is painted as one unbroken band: colour only measures its width, so the pale spots where brass reflects a white ceiling are painted too. Then use the file in a shoot list with `"cut": "none"`.
 3. **Rooms**:
    - The studio wall and the 16:9 rooms are FLUX `edit`s of the rooms we have: the same room "photographed wider" or "at night".
    - An evening room makes an LED read as switched on. An edit at the same aspect keeps the geometry, so a wall measured on the day photo still holds.

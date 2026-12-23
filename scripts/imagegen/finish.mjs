@@ -46,27 +46,85 @@ export async function refinish(cut, colour, { band = 0.035 } = {}) {
   // width (measured: erode grew it)
   const deep = await sharp(alpha, { raw: { width: w, height: h, channels: 1 } })
     .threshold(128).dilate(2 * r + 1).extractChannel(0).raw().toBuffer();
-  const weight = new Float32Array(w * h);
+  const warm = new Float32Array(w * h);
   let sum = 0, n = 0;
   for (let i = 0; i < w * h; i++) {
     if (data[i * 4 + 3] < 8 || deep[i] > 0) continue;
-    weight[i] = metal(data[i * 4], data[i * 4 + 2]);
-    if (weight[i] > 0.99) { sum += luma(data, i); n++; }
+    warm[i] = metal(data[i * 4], data[i * 4 + 2]);
+    if (warm[i] > 0.99) { sum += luma(data, i); n++; }
   }
   if (n < 50) throw new Error("no warm metal frame near the outline: this repaints a brass or gold frame");
+  const weight = frameBand(warm, alpha, w, h, r);
   const mid = sum / n;
   const out = Buffer.from(data);
   for (let i = 0; i < w * h; i++) {
     const k = weight[i];
     if (!k) continue;
     // its own light: brighter or darker than the frame's middle by the same factor
-    const lift = luma(data, i) / mid;
+    // (a blown highlight is held back, or light oak turns yellow and matt black turns grey)
+    const lift = Math.min(1.3, luma(data, i) / mid);
     for (let c = 0; c < 3; c++) {
       const v = Math.min(255, target[c] * lift);
       out[i * 4 + c] = Math.round(data[i * 4 + c] * (1 - k) + v * k);
     }
   }
   return sharp(out, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
+}
+
+/**
+ * The frame as one unbroken band. Colour alone leaves holes: where the brass reflects a white
+ * ceiling it is as pale as the glass, so the repainted frame broke there and its inner edge was
+ * ragged (CON-408). So colour only measures how wide the frame is, all around the piece; the
+ * median of its neighbours fills the holes, and every pixel from the outline to that width is frame.
+ * @returns {Float32Array} 1 on the frame, 0 on the glass, a one-pixel ramp between
+ */
+export function frameBand(warm, alpha, w, h, max) {
+  const d = depth(alpha, w, h, max + 2);
+  const BINS = 360;
+  let cx = 0, cy = 0, m = 0;
+  for (let i = 0; i < w * h; i++) if (alpha[i] >= 128) { cx += i % w; cy += Math.floor(i / w); m++; }
+  cx /= m; cy /= m;
+  const bin = (i) => ((Math.atan2(Math.floor(i / w) - cy, (i % w) - cx) / (2 * Math.PI) + 1) % 1) * BINS;
+  // in each direction, the frame's width is how many of its pixels are metal, over the outline's length there
+  const area = new Float64Array(BINS), edge = new Float64Array(BINS);
+  for (let i = 0; i < w * h; i++) {
+    if (!d[i] || d[i] > max) continue;
+    const b = Math.floor(bin(i)) % BINS;
+    area[b] += warm[i];
+    if (d[i] <= 3) edge[b] += 1 / 3;
+  }
+  const raw = Array.from(area, (a, b) => (edge[b] ? a / edge[b] : 0));
+  const around = (list, b, k) => Array.from({ length: 2 * k + 1 }, (_, j) => list[(b + j - k + BINS) % BINS]);
+  const median = raw.map((_, b) => around(raw, b, 20).sort((x, y) => x - y)[20]);
+  const wide = median.map((_, b) => around(median, b, 12).reduce((x, y) => x + y, 0) / 25);
+  const out = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (alpha[i] < 1) continue;
+    const at = bin(i), b = Math.floor(at) % BINS, f = at - Math.floor(at);
+    const width = wide[b] * (1 - f) + wide[(b + 1) % BINS] * f;
+    out[i] = d[i] ? Math.min(1, Math.max(0, width + 1 - d[i])) : alpha[i] < 128 ? 1 : 0;
+  }
+  return out;
+}
+
+/** how far inside the outline each pixel is, in pixels (1 on the edge); 0 outside and deeper than `max` */
+function depth(alpha, w, h, max) {
+  const FAR = 1e6, d = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const x = i % w;
+    d[i] = alpha[i] < 128 ? 0 : x === 0 || x === w - 1 || i < w || i >= w * (h - 1) ? 1 : FAR;
+  }
+  const near = (i, j, step) => { if (d[j] + step < d[i]) d[i] = d[j] + step; };
+  for (let y = 1; y < h; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x; if (!d[i]) continue;
+    near(i, i - 1, 1); near(i, i - w, 1); near(i, i - w - 1, Math.SQRT2); near(i, i - w + 1, Math.SQRT2);
+  }
+  for (let y = h - 2; y >= 0; y--) for (let x = w - 2; x > 0; x--) {
+    const i = y * w + x; if (!d[i]) continue;
+    near(i, i + 1, 1); near(i, i + w, 1); near(i, i + w + 1, Math.SQRT2); near(i, i + w - 1, Math.SQRT2);
+  }
+  for (let i = 0; i < w * h; i++) if (d[i] > max) d[i] = 0;
+  return d;
 }
 
 function luma(d, i) {
