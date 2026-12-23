@@ -82,6 +82,7 @@ export const SHEET: readonly { fr: string; en: string; lines: readonly Line[] }[
     lines: [
       { keys: ["/"], fr: "Rechercher dans la page, sinon partout", en: "Search this page, else everywhere" },
       { keys: ["mod+k"], fr: "Rechercher et aller à", en: "Search and go to" },
+      { keys: ["mod+j"], fr: "Ouvrir l'assistant, s'il est activé pour vous", en: "Open the assistant, when it is on for you" },
       { keys: ["["], fr: "Replier la barre latérale", en: "Fold the sidebar" },
       { keys: ["?"], fr: "Cette liste de raccourcis", en: "This list of shortcuts" },
     ],

@@ -1,0 +1,46 @@
+# The admin assistant: how one message is answered
+
+Decided in ADR 0030, built in CON-333 (storage and caps), CON-334 (the route) and CON-335 (the panel). Changes come with CON-337.
+
+`POST /api/admin/assistant` takes `{ text, lang, conversation?, page?, photos? }` and answers with server-sent events: `conversation` (the id to send next time), `text`, `tool` (with its `input`), `result` (with `card`, the rows as data, or `refused`, why a command did not run and the page to do it on), `drop` (take back the words shown since the last tool), then `done` or `stop` (with a translated `message`). A refusal before the stream is JSON with a `message`. `lang` is sent because the language cookie is limited to `/admin`.
+
+| File in `lib/admin/assistant/` | Holds |
+|---|---|
+| `prompt.ts` | The frozen words, `PROMPT_VERSION`, and `situation`: day, person, role, language, page |
+| `tools.ts` | The tool list made from the commands, and `runTool`, the one place a tool runs |
+| `core.ts` | The seven tools always loaded: `find`, `get`, `list`, `today`, `undo_lookup`, `preview`, `explain_refusal` |
+| `records.ts` | What can be read: one entry per kind of record, with its capability and its few fields |
+| `text.ts` | Results as short lines, 3,000 characters at most, client text marked as data |
+| `loop.ts` | One turn: hold the cost, call, run tools, save, stop. Everything outside is handed in, so tests pay nothing |
+| `request.ts` | The request to the model, and its weight for the caps |
+| `access.ts` | Who has the assistant: `ASSISTANT_OPEN_TO` |
+| `panel.ts` | The stream as turns on a screen, a past conversation as turns, what to offer after a stop. Pure |
+| `cards.ts` | The rows in the person's words: titles, columns, the few facts per row, and the chips. Pure |
+
+## Who has it
+
+`ASSISTANT_OPEN_TO=owner`, then `team`. Left out, nobody: no button, and the route answers "not switched on". A key alone is not enough, because the site's own advisor uses the same `ANTHROPIC_API_KEY`. CON-343 switches it on, after the security review (CON-342).
+
+## The panel
+
+`app/admin/(app)/assistant/`: `Assistant.tsx` (its place in the frame, Cmd/Ctrl+J; the rest loads on first use), `Panel.tsx`, `Cards.tsx`, `useAssistant.ts` (one conversation and its stream), `actions.ts` (all that needs no model).
+
+- **The screen draws the rows, the model never retypes them.** A new kind or column in `records.ts` needs its word in `cards.ts`; `cards.test.ts` fails without it.
+- **Chips, "show more" and "read again" cost nothing.** `readCard` runs the same read command as the model's tool, as the person, and calls no model.
+- **A past conversation comes back without its rows**: only the messages are stored. Each old reading is a button that reads it again, so what shows is today's data, never an old list that looks current.
+- **Photos** are made 1280 px at most in the browser, re-encoded on the server (no GPS position), and kept in the private `uploads` bucket under `assistant/<conversation>/`. The model does not see them yet: it is told how many there are and that it cannot see them, and the panel says so too. CON-339 reads them.
+
+## Rules that are easy to break
+
+- **The beginning of the prompt is frozen.** Changing the prompt, or a command's label or input, changes bytes that every call shares: the cache is lost, and the API refuses conversations already open. `prefix.test.ts` fails until `PROMPT_VERSION` goes up; its steps are at the top of that file. Open conversations then answer "start a new one".
+- **Only `read` commands run.** `runTool` checks the rung before anything else. The model sees the others so it can say what is possible.
+- **A conversation is only added to**, and saved where it can go on: after an answer, or after a tool call with its result. It is sent again byte for byte, so messages are stored as `json`, never `jsonb`, which moves keys.
+- **An answer that was cut or refused is dropped** and none of its tools run.
+- **No phone, e-mail or street address** in `records.ts`. The one exception is `preview` of a message to send, which shows who gets it (CON-342 decides).
+- `requests.draft_reply` is not offered: it would call an AI outside the caps, and the assistant writes drafts itself.
+
+`draft_from_photos`, named in the issue as an eighth core tool, comes with CON-339: a tool that is always loaded and cannot work yet would cost tokens on every call.
+
+## With the real API
+
+`node scripts/assistant/cache-probe.mjs` counts a full tool result for free; with `--pay` it proves the cache with two paid requests (a few cents, the owner's yes first).
