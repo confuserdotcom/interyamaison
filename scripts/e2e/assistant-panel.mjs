@@ -66,8 +66,8 @@ const fits = async (name) => {
   check(bad?.length === 0, `${tag} ${name}: fits the screen, every control is big enough (${bad?.join("; ")})`);
 };
 
-// An answer that was stopped, cut or turned away keeps the most it could cost held against the day's $2 (CON-333).
-// This test makes six of them a run, so without giving them back the second run of a day finds the budget empty.
+// Still needed after CON-432: the budget check below holds the whole day's budget, and "fake:slow" is stopped before
+// `message_start`, so its usage is unknown and its full hold stays. Without this the next run finds the budget empty.
 const { data: list, error: le } = await svc.auth.admin.listUsers({ perPage: 1000 });
 if (le) throw le;
 const person = list.users.find((u) => u.email === devRoot().email)?.id;

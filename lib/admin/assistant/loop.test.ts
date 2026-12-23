@@ -22,6 +22,7 @@ function setup(answers: (Answer | Error)[], over: Partial<LoopDeps> = {}) {
       for (const b of a.content) if (b.type === "text") onText(b.text);
       return a;
     }),
+    spent: vi.fn((): ReturnType<LoopDeps["spent"]> => null),
     hold: vi.fn(async () => ({ ok: true as const, id: "u1" })),
     settle: vi.fn(async () => {}),
     save: vi.fn(async (after: number, m: Anthropic.MessageParam[]) => { expect(after).toBe(stored.length); stored.push(...m); return { last: stored.length }; }),
@@ -87,12 +88,30 @@ describe("one turn of the assistant (CON-334)", () => {
     expect(s.events).toEqual([{ type: "stop", reason, message: "budget" }]);
   });
 
-  it("says the provider is down, and leaves the money held", async () => {
+  it("says the provider is down, and leaves the money held when the usage is unknown", async () => {
     const s = setup([Object.assign(new Error("overloaded"), { status: 529 })]);
     await runTurn([], 0, turn, s.d);
     expect(stopOf(s.events)).toMatchObject({ reason: "busy" });
     expect(s.d.settle).not.toHaveBeenCalled();
     expect(s.d.save).not.toHaveBeenCalled();
+  });
+
+  it("settles a call that was turned away or cut at what it can have used", async () => {
+    for (const [output_tokens, stopReason] of [[0, "turned_away"], [1500, "cut"]] as const) {
+      const used = { input_tokens: 0, output_tokens };
+      const s = setup([Object.assign(new Error("overloaded"), { status: 529 })], { spent: () => used });
+      await runTurn([], 0, turn, s.d);
+      expect(s.d.settle).toHaveBeenCalledExactlyOnceWith("u1", { usage: used, tools: [], latencyMs: expect.any(Number), stopReason });
+      expect(stopOf(s.events)).toMatchObject({ reason: "busy" });
+    }
+  });
+
+  it("settles an answer the person stopped, and says nothing more", async () => {
+    const stopped = new AbortController();
+    const s = setup([], { signal: stopped.signal, spent: () => ({ input_tokens: 10, output_tokens: 1500 }), call: async () => { stopped.abort(); throw new Error("aborted"); } });
+    await runTurn([], 0, turn, s.d);
+    expect(s.d.settle).toHaveBeenCalledOnce();
+    expect(s.events).toEqual([]);
   });
 
   it("stops when the conversation moved on in another tab", async () => {
