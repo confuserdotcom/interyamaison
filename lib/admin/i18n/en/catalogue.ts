@@ -438,6 +438,6 @@ export const CATALOGUE: Record<string, string> = {
   "Import impossible. Réessayez.": "Import failed. Try again.",
   "Deux zones ont le même code.": "Two zones have the same code.",
   "Le délai maximum d’une zone est plus court que le minimum.": "A zone's longest delivery time is shorter than its shortest.",
-  "Les prix estimés du configurateur 3D se changent dans": "The 3D designer's estimated prices are changed in",
+  "Les prix estimés du configurateur 3D se changent dans": "The 3D configurator's estimated prices are changed in",
   " : un champ clair par tarif, des exemples avant et après, et un historique pour revenir en arrière.": ": one clear field per rate, examples before and after, and a history to go back.",
 };

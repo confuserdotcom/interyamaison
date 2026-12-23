@@ -9,8 +9,6 @@ import { type StepsState, setItemSteps, tickStep } from "../workActions";
 
 export type WorkItem = {
   id: string; label: string; qty: number;
-  /** the size and finish, for who cannot open the order (the artisan's list) */
-  detail?: string | null;
   steps: { id: string; step: Step; done_at: string | null; who: string | null; when: string | null }[];
 };
 
@@ -35,8 +33,7 @@ export function WorkCard({ number, items, locked }: { number: string; items: Wor
   );
 }
 
-/** one mirror and its steps; `choose`: may also change which steps it goes through (sales.write in the database) */
-export function WorkItemRow({ number, item, locked, onError, choose = true }: { number: string; item: WorkItem; locked: boolean; onError: (e?: string) => void; choose?: boolean }) {
+function WorkItemRow({ number, item, locked, onError }: { number: string; item: WorkItem; locked: boolean; onError: (e?: string) => void }) {
   const t = useT();
   const [steps, setOptimistic] = useOptimistic(item.steps, (cur, { id, done }: { id: string; done: boolean }) =>
     cur.map((s) => (s.id === id ? { ...s, done_at: done ? new Date().toISOString() : null, who: done ? "Vous" : null, when: done ? fr("à l'instant") : null } : s)));
@@ -51,13 +48,12 @@ export function WorkItemRow({ number, item, locked, onError, choose = true }: { 
     <div className="work-item" data-work-item={item.label}>
       <div className="card-head">
         <h3>{item.label}{item.qty > 1 ? ` × ${item.qty}` : ""}</h3>
-        {!locked && choose && (
+        {!locked && (
           <button type="button" className="btn btn-quiet btn-small" aria-expanded={edit} onClick={() => setEdit(!edit)} data-work-edit>
             <Settings2 aria-hidden="true" strokeWidth={1.75} />{t("Étapes")}
           </button>
         )}
       </div>
-      {item.detail && <p className="meta">{item.detail}</p>}
       <ul className="work-steps">
         {steps.map((s) => (
           <li key={s.id}>

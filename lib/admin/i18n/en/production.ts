@@ -3,7 +3,6 @@ export const PRODUCTION: Record<string, string> = {
   "À lancer": "To start",
   "Prêtes": "Ready",
   "Voir les pièces à fabriquer": "See the pieces to make",
-  "Seules les {n} commandes promises le plus tôt sont montrées. Les suivantes arrivent quand celles-ci sont prêtes.": "Only the {n} orders promised soonest are shown. The next ones come up when these are ready.",
   "En pause": "On hold",
   "Lancer": "Start",
   "Cette carte n'a pas d'étape suivante.": "This card has no next stage.",
