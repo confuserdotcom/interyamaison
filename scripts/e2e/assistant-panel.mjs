@@ -219,7 +219,9 @@ try {
   check(await b.wait(`!!${turn("[data-assistant-card=list]")}`, 8000) && (await calls()).length === n, `${tag} an old list is read again on a tap, with no call to the model`);
 
   // the budget of the day: held for this person, given back at the end
-  const { error } = await svc.rpc("assistant_hold", { p_person: person, p_conversation: conv[0].id, p_model: "e2e", p_max_cost: 2_000_000, p_person_cap: 9e9, p_company_cap: 9e9 });
+  const { data: caps, error: ce } = await svc.from("assistant_settings").select("person_day_cents").eq("id", 1).single();
+  if (ce) throw ce;
+  const { error } = await svc.rpc("assistant_hold", { p_person: person, p_conversation: conv[0].id, p_model: "e2e", p_max_cost: caps.person_day_cents * 10_000, p_person_cap: 9e9, p_company_cap: 9e9 });
   if (error) throw error;
   await ask("encore une question");
   check(await settled("failed") && /^cap_/.test(await b.ev(`${turn("[data-assistant-card=stop]")}?.dataset.reason`) ?? ""), `${tag} a reached budget says so`);

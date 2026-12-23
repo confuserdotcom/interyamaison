@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { pagePath } from "@/lib/pagePath";
 import type { ShopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
@@ -19,6 +20,7 @@ export function Assistant({ lang, copy, whatsapp, page }: { lang: Locale; copy: 
   // once opened, the panel stays mounted so closing it keeps the conversation
   const [used, setUsed] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  useEarlyTaps(toggle);
   // focus goes back to the button once the panel has closed: on a phone the button is hidden while
   // the sheet is open, and a hidden button cannot take the focus
   const refocus = useRef(false);
@@ -34,7 +36,7 @@ export function Assistant({ lang, copy, whatsapp, page }: { lang: Locale; copy: 
   return (
     <div className="ai" data-open={open || undefined}>
       {used && <AssistantPanel open={open} onClose={shut} toggle={toggle} lang={lang} copy={copy} whatsapp={whatsapp} page={here} />}
-      <button ref={toggle} type="button" className="ai-open" onClick={() => { setUsed(true); setOpen((o) => !o); }}
+      <button ref={toggle} data-early="" type="button" className="ai-open" onClick={() => { setUsed(true); setOpen((o) => !o); }}
         onPointerEnter={warm} onPointerDown={warm} onFocus={warm} aria-expanded={open} aria-label={copy.open}>
         <MessageCircle aria-hidden="true" strokeWidth={1.25} /><span>{copy.open}</span>
       </button>

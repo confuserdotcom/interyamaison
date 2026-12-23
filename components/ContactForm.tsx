@@ -11,6 +11,7 @@ import { Hash, MessageCircleQuestion } from "lucide-react";
 import { Consent, ContactFields, FieldBox, SentHeading, readContact } from "./request/RequestFields";
 import { FilesField, useFiles } from "./request/Files";
 import { useRequest } from "./request/useRequest";
+import { useEarlyTaps } from "./useEarlyTaps";
 
 type Copy = {
   formH: string; order: string; orderHint: string; topic: string; topics: string[];
@@ -29,6 +30,7 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
   const r = requestCopy[lang];
   const form = useRef<HTMLFormElement>(null);
   const { state, send, reset, bad } = useRequest(form);
+  useEarlyTaps(form);
   const att = useFiles(lang);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -64,7 +66,7 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
 
   const busy = state.phase === "sending" || state.phase === "uploading";
   return (
-    <form ref={form} className="contact-form" onSubmit={submit} noValidate>
+    <form ref={form} data-early="" className="contact-form" onSubmit={submit} noValidate>
       <h2>{c.formH}</h2>
       <p><Link className="link link--tap" href={`/${lang}/commande/retrouver`}>{findWords[lang].link}</Link></p>
       <ContactFields c={r} bad={bad} city="Oujda" />

@@ -233,6 +233,8 @@ jobs:
           npm run e2e:admin-nav
           # the owner switches the home page's film and back, at both sizes (CON-424)
           npm run e2e:hero-choice
+          # what the assistant costs and the owner's caps, at both sizes (CON-341)
+          npm run e2e:assistant-cost
           # the change history tells what the assistant did from what a person did, and staff cannot open it (CON-332)
           npm run e2e:history
           # the assistant's address with a stand-in for Claude, on an app of its own: a key on the other one would

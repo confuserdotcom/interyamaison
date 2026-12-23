@@ -34,7 +34,7 @@ export function NotificationsContent({ data, onChanged }: { data: NotificationsD
           <TestButton />
         </FormSection>
       )}
-      <PrefsForm prefs={data.prefs} manager={data.manager} />
+      <PrefsForm prefs={data.prefs} manager={data.manager} owner={data.owner} />
     </div>
   );
 }

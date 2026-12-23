@@ -8,6 +8,7 @@ export const ALERTS = {
   balance_due: { label: fr("Solde à encaisser"), group: fr("Commandes") },
   morning_brief: { label: fr("Le point du matin"), group: fr("Résumés") },
   weekly_summary: { label: fr("Résumé de la semaine"), group: fr("Résumés") },
+  assistant_cost: { label: fr("Coût de l'assistant"), group: fr("Résumés") },
 } as const;
 export type Alert = keyof typeof ALERTS;
 export const isAlert = (x: unknown): x is Alert => typeof x === "string" && Object.hasOwn(ALERTS, x);

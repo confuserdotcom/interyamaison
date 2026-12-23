@@ -285,6 +285,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"assistant_settings": {
+                  Row: {
+                    "company_day_cents": number,"id": number,"mad_per_usd_c": number,"month_cents": number,"person_day_cents": number,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_day_cents"?: number,"id"?: number,"mad_per_usd_c"?: number,"month_cents"?: number,"person_day_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "company_day_cents"?: number,"id"?: number,"mad_per_usd_c"?: number,"month_cents"?: number,"person_day_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"assistant_usage": {
                   Row: {
                     "at": string,"cache_read_tokens": number,"cache_write_tokens": number,"conversation_id": string | null,"cost_microusd": number,"id": string,"input_tokens": number,"latency_ms": number | null,"model": string,"output_tokens": number,"person_id": string | null,"state": string,"stop_reason": string | null,"tools": (string)[]
@@ -755,14 +769,14 @@ isOneToOne: false
                   ]
                 },"notify_prefs": {
                   Row: {
-                    "balance_due": boolean | null,"late_orders": boolean | null,"morning_brief": boolean | null,"new_request": boolean | null,"review_new": boolean | null,"unanswered": boolean | null,"updated_at": string,"user_id": string,"weekly_summary": boolean | null,"whatsapp_in": boolean | null
+                    "assistant_cost": boolean | null,"balance_due": boolean | null,"late_orders": boolean | null,"morning_brief": boolean | null,"new_request": boolean | null,"review_new": boolean | null,"unanswered": boolean | null,"updated_at": string,"user_id": string,"weekly_summary": boolean | null,"whatsapp_in": boolean | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id": string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
+                    "assistant_cost"?: boolean | null,"balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id": string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
                   }
                   Update: {
-                    "balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id"?: string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
+                    "assistant_cost"?: boolean | null,"balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id"?: string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
                   }
                   Relationships: [
                     {
@@ -2099,6 +2113,9 @@ isOneToOne: false
                            },
 "assistant_append":
 { Args: { "p_after": number,"p_conversation": string,"p_messages": Json,"p_person": string }; Returns: number
+                           },
+"assistant_figures":
+{ Args: { "p_now"?: string }; Returns: Json
                            },
 "assistant_hold":
 { Args: { "p_company_cap": number,"p_conversation": string,"p_max_cost": number,"p_model": string,"p_person": string,"p_person_cap": number }; Returns: Json

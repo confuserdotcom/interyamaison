@@ -2,6 +2,7 @@
 import Link from "@/components/site/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pic } from "@/components/site/Pic";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { optimizedUrl } from "@/lib/imageSrc";
 import type { Img } from "@/lib/shop/catalog";
 import { productWords } from "@/lib/shop/copy/product";
@@ -40,6 +41,8 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
   const [i, setI] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
   const track = useRef<HTMLUListElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEarlyTaps(box);
   // while a programmatic scroll runs, the dots follow the target, not the frames in between
   const target = useRef<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -117,7 +120,7 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
   }, [set, landAt]);
 
   return (
-    <div className="gal" data-single={n < 2 || undefined}>
+    <div className="gal" ref={box} data-early="" data-single={n < 2 || undefined}>
       {n > 1 && (
         <ul className="gal-rail" aria-label={t.photos}>
           {images.map((im, k) => (

@@ -1,7 +1,8 @@
 "use client";
 import Link from "@/components/site/Link";
 import { Bath, BedDouble, Briefcase, Coffee, DoorOpen, Expand, Flame, type LucideIcon, Scissors, Sofa, Sparkles, Sun } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { track } from "@vercel/analytics";
 import type { CategoryId } from "@/lib/shop/catalog";
 import { guideWords } from "@/lib/shop/copy/guide";
@@ -41,6 +42,8 @@ export function score(it: GuideItem, room: string, mood: string, budget: number)
 export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]; rooms: [string, string][] }) {
   const t = guideWords[lang];
   const [step, setStep] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  useEarlyTaps(box);
   const [room, setRoom] = useState("");
   const [mood, setMood] = useState("");
   const [budget, setBudget] = useState(0);
@@ -50,7 +53,7 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
 
   const options: [string, string][][] = [rooms, t.moods, t.budgets];
   return (
-    <div className="guide">
+    <div className="guide" ref={box} data-early="">
       {step < 3 ? (
         <fieldset className="guide-q" key={step}>
           <legend>
