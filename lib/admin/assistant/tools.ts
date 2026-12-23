@@ -61,12 +61,22 @@ export const TOOLS: Anthropic.ToolUnion[] = [
   ...[...FOUND].sort((a, b) => (a.name < b.name ? -1 : 1)).map((c) => toolOf(c, false)),
 ];
 
-export type ToolAnswer = { text: string; card?: Card; error: boolean };
-const no = (text: string): ToolAnswer => ({ text, error: true });
+/** why a tool did not run, for the screen: what was asked (French, the screen translates), and where the person can do it */
+export type Refused = { what: string; why: "reads_only" | "denied" | "login" | "mfa" | "mfa-setup"; href: string | null };
+export type ToolAnswer = { text: string; card?: Card; refused?: Refused; error: boolean };
+const no = (text: string, refused?: Refused): ToolAnswer => ({ text, error: true, ...(refused ? { refused } : {}) });
+
+/** the page where a person does by hand what the assistant may not, by the first word of the command */
+export const PLACE: Record<string, string> = {
+  aftersales: "/admin/sav", catalogue: "/admin/produits", clients: "/admin/clients", deliveries: "/admin/deliveries", invoices: "/admin/invoices",
+  leads: "/admin/requests", orders: "/admin/orders", prices: "/admin/boutique/prix", production: "/admin/production", promotions: "/admin/boutique/promotions",
+  purchases: "/admin/stock/commandes", quotes: "/admin/quotes", reminders: "/admin", requests: "/admin/requests", reviews: "/admin/reviews",
+  shop: "/admin/boutique", stock: "/admin/stock", studio: "/admin/produits/studio", visits: "/admin/calendar",
+};
 
 /** an outcome in words for the model; the French messages of the commands are kept as they are */
-function say(o: Exclude<Outcome<unknown, unknown>, { ok: true }>): ToolAnswer {
-  if ("refused" in o) return no(o.refused === "denied" ? "Refused: this person's role may not do this." : o.refused === "login" ? "Refused: the person is signed out." : "Refused: the two-step code is missing.");
+function say(c: AnyCommand, o: Exclude<Outcome<unknown, unknown>, { ok: true }>): ToolAnswer {
+  if ("refused" in o) return no(o.refused === "denied" ? "Refused: this person's role may not do this." : o.refused === "login" ? "Refused: the person is signed out." : "Refused: the two-step code is missing.", { what: c.label.fr, why: o.refused, href: null });
   if ("malformed" in o) return no(`Wrong input: ${o.malformed.slice(0, 8).join(", ")}.`);
   const filled = (s: string, vars?: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => String(vars?.[k] ?? m));
   if ("invalid" in o) return no(filled(o.invalid, o.vars));
@@ -83,10 +93,10 @@ function say(o: Exclude<Outcome<unknown, unknown>, { ok: true }>): ToolAnswer {
 export async function runTool(name: string, input: unknown, ctx: Ctx): Promise<ToolAnswer> {
   const c = commandOf(name);
   if (!c) return no("There is no such tool.");
-  if (c.rung !== "read") return no("Not done. The assistant can only read for now: say what to change and on which screen, the person does it there.");
+  if (c.rung !== "read") return no("Not done. The assistant can only read for now: say what to change and on which screen, the person does it there.", { what: c.label.fr, why: "reads_only", href: PLACE[c.name.split(".")[0]] ?? null });
   try {
     const o = await execute(c, input, ctx);
-    if (!o.ok) return say(o);
+    if (!o.ok) return say(c, o);
     if (CORE.includes(c)) { const t = o.value as Told; return { text: t.text, card: t.card, error: false }; }
     return { text: fit(JSON.stringify(o.value ?? null), "Ask for less at once."), error: false };
   } catch (e) {

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import type { Cap, Gate, Role } from "@/lib/auth/access";
 import type { Database } from "@/lib/db/types";
-import type { Vars } from "@/lib/admin/i18n/core";
+import type { T, Vars } from "@/lib/admin/i18n/core";
 
 /**
  * A command is one admin action written once, for every caller: the screens today, the assistant and
@@ -23,6 +23,8 @@ export type Ctx = {
   staff: { id: string; role: Role } | null;
   /** second-step level, as Supabase reports it */
   aal: { current: string | null; next: string | null };
+  /** the person's language, for the few readings that write whole sentences; French when left out */
+  t?: T;
   /** the person's own client: row-level security applies to everything a command reads or writes */
   sb: SupabaseClient<Database>;
   /** what to refresh after a change: the shop's cache tag, an admin page */

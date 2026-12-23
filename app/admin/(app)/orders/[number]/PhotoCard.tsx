@@ -3,6 +3,7 @@ import { fr } from "@/lib/admin/i18n/core";
 import { useT } from "@/app/admin/Providers";
 import { Camera, Eye, EyeOff } from "lucide-react";
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
+import { shrinkPhoto } from "@/lib/shrink";
 import { STEP_LABEL, type Step } from "@/lib/production/steps";
 import { Alert } from "../../../Alert";
 import { savePhoto, showPhoto, startPhoto } from "../photoActions";
@@ -10,16 +11,7 @@ import { savePhoto, showPhoto, startPhoto } from "../photoActions";
 export type Photo = { id: string; url: string | null; step: Step | null; delivery: boolean; shown: boolean; at: string; who: string };
 
 /** phone photos are big: make them 1600 px on the long side, JPEG, before they leave the phone */
-export async function shrink(file: File): Promise<Blob> {
-  const img = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * k);
-  c.height = Math.round(img.height * k);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  img.close();
-  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("encode"))), "image/jpeg", 0.82));
-}
+export const shrink = (file: File): Promise<Blob> => shrinkPhoto(file, 1600);
 
 /** workshop photos: taken on the phone, sent straight to storage, shown to the client unless hidden */
 export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId: string; number: string; photos: Photo[]; steps: Step[]; locked: boolean }) {

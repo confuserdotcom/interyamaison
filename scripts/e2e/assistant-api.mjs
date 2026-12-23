@@ -1,8 +1,8 @@
 // The admin assistant's address, /api/admin/assistant (CON-334), with a stand-in for Claude: who may use it,
 // the stream, a tool run as the person, a conversation that goes on, and a clear message for each way it stops.
-// No screen yet (CON-335), so there is one size.
+// The panel has its own test, assistant-panel.mjs, so there is one size.
 //   node scripts/e2e/claude-fake.mjs 3197 &   and the app started with
-//   ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e
+//   ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e ASSISTANT_OPEN_TO=team
 //   npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/assistant-api.mjs http://localhost:3112 [http://127.0.0.1:3197]
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";

@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import { fr } from "@/lib/admin/i18n/core";
 import { callCost, maxCost, type Usage } from "@/lib/ai/cost";
@@ -7,6 +8,7 @@ import { gate } from "@/lib/auth/access";
 import { getAssurance, getStaff } from "@/lib/auth/session";
 import type { Json } from "@/lib/db/types";
 import { supabaseService } from "@/lib/supabase/service";
+import { PHOTO_BUCKET } from "@/lib/uploads/photo";
 
 /*
  * What the admin assistant remembers and what it costs (CON-333, ADR 0030).
@@ -51,6 +53,45 @@ export async function appendMessages(
   if (error.message === "not_found" || error.message === "closed" || error.message === "out_of_order") return { error: error.message };
   console.error("[admin assistant] messages not saved:", error.message);
   return { error: "failed" };
+}
+
+/** photo links last an hour: long enough to look, short enough not to travel */
+const PHOTO_TTL = 3600;
+const PHOTO_PATH = /^assistant\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/;
+
+/**
+ * Keeps a photo the person added to an open conversation of their own (CON-335). `body` must come
+ * from cleanCopy(): re-encoded, so it holds no GPS position and no phone name.
+ */
+export async function storePhoto(conversation: string, photo: { body: Buffer; width: number; height: number }): Promise<{ id: string; url: string } | null> {
+  const person = await me();
+  if (!person) return null;
+  const sb = supabaseService();
+  const { data: own } = await sb.from("assistant_conversations").select("id").eq("id", conversation).eq("owner_id", person).is("closed_at", null).maybeSingle();
+  if (!own) return null;
+  const path = `assistant/${own.id}/${randomUUID()}.webp`;
+  const bucket = sb.storage.from(PHOTO_BUCKET);
+  const { error: up } = await bucket.upload(path, photo.body, { contentType: "image/webp", upsert: false });
+  if (up) { console.error("[admin assistant] photo not stored:", up.message); return null; }
+  const { data, error } = await sb.from("assistant_attachments").insert({ conversation_id: own.id, path, width: photo.width, height: photo.height }).select("id").single();
+  const { data: link } = error ? { data: null } : await bucket.createSignedUrl(path, PHOTO_TTL);
+  if (error || !link) {
+    console.error("[admin assistant] photo not kept:", error?.message ?? "no link");
+    // a file no row points to would stay for ever
+    if (error) await bucket.remove([path]).catch(() => undefined);
+    return null;
+  }
+  return { id: data.id, url: link.signedUrl };
+}
+
+/** short links to photos; the paths must come from rows read with the person's own client */
+export async function photoLinks(paths: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const list = paths.filter((p) => PHOTO_PATH.test(p));
+  if (!list.length || !(await me())) return out;
+  const { data } = await supabaseService().storage.from(PHOTO_BUCKET).createSignedUrls(list, PHOTO_TTL);
+  for (const s of data ?? []) if (s.path && s.signedUrl) out.set(s.path, s.signedUrl);
+  return out;
 }
 
 /** the day's caps in microusd, as the owner set them in Réglages, Assistant (CON-341); 0 stops every call */
