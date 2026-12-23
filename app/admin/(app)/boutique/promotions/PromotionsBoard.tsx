@@ -112,7 +112,7 @@ const quiet = cn(btn, "border-[var(--color-border)] bg-transparent text-[var(--c
 const field = "min-h-11 w-full rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-9 md:text-sm";
 const card = "rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4";
 
-const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr-MA" : "en", { maximumFractionDigits: 2 }).format(n);
+const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en", { maximumFractionDigits: 2 }).format(n);
 const dh = (n: number, lang: Lang) => `${fmt(n, lang)} DH`;
 // the atelier's clock, named: the server (UTC) and the browser render the same text
 const when = (iso: string, lang: Lang) =>

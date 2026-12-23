@@ -2,6 +2,7 @@
 export const AUTH: Record<string, string> = {
   "Si cette adresse a accès à l'admin, un lien vient de partir. Il est valable une heure.": "If this address has access to the admin, a link is on its way. It works for one hour.",
   "Mot de passe oublié": "Forgot password",
+  "Retour à la connexion": "Back to sign-in",
   "Entrez l'e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.": "Enter your account e-mail. You will get a link to choose a new password.",
   "Recevoir un lien": "Get a link",
   "Entrez votre e-mail et votre mot de passe.": "Enter your e-mail and password.",
