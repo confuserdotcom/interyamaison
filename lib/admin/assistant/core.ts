@@ -152,14 +152,15 @@ const today = command<Record<string, never>, Told>({
   label: { fr: "Ce qui attend aujourd'hui", en: "What is waiting today" },
   input: z.object({}),
   async run(ctx) {
-    const d = await loadToday(ctx.sb, frT);
+    const d = await loadToday(ctx.sb, ctx.staff!.role, frT);
     const todo = d.groups.flatMap((g) => g.rows.map((r) => ({ ref: r.key, href: r.href, cells: [g.bucket, cell(r.who), cell(r.what, 110), cell(r.when, 40)] })));
     const agenda = d.agenda.map((a) => ({ ref: a.key, href: a.href, cells: ["agenda", cell(a.who), cell(a.what, 110), cell(a.time, 40)] }));
     const rows = [...todo, ...agenda];
     const heads = ["when", "who", "what", "detail"];
     const r = rowsText({ title: "Today", heads, rows: rows.map((x) => x.cells), from: 0, total: rows.length });
     const text = r.next === null ? r.text : r.text.replace(/ more: ask again.*$/, " more on the page Aujourd'hui (/admin).");
-    return told(d.more > 0 ? `${text}\nAnd ${d.more} more requests without an answer.` : text, { type: "list", kind: "today", title: "Today", heads, rows: rows.slice(0, r.shown), total: rows.length, next: null });
+    const notes = [d.over.length ? `Not listed here: ${d.over.map((o) => `${o.n} more of kind ${o.kind}`).join(", ")}.` : "", d.failed ? "Part of the list could not be read: say so." : ""];
+    return told([text, ...notes].filter(Boolean).join("\n"), { type: "list", kind: "today", title: "Today", heads, rows: rows.slice(0, r.shown), total: rows.length, next: null });
   },
 });
 
