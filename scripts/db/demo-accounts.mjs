@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { totp } from "../e2e/totp.mjs";
+import { findUser } from "./find-user.mjs";
 
 const { SUPABASE_URL: url, SUPABASE_ANON_KEY: anon, SUPABASE_SERVICE_ROLE_KEY: service, OUT: out } = process.env;
 if (!url || !anon || !service || !out) throw new Error("SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY and OUT are required");
@@ -23,12 +24,10 @@ const PEOPLE = [
 
 // Every call below returns an error in the result instead of throwing, so each one is
 // checked: a failure must stop the script here, not leave a half-built team and exit 0.
-const { data: list, error: le } = await svc.auth.admin.listUsers({ perPage: 1000 });
-if (le) throw le;
 const result = {};
 for (const p of PEOPLE) {
   const password = pw();
-  let user = list.users.find((u) => u.email === p.email);
+  let user = await findUser(svc, p.email);
   if (!user) {
     const { data: created, error: ce } = await svc.auth.admin.createUser({ email: p.email, password, email_confirm: true });
     if (ce) throw new Error(`${p.key}: create: ${ce.message}`);
