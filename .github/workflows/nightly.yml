@@ -95,6 +95,11 @@ jobs:
         run: |
           npx next start -p 3112 > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
+          # assistant-api and assistant-panel ask for :3113, the same build with a stand-in for Claude. A key
+          # on the first app would switch the public advisor on for every other script (ci.yml, CON-334)
+          node scripts/e2e/claude-fake.mjs 3197 > "$RUNNER_TEMP/claude-fake.log" 2>&1 &
+          ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e ASSISTANT_OPEN_TO=team npx next start -p 3113 > "$RUNNER_TEMP/server-assistant.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3113/fr >/dev/null && break; sleep 1; done
           NIGHTLY_SCRIPT_MIN=${{ matrix.minutes }} node scripts/e2e/nightly.mjs ${{ matrix.args }}
       # the public service worker is off in a plain build (ADR 0032), so its test has a build with it on
       # (CON-381), on a port of its own for the reason given in the next step
@@ -116,15 +121,15 @@ jobs:
         if: ${{ !cancelled() && matrix.args != 'studio' }}
         run: |
           set -o pipefail
-          # its own port: the first server still holds 3112 (Next renames its process, so
+          # its own port: the servers above still hold 3112 to 3114 (Next renames its process, so
           # `pkill -f "next start"` misses it), and a test there would read the live catalogue
           rm -rf .next
           export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x
           npm run build > "$RUNNER_TEMP/build-down.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build-down.log"; exit 1; }
-          npx next start -p 3113 > "$RUNNER_TEMP/server-down.log" 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:3113/fr >/dev/null && break; sleep 1; done
+          npx next start -p 3115 > "$RUNNER_TEMP/server-down.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3115/fr >/dev/null && break; sleep 1; done
           mkdir -p "$RUNNER_TEMP/nightly"
-          down=http://localhost:3113
+          down=http://localhost:3115
           { node scripts/e2e/catalogue-down.mjs $down 1440 900 fr && node scripts/e2e/catalogue-down.mjs $down 390 844 fr && node scripts/e2e/catalogue-down.mjs $down 390 844 en; } 2>&1 | tee "$RUNNER_TEMP/nightly/catalogue-down.log"
       - name: Keep the logs of failed scripts
         if: failure()
