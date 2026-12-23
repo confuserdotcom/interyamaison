@@ -12,6 +12,7 @@ Decided in ADR 0030, built in CON-333 (storage and caps) and CON-334 (this page)
 | `records.ts` | What can be read: one entry per kind of record, with its capability and its few fields |
 | `text.ts` | Results as short lines, 3,000 characters at most, client text marked as data |
 | `loop.ts` | One turn: hold the cost, call, run tools, save, stop. Everything outside is handed in, so tests pay nothing |
+| `door.ts` | The request comes from our own page, and is not too long |
 | `request.ts` | The request to the model, and its weight for the caps |
 
 ## Rules that are easy to break
@@ -20,7 +21,7 @@ Decided in ADR 0030, built in CON-333 (storage and caps) and CON-334 (this page)
 - **Only `read` commands run.** `runTool` checks the rung before anything else. The model sees the others so it can say what is possible.
 - **A conversation is only added to**, and saved where it can go on: after an answer, or after a tool call with its result. It is sent again byte for byte, so messages are stored as `json`, never `jsonb`, which moves keys.
 - **An answer that was cut or refused is dropped** and none of its tools run.
-- **No phone, e-mail or street address** in `records.ts`. The one exception is `preview` of a message to send, which shows who gets it (CON-342 decides).
+- **No phone, e-mail or street address** in `records.ts`. `cell` hides the ones typed in a sentence, and a preview hides who gets the message. What each tool sends out is listed in `docs/security/assistant.md`: update it with `records.ts`.
 - `requests.draft_reply` is not offered: it would call an AI outside the caps, and the assistant writes drafts itself.
 
 `draft_from_photos`, named in the issue as an eighth core tool, comes with CON-339: a tool that is always loaded and cannot work yet would cost tokens on every call.
