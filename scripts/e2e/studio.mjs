@@ -344,6 +344,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   check(await clickEl(tabBtn("Vue")), "the View tab opens with the mouse");
   await sleep(400);
   const atTop = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(700); return shot(name); };
+  // the furniture can still be on its way after the undo steps: without it the first picture differs from the last
+  await b.still({ set: true, max: 60000 });
   const home = await atTop("view-home");
   check(await clickEl(viewBtn("fit")), "the 'fit the piece' button is there");
   await b.still();
