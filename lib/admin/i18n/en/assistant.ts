@@ -38,6 +38,7 @@ export const ASSISTANT: Record<string, string> = {
   "Demandes en attente": "Requests waiting",
   "Nouvelle conversation": "New conversation",
   "Conversations passées": "Past conversations",
+  "Aide sur l'assistant": "Help with the assistant",
   "Retour à la conversation": "Back to the conversation",
   "Recharger la conversation": "Reload the conversation",
   "Cette conversation est terminée.": "This conversation is over.",

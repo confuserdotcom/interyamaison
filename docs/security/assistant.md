@@ -87,7 +87,8 @@ No tool reads photos, payments, the team's e-mails, or another person's conversa
 - **Free text cannot be fully cleaned.** A street typed in a message or a team note still goes.
 - **An accountant who asks for visits hears "nothing found"** instead of a refusal: the matrix opens them (`sales.read`), the database does not. Nothing leaks, but the answer misleads.
 - **A person over the cap can still open empty conversations**, one row each, without limit. No model call is made.
-- **Privacy page and CNDP declaration** do not name this processing yet (owner, CON-343).
+- **Privacy page:** a paragraph is drafted and shows once the assistant is switched on (`assistantFor` in `lib/legal.ts`, CON-343). The owner still has to review its words. **The CNDP declaration** is the owner's to file.
+- **A client's words cannot be removed from past conversations:** `assistant_messages` allows no delete, even to the server. A client who asks for their data to be erased (law 09-08) has no answer there yet.
 - **At the second pass:** repeat these tables for commands that change things, with the recent two-step code, and draw model text and links as plain, safe content.
 
 ## Run it again
