@@ -729,6 +729,23 @@ describe("refinish: the same frame in another finish", () => {
     const plain = await sharp({ create: { width: 50, height: 50, channels: 4, background: "#9a9488ff" } }).png().toBuffer();
     await expect(refinish(plain, "#2b2420")).rejects.toThrow("no warm metal");
   });
+
+  it("keeps the frame whole where the brass reflects white and is as pale as the glass (CON-408)", async () => {
+    // the same ring, with a 20 px stretch at the right that shows no warmth at all
+    const svg = `<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="100" r="90" fill="#c8a060"/><rect x="180" y="90" width="20" height="20" fill="#e2dcd6" clip-path="url(#c)"/>
+      <clipPath id="c"><circle cx="100" cy="100" r="90"/></clipPath>
+      <circle cx="100" cy="100" r="84" fill="#9a9488"/>
+    </svg>`;
+    const cut = await sharp(Buffer.from(svg)).ensureAlpha().png().toBuffer();
+    const out = await sharp(await refinish(cut, "#2b2420")).raw().toBuffer();
+    // all around, the middle of the frame (87 px from the centre) is dark: no hole
+    for (let a = 0; a < 360; a += 3) {
+      const x = Math.round(99.5 + 87 * Math.cos((a * Math.PI) / 180)), y = Math.round(99.5 + 87 * Math.sin((a * Math.PI) / 180));
+      expect(out[(y * 200 + x) * 4], `at ${a} degrees`).toBeLessThan(80);
+    }
+    expect(out[(100 * 200 + 178) * 4]).toBeGreaterThan(140); // the glass beside the pale stretch
+  });
 });
 
 describe("cut none: a photo that is already a cutout", () => {
