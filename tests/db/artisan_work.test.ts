@@ -73,18 +73,20 @@ describe("the artisan's lists", () => {
     expect(phones.get("delivered")).toBeNull();
   });
 
-  test("no money, no address, no note in what they are given", async () => {
-    for (const f of ["workshop_orders", "workshop_lines", "workshop_deliveries"]) {
-      const [row] = ok(await artisan.rpc(f).limit(1)) as Record<string, unknown>[];
-      expect(Object.keys(row).filter((k) => /_c$|price|cost|amount|total|deposit|paid|fee|cod|qty|address|email|note/.test(k)), f).toEqual([]);
-    }
+  test("exactly these columns: no money, no address, no e-mail, no note", async () => {
+    const cols = async (f: string) => Object.keys((ok(await artisan.rpc(f).limit(1)) as object[])[0]).sort();
+    expect(await cols("workshop_orders")).toEqual(["client_city", "client_name", "created_at", "done_n", "due_on", "id", "items_n", "number", "status", "steps_n", "version"]);
+    expect(await cols("workshop_lines")).toEqual(["config_type", "id", "label", "order_id", "query", "shape", "slug", "spec_kind"]);
+    expect(await cols("workshop_deliveries")).toEqual(["city", "client_city", "client_name", "client_phone", "courier", "created_at", "delivered_at", "driver_id", "id",
+      "install", "items_n", "mode", "number", "order_id", "planned_on", "slot", "status", "tracking", "tracking_url"]);
     for (const c of ["cod_c", "fee_c"]) expect((await artisan.rpc("workshop_deliveries").select(c)).error, c).not.toBeNull();
   });
 });
 
-describe("asked directly, the database gives an artisan nothing with a price", () => {
+describe("asked directly, the database gives an artisan no price, no payment and no client", () => {
   test.each(["orders", "order_items", "order_list", "deliveries", "delivery_list", "payments", "payment_links", "quotes", "quote_lines", "quote_list",
-    "invoices", "invoice_lines", "shop_orders", "shop_receipts", "clients", "client_links"])("%s", async (table) => {
+    "invoices", "invoice_lines", "shop_orders", "shop_receipts", "clients", "client_links",
+    "requests", "request_events", "appointments", "leads", "reviews", "delivery_items", "order_events", "order_photos", "whatsapp_contacts"])("%s", async (table) => {
     // refused, or no row: never a value
     expect((await artisan.from(table).select("*").limit(1)).data ?? []).toEqual([]);
   });
@@ -98,6 +100,10 @@ describe("asked directly, the database gives an artisan nothing with a price", (
 });
 
 test("every other role reads what it read before", async () => {
+  const review = ok(await svc.from("reviews").insert({ order_id: made.delivered, client_id: ok(await svc.from("orders").select("client_id").eq("id", made.delivered).single()).client_id, stars: 5, text: "Très beau miroir", lang: "fr", author: "Nadia" }).select("id").single()).id;
+  for (const r of ["owner", "manager", "staff", "accountant"] as const) expect(ok(await people[r].from("reviews").select("text").eq("id", review)), r).toHaveLength(1);
+  expect(ok(await artisan.from("reviews").select("id").eq("id", review))).toEqual([]);
+  await svc.from("reviews").delete().eq("id", review);
   for (const r of ["owner", "manager", "staff"] as const) {
     const d = ok(await people[r].from("deliveries").select("fee_c, cod_c").eq("id", trips[0]).single());
     expect(d, r).toEqual({ fee_c: 4500, cod_c: 100000 });

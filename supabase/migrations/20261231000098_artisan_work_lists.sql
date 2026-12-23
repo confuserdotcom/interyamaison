@@ -57,3 +57,8 @@ grant execute on function public.workshop_orders(), public.workshop_lines(), pub
 -- keeps its own policies ("team reads deliveries", "team reads delivery items").
 drop policy "artisan reads deliveries" on public.deliveries;
 drop policy "artisan reads delivery_items" on public.delivery_items;
+
+-- The clients' reviews, with their names and what they wrote before anything is published, were open to
+-- every role. The page that shows them needs `sales.read`; now the table does too. That is everyone but
+-- the artisan.
+alter policy "team reads reviews" on public.reviews using ((select public.can('sales.read')));

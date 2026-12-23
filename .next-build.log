@@ -1,0 +1,41 @@
+npm notice run interyamaison@0.1.0 npx
+npm notice run 'next' build
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 243ms
+- Experiments (use with caution):
+  ✓ globalNotFound
+  ✓ inlineCss
+  · serverActions
+
+  Creating an optimized production build ...
+Found 3 warnings while optimizing generated CSS:
+
+Issue #1:
+[2m│     }[22m
+[2m│     .xl\:max-h-\[calc\(100dvh-var\(--_app-shell-header-height\,0px\)-2rem\)\] {[22m
+[2m│[22m       max-height: calc(100dvh - var(-- app-shell-header-height,0px) - 2rem);
+[2m┆[22m                                       [33m[2m^--[22m Unexpected token Ident("app-shell-header-height")[39m
+[2m┆[22m
+[2m│     }[22m
+[2m│     .xl\:grid-cols-4 {[22m
+
+Issue #2:
+[2m│       }[22m
+[2m│       .lg\:\@min-\[40rem\]\:max-h-\[calc\(100dvh-var\(--_app-shell-header-height\,0px\)-2rem\)\] {[22m
+[2m│[22m         max-height: calc(100dvh - var(-- app-shell-header-height,0px) - 2rem);
+[2m┆[22m                                         [33m[2m^--[22m Unexpected token Ident("app-shell-header-height")[39m
+[2m┆[22m
+[2m│       }[22m
+[2m│       .lg\:\@min-\[40rem\]\:grid-cols-\[minmax\(0\,1fr\)\] {[22m
+
+Issue #3:
+[2m│     }[22m
+[2m│     .\@min-\[56rem\]\:max-h-\[calc\(100dvh-var\(--_app-shell-header-height\,0px\)-2rem\)\] {[22m
+[2m│[22m       max-height: calc(100dvh - var(-- app-shell-header-height,0px) - 2rem);
+[2m┆[22m                                       [33m[2m^--[22m Unexpected token Ident("app-shell-header-height")[39m
+[2m┆[22m
+[2m│     }[22m
+[2m│     .\@min-\[56rem\]\:grid-cols-\[minmax\(0\,1fr\)\] {[22m
+
+✓ Compiled successfully in 7.1s
+  Running TypeScript ...
