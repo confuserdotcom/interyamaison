@@ -85,7 +85,7 @@ try {
 
   // ---- the artisan: the work promised, no money and no phone
   const a = await as(team.artisan);
-  check(!/MAD|\bDH\b/.test(await text(a, "main, [role=main]")) && await a.ev(`!document.querySelector('[data-today-invoice], [data-today-request], [data-follow-quote], [data-today-review], [data-bucket] a[href^="tel:"], [data-bucket] a[href*="wa.me"], [data-today-over] a[href^="/admin/orders"]')`), `${tag} artisan: no money, no phone, nothing from sales`);
+  check(!/MAD|DH/.test(await text(a, "main, [role=main]")) && await a.ev(`!document.querySelector('[data-today-invoice], [data-today-request], [data-follow-quote], [data-today-review], [data-bucket] a[href^="tel:"], [data-bucket] a[href*="wa.me"], [data-today-over] a[href^="/admin/orders"]')`), `${tag} artisan: no money, no phone, nothing from sales`);
   const theirs = await text(a, first);
   check(theirs.includes(`${T.do} ${late[0].n}`) && theirs.includes(T.when), `${tag} artisan: the late order is there, with the day promised (${theirs.replace(/\n/g, " / ")})`);
   check(await a.ev("!document.querySelector('[role=main] [role=alert], main [role=alert]')"), `${tag} artisan: nothing failed to load`);

@@ -174,7 +174,7 @@ test("an artisan sees the work promised and the trips, no money and no phone, an
   expect(row(d, `o-${next.n}`)).toBeUndefined();
   expect(row(d, `d-${t}`)).toMatchObject({ href: `/admin/deliveries?q=${leaving.n}` });
   expect(d.rows.filter((r) => r.phone || r.href.startsWith("/admin/orders"))).toEqual([]);
-  expect(JSON.stringify(d)).not.toMatch(/MAD|\bDH\b|\+212/);
+  expect(JSON.stringify(d)).not.toMatch(/MAD|DH|\+212/);
   // the database's word, not only this page's: the ledger, the orders and the invoices are closed to them
   for (const table of ["invoices", "orders", "payments", "quotes", "shop_orders"]) expect(ok(await people.artisan.from(table).select("id").limit(1)), table).toEqual([]);
 });

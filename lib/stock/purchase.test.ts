@@ -49,7 +49,7 @@ test("purchaseMessage lists quantities in words, without prices", () => {
   expect(m.text).toContain("- Verre clair 4 mm : 12,5 m²");
   expect(m.text).toContain("- Driver 24 V : 3 pièces");
   expect(m.text).toContain("Livraison souhaitée le 01/12/2026.");
-  expect(m.text).not.toMatch(/MAD|\bDH\b/);
+  expect(m.text).not.toMatch(/MAD|DH/);
 });
 
 test("every refusal the database can send has words", () => {
