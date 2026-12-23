@@ -178,6 +178,8 @@ jobs:
           # the owner resets a lost phone's 6-digit code, on a throwaway login of its own (CON-312)
           npm run e2e:code-reset
           npm run e2e:shop
+          # a tap on "add to my order" before the page is ready is carried out once it is (CON-429)
+          npm run e2e:early-tap
           # the gallery shows the chosen look and keeps the picture the client is on (ADR 0013, CON-230)
           npm run e2e:pictures
           # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
@@ -229,6 +231,10 @@ jobs:
           # the admin shell at both sizes: nine places, folding, the rail, the phone's bar and drawer, theme,
           # search and Cmd+K. It ran only by hand and had a check gone wrong for days unseen (CON-362).
           npm run e2e:admin-nav
+          # the owner switches the home page's film and back, at both sizes (CON-424)
+          npm run e2e:hero-choice
+          # what the assistant costs and the owner's caps, at both sizes (CON-341)
+          npm run e2e:assistant-cost
           # the change history tells what the assistant did from what a person did, and staff cannot open it (CON-332)
           npm run e2e:history
       # the dashboard's tabs when one does not fit a screen (CON-322)

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
 
 /**
  * The catalogue filters. On a wide screen they sit in the page; on a phone they
@@ -20,6 +21,8 @@ export function FilterSheet({ label, active, done, close, children }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const hide = () => ref.current?.close();
+  const opener = useRef<HTMLButtonElement>(null);
+  useEarlyTaps(opener);
 
   // on a wide screen the filters are a plain group in the page, not a dialog; a phone
   // turned to a wide screen closes the sheet and puts them back
@@ -34,7 +37,7 @@ export function FilterSheet({ label, active, done, close, children }: {
 
   return (
     <>
-      <button type="button" className="btn btn--secondary fsheet-open" aria-haspopup="dialog" onClick={() => ref.current?.showModal()}>
+      <button ref={opener} data-early="filters" type="button" className="btn btn--secondary fsheet-open" aria-haspopup="dialog" onClick={() => ref.current?.showModal()}>
         {active > 0 ? `${label} · ${active}` : label}
       </button>
       <dialog

@@ -5,7 +5,7 @@ import { emailSender } from "@/lib/integrations/email";
 import { overLimit } from "@/lib/requests/rate";
 import { getCatalogue, getPromotions, getShopSettings } from "@/lib/shop/data";
 import {
-  type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals,
+  type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals, wentUp,
 } from "@/lib/shop/order";
 import { orderMoneyC } from "@/lib/shop/orderMoney";
 import { clientOrderEmail, orderEmail, storeOrder } from "@/lib/shop/storeOrder";
@@ -15,7 +15,7 @@ import { insertShopOrder, saveLead, shopOrderRefByKey } from "@/lib/server/privi
 
 export type PlaceResult =
   | { ok: true; ref: string; stored: boolean; lines: CartLine[]; totals: Totals; payment: PaymentId; message: string }
-  | { ok: false; errors: Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>> };
+  | { ok: false; errors: Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved" | "raised", true>>; /** with `raised`: what the order costs now */ total?: number };
 
 /** Checks, re-prices and records an order. Never trusts a price from the browser. */
 export async function placeOrder(input: unknown): Promise<PlaceResult> {
@@ -44,6 +44,12 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   if (!settings.zones.some((z) => z.id === c.zone)) return { ok: false, errors: { zone: true } };
   const t = totals(lines, c.zone, settings);
   if (!allowedPayments(settings, t.custom, c.zone).includes(c.payment)) return { ok: false, errors: { payment: true } };
+
+  // more than the client saw: nothing is stored, they see the new total and agree to it first (CON-420).
+  // Unless this attempt was stored already and its answer lost: they get that order back, not a second one.
+  if (wentUp(t.total, c.seen) && !(c.key && serviceConfigured() && await shopOrderRefByKey(c.key))) {
+    return { ok: false, errors: { raised: true }, total: t.total };
+  }
 
   let ref = orderRef();
   let stored = false;

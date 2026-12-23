@@ -13,6 +13,7 @@ export const AUTOMATIONS = {
   wa_templates: { title: fr("Modèles WhatsApp payants"), text: fr("Éteint, rien n'est payant : WhatsApp ne part que dans les 24 h qui suivent un message du client, sinon par e-mail ou par le bouton WhatsApp. Allumé, les messages hors de ces 24 h partent en modèles approuvés par Meta, à quelques centimes chacun."), unit: null },
   weekly_summary: { title: fr("Résumé de la semaine"), text: fr("Le lundi matin, l'atelier reçoit les chiffres de la semaine passée : demandes, devis, commandes, encaissements."), unit: { label: fr("Le lundi à partir de"), suffix: "h", min: 5, max: 20 } },
   morning_brief: { title: fr("Le point du matin"), text: fr("Chaque matin, sur le téléphone de chacun : visites et livraisons du jour, demandes sans réponse, commandes en retard (et, pour le gérant, ce qui reste à encaisser et les avis à lire). Rien n'est envoyé un jour sans rien à signaler. Chacun l'active ou non dans ses notifications."), unit: { label: fr("À partir de"), suffix: "h", min: 5, max: 20 } },
+  assistant_cost: { title: fr("Coût de l'assistant"), text: fr("Le propriétaire est prévenu sur son téléphone quand le budget du mois est dépensé à 80 %, quand une tâche coûte plus de 3 fois le prix habituel, ou quand l'assistant relit trop peu à prix réduit. Une seule fois pour chaque alerte."), unit: null },
 } as const;
 export type AutomationId = keyof typeof AUTOMATIONS;
 export const isAutomation = (x: unknown): x is AutomationId => typeof x === "string" && Object.hasOwn(AUTOMATIONS, x);

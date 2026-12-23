@@ -23,9 +23,11 @@ const SCREEN_ONLY: Record<string, string[]> = {
   // settings, users, demo data
   "app/admin/(app)/settings/actions.ts": ["saveFacts"],
   "app/admin/(app)/settings/ai/actions.ts": ["savePrompt"],
+  "app/admin/(app)/settings/assistant/actions.ts": ["saveAssistantSettings"],
   "app/admin/(app)/settings/automations/actions.ts": ["saveAutomation", "runAutomationsNow"],
   "app/admin/(app)/settings/billing/actions.ts": ["saveBilling"],
   "app/admin/(app)/settings/demo/actions.ts": ["loadDemoAction", "setDemoEndAction", "purgeDemoAction"],
+  "app/admin/(app)/settings/home/actions.ts": ["saveHeroFilm"],
   "app/admin/(app)/settings/services/actions.ts": ["sendTestEmail"],
   "app/admin/(app)/settings/users/actions.ts": ["invite", "setRole", "setActive", "resetCode"],
   // notifications, preferences, saved views

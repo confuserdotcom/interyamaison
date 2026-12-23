@@ -46,6 +46,19 @@ describe("business facts", () => {
     await m.from("business_facts").update({ street: before.street }).eq("id", 1);
   });
 
+  test("the home page's film: everyone reads it, only the owner picks it, by a plain key (CON-424)", async () => {
+    const before = (await facts()).hero_film;
+    const read = await anon().from("business_facts").select("hero_film").eq("id", 1).single();
+    expect(read.error).toBeNull();
+    await anon().from("business_facts").update({ hero_film: "test-film" }).eq("id", 1);
+    for (const who of [staff, manager]) await (await signedIn(who)).from("business_facts").update({ hero_film: "test-film" }).eq("id", 1);
+    expect((await facts()).hero_film).toBe(before);
+    const o = await signedIn(owner);
+    expect((await o.from("business_facts").update({ hero_film: "test-film" }).eq("id", 1).select("hero_film").single()).data).toEqual({ hero_film: "test-film" });
+    expect((await o.from("business_facts").update({ hero_film: "../else.mp4" }).eq("id", 1)).error?.code).toBe("23514");
+    await service().from("business_facts").update({ hero_film: before }).eq("id", 1);
+  });
+
   test("nobody but the trigger sets version, author or id", async () => {
     const m = await signedIn(manager);
     for (const patch of [{ version: 999 }, { updated_by: staff.id }, { updated_at: "2000-01-01T00:00:00Z" }, { id: 2 }]) {

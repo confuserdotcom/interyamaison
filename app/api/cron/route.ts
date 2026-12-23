@@ -1,5 +1,9 @@
 import { drainJobs } from "@/lib/ai/jobs";
 import { runNow } from "@/lib/automations/db";
+import { watchCost } from "@/lib/assistant/watch";
+import { notifyNow } from "@/lib/push/server";
+import { assistantCostNow } from "@/lib/server/privileged/assistantCost";
+import { claimAutomation, finishAutomation } from "@/lib/server/privileged/automations";
 import { endExpiredDemo } from "@/lib/server/privileged/demo";
 import { authorized } from "@/lib/automations/run";
 import { revalidateTag } from "next/cache";
@@ -60,5 +64,10 @@ export async function GET(req: Request) {
     console.error("[cron] card check:", e instanceof Error ? e.message : e);
     return -1;
   });
-  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort, demoEnded }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  // what the admin assistant costs: the owner hears of a problem once (CON-341)
+  const assistantCost = await watchCost(new Date(), { read: assistantCostNow, claim: claimAutomation, done: finishAutomation, notify: notifyNow }).catch((e: unknown) => {
+    console.error("[cron] assistant cost:", e instanceof Error ? e.message : e);
+    return null;
+  });
+  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort, demoEnded, assistantCost }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
 }

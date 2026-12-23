@@ -384,6 +384,22 @@ export const ARTICLES: HelpArticle[] = [
     words: "équipe team inviter invite rôle role accès access employé staff",
   },
   {
+    id: "film-accueil",
+    topic: "catalogue",
+    title: { fr: "Changer le film de la page d'accueil", en: "Change the home page's film" },
+    summary: { fr: "Choisir le film qui passe en haut du site.", en: "Choose the film that plays at the top of the site." },
+    steps: [
+      { fr: "«Réglages», «Page d'accueil». Chaque film se regarde avant de choisir.", en: "“Settings”, “Home page”. Watch each film before choosing.", href: "/admin/settings/home" },
+      { fr: "Cochez le film voulu, puis «Mettre ce film sur le site». Les visiteurs suivants le voient tout de suite.", en: "Tick the film you want, then “Put this film on the site”. The next visitors see it right away." },
+    ],
+    tips: [
+      { fr: "Un nouveau film se prépare d'abord : poids léger, première image, et textes lisibles par-dessus. Il apparaît ensuite dans cette liste.", en: "A new film is prepared first: light file, first picture, and words readable over it. It then appears in this list." },
+    ],
+    pages: ["/admin/settings/home"],
+    cap: "company.manage",
+    words: "vidéo video film hero accueil home page site changer change",
+    },
+    {
     id: "historique",
     topic: "team",
     title: { fr: "Voir qui a changé quoi", en: "See who changed what" },
@@ -395,6 +411,23 @@ export const ARTICLES: HelpArticle[] = [
     pages: ["/admin/settings/history"],
     cap: "automations",
     words: "historique history journal qui who changement change modifié supprimé deleted assistant trace",
+  },
+  {
+    id: "cout-assistant",
+    topic: "team",
+    title: { fr: "Suivre ce que coûte l'assistant", en: "Follow what the assistant costs" },
+    summary: { fr: "La dépense du jour et du mois, et les limites à ne pas dépasser.", en: "The day's and the month's spending, and the limits not to pass." },
+    steps: [
+      { fr: "«Réglages», «Assistant» : la dépense du jour et du mois en dirhams et en dollars, puis jour par jour et par personne.", en: "“Settings”, “Assistant”: the day's and the month's spending in dirhams and dollars, then day by day and per person.", href: "/admin/settings/assistant" },
+      { fr: "Dans «Limites», le propriétaire fixe ce que chacun et tout l'atelier peuvent dépenser par jour, puis «Enregistrer».", en: "In “Limits”, the owner sets what each person and the whole workshop may spend per day, then “Save”." },
+    ],
+    tips: [
+      { fr: "Une limite atteinte arrête l'assistant jusqu'au lendemain. Tout le reste de l'admin continue.", en: "A limit that is reached stops the assistant until the next day. The rest of the admin keeps working." },
+      { fr: "Le propriétaire est prévenu sur son téléphone à 80 % du budget du mois, s'il a activé les notifications.", en: "The owner is told on their phone at 80% of the month's budget, if they turned notifications on." },
+    ],
+    pages: ["/admin/settings/assistant"],
+    cap: "automations",
+    words: "assistant coût cost dépense spending budget limite limit plafond cap dollar ia ai",
   },
   {
     id: "mot-de-passe",

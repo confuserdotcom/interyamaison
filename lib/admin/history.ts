@@ -53,6 +53,7 @@ export const RECORD: Record<string, string> = {
   shop_settings: fr("Réglages de la boutique"),
   shop_orders: fr("Commande du site"),
   invoice_settings: fr("Réglages de facturation"),
+  assistant_settings: fr("Réglages de l'assistant"),
   invoices: fr("Facture"),
   gallery_photos: fr("Photo de la galerie"),
   journal_articles: fr("Article du journal"),

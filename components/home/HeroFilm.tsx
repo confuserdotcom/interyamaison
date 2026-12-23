@@ -2,7 +2,9 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuietVideo } from "@/components/shop/useQuietVideo";
-import { filmSrc, HERO_FILM, HERO_WIDE, inSun, type HeroFilm as Film } from "@/lib/heroFilm";
+import { filmSrc, HERO_WIDE, type HeroFilmPair, inSun, type HeroFilm as Film } from "@/lib/heroFilm";
+
+type Cuts = Pick<HeroFilmPair, "wide" | "tall">;
 
 const watchShape = (cb: () => void) => {
   const m = matchMedia(HERO_WIDE);
@@ -10,11 +12,11 @@ const watchShape = (cb: () => void) => {
   return () => m.removeEventListener("change", cb);
 };
 /** the film for this screen; none on the server, so the still is all the first paint needs */
-const useFilm = () => useSyncExternalStore<Film | null>(watchShape, () => (matchMedia(HERO_WIDE).matches ? HERO_FILM.wide : HERO_FILM.tall), () => null);
+const useFilm = ({ wide, tall }: Cuts) => useSyncExternalStore<Film | null>(watchShape, () => (matchMedia(HERO_WIDE).matches ? wide : tall), () => null);
 
 /** The film over the hero's still, once it really plays. The still under it is its first frame. */
-export function HeroFilm({ play, pause }: { play: string; pause: string }) {
-  const film = useFilm();
+export function HeroFilm({ cuts, play, pause }: { cuts: Cuts; play: string; pause: string }) {
+  const film = useFilm(cuts);
   return film && <Loop key={film.av1} film={film} play={play} pause={pause} />;
 }
 

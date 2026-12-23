@@ -85,6 +85,8 @@ export const checkoutSchema = z.object({
   website: z.string().max(0).optional(),
   /** one per attempt, made by the checkout: the same attempt sent twice is stored once (CON-393) */
   key: z.string().uuid().optional(),
+  /** the total the checkout was showing, in dirhams: never priced from, only compared (see wentUp) */
+  seen: z.number().min(0).optional(),
 });
 export type Checkout = z.infer<typeof checkoutSchema>;
 
@@ -179,6 +181,13 @@ export function totals(lines: CartLine[], zoneId: string, s: ShopSettings): Tota
   const deposit = custom ? roundDeposit(total, s.depositPct) : 0;
   return { subtotal, delivery, large, total, deposit, balance: total - deposit, custom, estimate: lines.some((l) => l.estimate) };
 }
+
+/**
+ * True when the order now costs more than the checkout was showing: a price went up, or a promotion
+ * ended, while the client was on the page. They are asked to agree to the new total first (CON-420).
+ * A lower total goes through: nobody is charged more than they saw.
+ */
+export const wentUp = (total: number, seen: number | undefined) => seen !== undefined && Math.round(total * 100) > Math.round(seen * 100);
 
 /** the area the showroom is in: the only one whose clients can pay there (CON-291) */
 export const SHOWROOM_ZONE = "oujda";
