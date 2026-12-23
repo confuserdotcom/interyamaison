@@ -87,6 +87,7 @@
     "e2e:order-paid": "node scripts/e2e/order-paid.mjs http://localhost:3112 1440 900 && node scripts/e2e/order-paid.mjs http://localhost:3112 390 844",
     "e2e:bridge": "npm run db:seed-users && node scripts/e2e/bridge.mjs http://localhost:3112 1440 900 && node scripts/e2e/bridge.mjs http://localhost:3112 390 844",
     "e2e:history": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/history.mjs http://localhost:3112 1440 900 && node -e \"setTimeout(()=>{},30000)\" && node scripts/db/dev-root.mjs && node scripts/e2e/history.mjs http://localhost:3112 390 844",
+    "e2e:assistant-api": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/assistant-api.mjs http://localhost:3113",
     "e2e:reviews": "node scripts/e2e/reviews.mjs http://localhost:3112",
     "e2e:wall-size": "node scripts/e2e/wall-size.mjs http://localhost:3112 1440 900 && node scripts/e2e/wall-size.mjs http://localhost:3112 390 844",
     "e2e:enter-request": "node scripts/e2e/enter-request.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/enter-request.mjs http://localhost:3112 390 844 fr && node scripts/e2e/enter-request.mjs http://localhost:3112 390 844 en",
