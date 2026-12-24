@@ -4,8 +4,8 @@ import type { Seen } from "./visibility";
 export { type Locale, locales };
 
 /** the address printed on the atelier's own flyers and Facebook page */
-/** the public address of the site; set NEXT_PUBLIC_SITE_URL once the real domain is chosen */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://interyamaison.vercel.app").replace(/\/$/, "");
+/** the public address of the site: https://www.interya.ma in production, set by NEXT_PUBLIC_SITE_URL (CON-116) */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.interya.ma").replace(/\/$/, "");
 
 export const CONTACT_EMAIL = "contact.interya@gmail.com";
 
