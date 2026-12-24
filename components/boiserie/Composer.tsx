@@ -6,8 +6,8 @@ import { useCart } from "@/components/shop/cart";
 import Link from "@/components/site/Link";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
 import {
-  DRESS_EVENT, STEP, WOOD_EVENT, WORKS, type Key, type Wall, type WallOff,
-  choose, families, familyOf, finishPaint, finishes, fittings, lights, mirrorShapes, movedWords, offered, opens, readShape, readWood, startWall, studioUrl, wallText, wallWords, why, whyWords,
+  DRESS_EVENT, STEP, WALL_EVENT, WOOD_EVENT, WORKS, type Key, type Wall, type WallOff,
+  choose, families, familyOf, finishPaint, finishes, fittings, lights, mirrorShapes, movedWords, offered, opens, readPick, readShape, readWood, startWall, studioUrl, wallText, wallWords, why, whyWords,
 } from "@/lib/boiserie";
 import { layout } from "@/lib/boiserie/layout";
 import type { Locale } from "@/lib/site";
@@ -84,8 +84,10 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
     const on = (e: Event) => dress((e as CustomEvent).detail);
     const paint = (e: Event) => { const wood = readWood((e as CustomEvent).detail); if (wood) take({ wood }); };
     addEventListener(DRESS_EVENT, on);
+    const pickWall = (e: Event) => { const p = readPick((e as CustomEvent).detail); take(p); setOpen(new Set()); setTab(p.work ? "work" : "style"); };
     addEventListener(WOOD_EVENT, paint);
-    return () => { removeEventListener(DRESS_EVENT, on); removeEventListener(WOOD_EVENT, paint); };
+    addEventListener(WALL_EVENT, pickWall);
+    return () => { removeEventListener(DRESS_EVENT, on); removeEventListener(WOOD_EVENT, paint); removeEventListener(WALL_EVENT, pickWall); };
   }, [off]);
 
   /** one choice among several; `many` for those that add up */
