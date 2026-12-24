@@ -80,7 +80,7 @@ await sleep(800); await shot("style", ".looks-style");
 await b.click(".looks-style + .looks-bar .btn");
 check(await b.wait(`${q(".ws")}.dataset.panel === "geo"`, 8000), `${tag}: the style goes to the wall`);
 const rooms = await b.ev(`[...document.querySelectorAll('input[name="ba-room"]')].map((i) => i.value)`);
-check(rooms.length === 7, `${tag}: seven rooms, before and after (${rooms.join(", ")})`);
+check(rooms.length === 8, `${tag}: eight rooms, before and after (${rooms.join(", ")})`);
 for (const room of rooms.slice(1)) {
   await b.click(`input[name="ba-room"][value="${room}"]`);
   check(await b.wait(`["before", "after"].every((side) => { const i = document.querySelector('.ba img[data-side="' + side + '"]'); return i.src.includes("${room}-" + (side === "before" ? "avant" : "apres")) && i.complete && i.naturalWidth > 0; })`, 10000), `${tag}: ${room}, both pictures drawn`);

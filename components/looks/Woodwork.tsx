@@ -18,7 +18,7 @@ export async function Woodwork({ lang }: { lang: Locale }) {
       <WoodWall lang={lang} />
       <StyleLooks lang={lang} styles={offered("panel", off)} />
       <WoodLooks lang={lang} />
-      <BeforeAfter lang={lang} pairs={["salon", "tv", "entree", "chambre", "dressing", "bain", "bureau"]} />
+      <BeforeAfter lang={lang} pairs={["salon", "tv", "entree", "chambre", "dressing", "bain", "bureau", "commerce"]} />
       <WoodTrio lang={lang} />
     </>
   );
