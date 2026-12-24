@@ -9,7 +9,7 @@ import { TZ, utcToLocal } from "@/lib/admin/time";
  * the version it started with: the API refuses one whose beginning changed, so after a new version
  * the person starts a new conversation.
  */
-export const PROMPT_VERSION = "2";
+export const PROMPT_VERSION = "3";
 
 /**
  * The same bytes for everyone, always: no date, no name, no role. Those are in `situation`, after

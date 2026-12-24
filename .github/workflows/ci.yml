@@ -243,6 +243,9 @@ jobs:
           npm run e2e:admin-nav
           # an artisan sees the work and the deliveries, no amount, and no link that refuses them (CON-435)
           npm run e2e:artisan
+          # what the atelier does not make: switched off in Réglages boutique, gone from the 3D studio and
+          # from the wood section, then switched back on, at both sizes (CON-451)
+          npm run e2e:options
           # the owner switches the home page's film and back, at both sizes (CON-424)
           npm run e2e:hero-choice
           # what the assistant costs and the owner's caps, at both sizes (CON-341)

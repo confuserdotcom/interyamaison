@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { Title } from "@/components/site/Title";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
-import { WOOD_EVENT, type Wood, wallWords, woods } from "@/lib/boiserie";
-import { LOOK_SIZE, wallLook } from "@/lib/looks";
+import { WOOD_EVENT, wallWords } from "@/lib/boiserie";
+import { LOOK_SIZE, type LookWood, lookWoods, wallLook } from "@/lib/looks";
 import type { Locale } from "@/lib/site";
 import { Fade } from "./Fade";
 import { Picks } from "./Picks";
@@ -22,8 +22,8 @@ export function WoodLooks({ lang }: { lang: Locale }) {
   const t = T[lang], names = wallWords(lang).woods;
   const root = useRef<HTMLDivElement>(null);
   useEarlyTaps(root);
-  const [wood, setWood] = useState<Wood>("walnut");
-  const [soon, setSoon] = useState<Wood[]>([]);
+  const [wood, setWood] = useState<LookWood>("walnut");
+  const [soon, setSoon] = useState<LookWood[]>([]);
   const alt = (what: string) => `${what}, ${names[wood].toLocaleLowerCase(lang)}`;
   return (
     <section className="looks" id="teintes" aria-labelledby="looks-h">
@@ -34,7 +34,7 @@ export function WoodLooks({ lang }: { lang: Locale }) {
           <Fade className="looks-tv" src={wallLook("tv", wood)} soon={soon.map((w) => wallLook("tv", w))} alt={alt(t.tv)} size={LOOK_SIZE.tv} sizes="(min-width:700px) 36vw, 100vw" />
         </div>
         <div className="wrap looks-bar">
-          <Picks name="look-wood" legend={t.wood} list={woods} names={names} value={wood} look="wood"
+          <Picks name="look-wood" legend={t.wood} list={lookWoods} names={names} value={wood} look="wood"
             onPick={(w) => { setWood(w); track("look_wood", { wood: w }); }} onSoon={(w) => setSoon((s) => (s.includes(w) ? s : [...s, w]))} />
           <a className="btn btn--primary" href="#entree" onClick={() => dispatchEvent(new CustomEvent(WOOD_EVENT, { detail: wood }))}>{t.go}</a>
           <p className="looks-note">{t.note}</p>

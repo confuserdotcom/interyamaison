@@ -33,6 +33,10 @@ describe("shop.save_settings", () => {
     const f = fakeCtx({ answers: [stored(), { data: [{ version: 5 }] }] });
     await execute(saveShopSettings, { off: { shape: ["sun", "sun", "nope"], frame: [], glass: [], led: [] } }, f.ctx);
     expect((sentData(f).off as { shape: string[] }).shape).toEqual(["sun"]);
+    // a group not sent keeps what is stored: the 3D studio's switches do not touch the wood section's
+    const g = fakeCtx({ answers: [stored({ off: { wallWork: ["cuisine"] } }), { data: [{ version: 5 }] }] });
+    await execute(saveShopSettings, { off: { frame: ["oak"] } }, g.ctx);
+    expect(sentData(g).off).toMatchObject({ frame: ["oak"], wallWork: ["cuisine"] });
     const all = await execute(saveShopSettings, { off: { shape: [], frame: [], glass: ["clear", "bronze", "smoked"], led: [] } }, fakeCtx().ctx);
     expect(all).toEqual({ ok: false, invalid: "Configurateur : gardez au moins un choix dans chaque groupe." });
   });

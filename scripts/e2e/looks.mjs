@@ -25,7 +25,7 @@ for (const wood of ["oak", "white", "black"]) {
   await shot(wood, ".looks-walls");
 }
 await b.click(".looks-bar .btn");
-check(await b.wait(`${q('input[name="cp-wood"][value="black"]')}.checked && ${q(".cp-stage")}.getBoundingClientRect().top < innerHeight`, 8000), `${tag}: the button takes the wood to the wall the visitor draws`);
+check(await b.wait(`${q(".ws")}.dataset.wood === "black" && ${q(".cp-stage")}.getBoundingClientRect().top < innerHeight`, 8000), `${tag}: the button takes the wood to the wall the visitor draws`);
 
 for (const shape of ["round", "arch", "capsule", "organic"]) {
   await pick("look-shape", shape);

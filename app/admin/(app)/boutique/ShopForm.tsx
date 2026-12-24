@@ -5,7 +5,8 @@ import { type ReactNode, startTransition, useActionState } from "react";
 import { FormField, cardLook, checkLook, fieldLook, legendLook, primaryLook } from "@/components/admin/ui";
 import type { ShopSettings } from "@/lib/shop/settings";
 import { paymentIds } from "@/lib/shop/settings";
-import { OPTION_GROUPS, optionGroups } from "@/lib/shop/options";
+import { OPTION_GROUPS, type OptionGroup, optionGroups } from "@/lib/shop/options";
+import { wallWords } from "@/lib/boiserie";
 import { fr } from "@/lib/admin/i18n/core";
 import { dicts, shapeName } from "@/lib/site";
 import { Alert } from "../../Alert";
@@ -14,10 +15,16 @@ import { ZonesEditor } from "./ZonesEditor";
 
 const PAY: Record<string, string> = { cod: fr("À la livraison"), card: fr("Carte en ligne (CMI)"), transfer: fr("Virement bancaire"), cashplus: "CashPlus", wafacash: "Wafacash", paypal: fr("PayPal (clients à l’étranger)"), showroom: fr("Au showroom") };
 
-const GROUP: Record<string, string> = { shape: fr("Formes"), frame: fr("Cadres"), glass: fr("Verres"), led: fr("Éclairage") };
+const GROUP: Record<OptionGroup, string> = {
+  shape: fr("Formes"), frame: fr("Cadres"), glass: fr("Verres"), led: fr("Éclairage"),
+  wallWork: fr("Ouvrages"), wallPanel: fr("Styles"), wallMaterial: fr("Matières"), wallWood: fr("Finitions"), wallStorage: fr("Rangements"), wallOpening: fr("Ouvertures"),
+};
+const wallGroups = optionGroups.filter((g) => g.startsWith("wall")), mirrorGroups = optionGroups.filter((g) => !g.startsWith("wall"));
 /** an option's name as the site says it, in the admin's language (the site has both) */
-const optionLabel = (g: string, id: string, lang: keyof typeof dicts): string => {
-  const d = dicts[lang];
+const optionLabel = (g: OptionGroup, id: string, lang: keyof typeof dicts): string => {
+  const d = dicts[lang], w = wallWords(lang);
+  const wall: Partial<Record<OptionGroup, Record<string, string>>> = { wallWork: w.works, wallPanel: w.panels, wallMaterial: w.materials, wallWood: w.woods, wallStorage: w.storage, wallOpening: w.openings };
+  if (wall[g]) return wall[g][id];
   return g === "shape" ? shapeName(d, id as Parameters<typeof shapeName>[1])
     : g === "frame" ? (id === "none" ? d.studio.noFrame : d.config.frames[id as keyof typeof d.config.frames])
     : g === "glass" ? d.config.glasses[id as keyof typeof d.config.glasses]
@@ -38,6 +45,25 @@ function Section({ title, hint, children, ...rest }: { title: string; hint?: Rea
       </div>
       {children}
     </section>
+  );
+}
+
+/** one switch per choice, ticked when the site offers it */
+function Choices({ s, groups }: { s: ShopSettings; groups: OptionGroup[] }) {
+  const t = useT();
+  return (
+    <>
+      {groups.map((g) => (
+        <fieldset key={g} className="flex flex-col gap-1">
+          <legend className={legend}>{t(GROUP[g])}</legend>
+          <div className={checks}>
+            {(OPTION_GROUPS[g] as readonly string[]).map((id) => (
+              <label key={id} className={check}><input type="checkbox" name={`on_${g}_${id}`} defaultChecked={!(s.off[g] as readonly string[]).includes(id)} />{optionLabel(g, id, t.lang)}</label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </>
   );
 }
 
@@ -119,16 +145,12 @@ export function ShopForm({ s }: { s: ShopSettings }) {
 
       <Section title={t("Configurateur")} data-options
         hint={t("Décochez un choix qui ne peut pas être fabriqué pour le moment (rupture, matière absente). Il disparaît du configurateur ; un lien partagé qui l’utilise passe au premier choix encore proposé. Gardez au moins un choix par groupe.")}>
-        {optionGroups.map((g) => (
-          <fieldset key={g} className="flex flex-col gap-1">
-            <legend className={legend}>{t(GROUP[g])}</legend>
-            <div className={checks}>
-              {(OPTION_GROUPS[g] as readonly string[]).map((id) => (
-                <label key={id} className={check}><input type="checkbox" name={`on_${g}_${id}`} defaultChecked={!(s.off[g] as readonly string[]).includes(id)} />{optionLabel(g, id, t.lang)}</label>
-              ))}
-            </div>
-          </fieldset>
-        ))}
+        <Choices s={s} groups={mirrorGroups} />
+      </Section>
+
+      <Section title={t("Votre mur, en bois")} data-options-wall
+        hint={t("Décochez ce que l’atelier ne fait pas, ou pas pour le moment. Le choix disparaît de la page d’accueil et de la page Boiserie. Gardez au moins un choix par groupe.")}>
+        <Choices s={s} groups={wallGroups} />
       </Section>
 
       <Section title={t("Tarifs du sur-mesure")}

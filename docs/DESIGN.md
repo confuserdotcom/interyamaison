@@ -23,6 +23,7 @@ image wipes, a footer that closes the loop). Identity is Interya's own:
 The brand line is **« On allume vos murs. » / "We light up your walls."** (owner's pick, 2026-12-24). It opens the home page and
 closes every page as a question (« On allume votre mur ? »). The page does what it says: the hero's words rise unlit, then the
 light comes on, and the home's wood wall lights up as the visitor reaches it, with a switch to press (`components/boiserie/Composer.tsx`).
+In that wall, doors and drawers open when tapped, in CSS perspective: drawn to scale, no 3D engine, still under reduced motion.
 
 - Say what we do for the wall, not the list of what we sell. The list belongs in the menu, the catalogue and search titles.
 - Oujda is a fact, never a slogan: say it where it changes something for the client (who comes to hang the piece, the

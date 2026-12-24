@@ -48,6 +48,8 @@ if (+w <= 600) {
     await size(+w, +h);
     const small = await b.ev(`(()=>{const out=[];for(const e of document.querySelectorAll('a, button, input, select, [role=button]')){
       if(e.closest('p, [inert], .sr-only, .skip')||e.matches('input[type=hidden]'))continue;
+      // drawn to scale in the wood wall: « Tout ouvrir », full size, does the same (WCAG 2.5.8, equivalent)
+      if(e.matches('.ws-front')&&document.querySelector('.cp-openall')?.getBoundingClientRect().height>=44)continue;
       const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0)continue;
       const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;
       if(e.matches('input')&&e.closest('label')&&e.closest('label').getBoundingClientRect().height>=44)continue;
