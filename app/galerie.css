@@ -697,6 +697,9 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 
 .not-found { min-height: 56svh; align-content: center; }
 .not-found-inner { display: grid; justify-items: start; gap: 24px; }
+.not-found[data-frame] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+/* the empty frame the title speaks of: the arch of the wordmark, hung on the wall */
+.not-found-frame { width: clamp(160px, 19vw, 264px); height: auto; margin-right: clamp(0px, 5vw, 80px); color: var(--ink); }
 .error-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .maintenance { min-height: 100svh; display: grid; align-items: center; }
 .maintenance .not-found-inner { padding-block: 48px; }
@@ -718,6 +721,8 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
   .journal-list, .files-list, .care-list, .visit-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
+  .not-found[data-frame] { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .not-found-frame { order: -1; width: 88px; margin: 0; }
   .create-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pg-cards, .pg-cards.four, .room-index, .field-row, .line-fields { grid-template-columns: 1fr; }
   .pg-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

@@ -10,7 +10,8 @@ import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string; doc: string }> };
 
-export const dynamicParams = false;
+// an unknown name reaches notFound() below, which answers in the page's language (CON-446)
+export const dynamicParams = true;
 export const generateStaticParams = () => locales.flatMap((lang) => legalDocIds.map((doc) => ({ lang, doc })));
 
 const known = (lang: string, doc: string) =>

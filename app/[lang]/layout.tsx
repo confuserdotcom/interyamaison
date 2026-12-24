@@ -16,7 +16,6 @@ import { NavPending } from "@/components/motion/NavPending";
 import { coverPhoto } from "@/lib/shop/arrival";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
-import { notFound } from "next/navigation";
 import { PIC_FALLBACK } from "@/lib/picFallback";
 import { PublicWorker } from "@/components/PublicWorker";
 // a photo shows once it has loaded, with a fade over its colour: every way it can load ends in data-in (CON-365, CON-403)
@@ -27,7 +26,9 @@ import "../galerie.css";
 
 
 // no "dynamicParams = false" here: it would also hold for every page below, and a product or
-// article added in the admin after the build would answer "not found". An unknown language is refused below.
+// article added in the admin after the build would answer "not found". An unknown language is refused
+// by each page, never here: a layout's own notFound() skips the not-found page beside it, and
+// interya.ma/anything ended on Next's bare black screen (CON-446).
 
 export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 
@@ -43,9 +44,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 export default async function Layout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  if (!locales.includes(lang as Locale)) notFound();
+  const l = (locales.includes(lang as Locale) ? lang : "fr") as Locale;
   return (
-    <html lang={lang} className={fontVars} suppressHydrationWarning>
+    <html lang={l} className={fontVars} suppressHydrationWarning>
       <head>
         {/* content only starts hidden (html.js) when scripts can reveal it */}
         <script dangerouslySetInnerHTML={{ __html: PIC_IN }} />
