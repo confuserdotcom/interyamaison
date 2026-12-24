@@ -43,8 +43,9 @@ const px = `Math.round(${q(".ws-panel")}.getBoundingClientRect().width / ${q(".w
 const before = await b.ev(px);
 await b.ev(`${q(".cp-width input")}.focus(); true`);
 for (let i = 0; i < 6; i++) await b.key("ArrowRight");
-await sleep(700);
-check((await b.ev(`${q(".cp-width b")}.textContent`)) === "260 cm" && (await b.ev(px)) > before * 1.2, `${tag}: a wider wall is drawn wider around the same mirror`);
+// the wall widens over 0.45 s, longer on a slow runner: wait for its new width, not for a fixed time
+const wider = await b.wait(`${q(".cp-width b")}.textContent === "260 cm" && ${px} > ${before} * 1.2`);
+check(wider, `${tag}: a wider wall is drawn wider around the same mirror (${await b.ev(`${q(".cp-width b")}.textContent`)}, ${before} to ${await b.ev(px)})`);
 await pick("work", "tv"); await pick("wood", "walnut"); await pick("panel", "slats");
 check(await b.ev(`!!${q(".ws-tv")} && !${q(".ws-mirror")} && !${q('input[name="cp-mirror"]')}`), `${tag}: a TV wall has a screen and no mirror to pick`);
 await sleep(700); await shot("tv");
