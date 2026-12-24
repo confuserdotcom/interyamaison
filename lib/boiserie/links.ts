@@ -1,6 +1,6 @@
 import type { Product } from "@/lib/shop/catalog";
 import type { Locale } from "@/lib/site";
-import { type MirrorShape, type Wall, type Wood, mirrorShapes, woods } from "./options";
+import { type MirrorShape, type Panel, type Wall, type Wood, type Work, mirrorShapes, panels, woods, works } from "./options";
 
 /** the composer's shape nearest to a mirror sold in the shop, from its 3D link */
 export function shapeOf(p: Pick<Product, "config">): MirrorShape {
@@ -15,6 +15,12 @@ export const dressUrl = (lang: Locale, shape: MirrorShape) => `/${lang}?miroir=$
 export const DRESS_EVENT = "interya:dress";
 /** the wood picked on the pictures above, taken to the composer */
 export const WOOD_EVENT = "interya:wood";
+/** a piece or a style picked on the pictures of the page (components/looks/WallLink.tsx) */
+export const WALL_EVENT = "interya:wall";
+export const readPick = (v: unknown): { work?: Work; panel?: Panel } => {
+  const p = (v ?? {}) as { work?: unknown; panel?: unknown };
+  return { ...((works as readonly unknown[]).includes(p.work) ? { work: p.work as Work } : {}), ...((panels as readonly unknown[]).includes(p.panel) ? { panel: p.panel as Panel } : {}) };
+};
 export const readWood = (v: unknown): Wood | null => ((woods as readonly unknown[]).includes(v) ? (v as Wood) : null);
 export const readShape = (v: unknown): MirrorShape | null => ((mirrorShapes as readonly unknown[]).includes(v) ? (v as MirrorShape) : null);
 

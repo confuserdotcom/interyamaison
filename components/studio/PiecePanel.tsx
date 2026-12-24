@@ -25,6 +25,13 @@ import { NO_OPTIONS_OFF, type OptionsOff, allowed } from "@/lib/shop/options";
 /** the shape choices: none first, then the shapes (CON-266) */
 const ICON_CHOICES = ["none", ...neonIcons] as const;
 
+/** to the piece in hand, in the list: once it is drawn, which on a slow phone takes more than one frame */
+const focusPiece = (tries = 60) => requestAnimationFrame(() => {
+  const piece = document.querySelector<HTMLElement>('.onwall-piece[aria-pressed="true"]');
+  if (piece) piece.focus();
+  else if (tries > 0) focusPiece(tries - 1);
+});
+
 /** what the piece is: its words or picture, size, finish and light (tab 1, "Pièce") */
 export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; st: StudioState; off?: OptionsOff }) {
   const t = dicts[lang];
@@ -212,7 +219,7 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
               {/* the set becomes as many pieces in the list above: the focus goes there, to the one now in hand */}
               <button
                 type="button" className="btn btn--secondary" data-split aria-describedby="split-note" disabled={!st.canSplit}
-                onClick={() => { st.split(); requestAnimationFrame(() => document.querySelector<HTMLElement>('.onwall-piece[aria-pressed="true"]')?.focus()); }}
+                onClick={() => { st.split(); focusPiece(); }}
               >{pl.many.split}</button>
               <p id="split-note" className="studio-note">{st.canSplit ? pl.many.splitNote : pl.many.splitNot}</p>
             </>

@@ -54,5 +54,38 @@ await see(".looks-trio"); await sleep(1500);
 check(await b.ev(`!!${q(".looks-walls")} && [...document.querySelectorAll('.looks-trio img')].filter((i) => i.complete && i.naturalWidth).length >= 2`), `${tag}: the woodwork page shows them too, with three more pieces`);
 await shot("trio", ".looks-trio");
 check(b.errors.filter((e) => !/_vercel/.test(e)).length === 0, `${tag}: no script errors ${b.errors[0] ?? ""}`);
+// the way into the 3D studio, and before/after, on the home page (CON-452)
+await b.go(`${base}/${lang}`, { wait: 1800 });
+check(await b.ev(`[...document.querySelectorAll(".s3d-type")].map((a) => new URL(a.href).searchParams.get("type")).join() === "mirror,neon,art,wallpaper,wood" && document.querySelectorAll("canvas").length === 0`), `${tag}: five buttons open the 3D studio, no 3D is loaded here`);
+const cut = `getComputedStyle(${q('.ba img[data-side="before"]')}).clipPath`;
+await b.ev(`${q(".ba-stage")}.scrollIntoView({ block: "center", behavior: "instant" }); true`);
+check(await b.wait(`[...document.querySelectorAll(".ba-stage img")].every((i) => i.complete && i.naturalWidth > 0)`, 15000), `${tag}: before and after are both there`);
+const half = await b.ev(cut);
+await b.ev(`${q(".ba-stage input")}.focus({ preventScroll: true }); true`);
+for (let i = 0; i < 20; i++) await b.key("ArrowRight");
+check(await b.wait(`${cut} !== ${JSON.stringify(half)} && ${q(".ba-stage input")}.value === "70"`), `${tag}: the keyboard moves the handle (${half} to ${await b.ev(cut)})`);
+const box = await b.ev(`(() => { const r = ${q(".ba-stage")}.getBoundingClientRect(); return { x: r.x + r.width * 0.2, y: r.y + r.height / 2 }; })()`);
+for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, ...box, button: "left", clickCount: 1 });
+check(await b.wait(`Math.abs(${q(".ba-stage input")}.value - 20) < 5`), `${tag}: a press on the picture moves it there`);
+await shot("avant", ".ba-stage");
+
+// the woodwork page: pieces and styles in pictures, each opening the wall on it
+await b.go(`${base}/${lang}/catalogue/bois`, { wait: 1800 });
+check(await b.ev(`document.querySelectorAll(".look-piece").length === 9 && document.querySelectorAll('input[name="look-style"]').length === 9`), `${tag}: nine pieces and nine styles`);
+await b.click('.look-piece:nth-child(3)');
+check(await b.wait(`${q(".ws")}.dataset.work === "dressing" && ${q(".cp-stage")}.getBoundingClientRect().top < innerHeight`, 8000), `${tag}: a piece opens the wall on it`);
+await b.click('input[name="look-style"][value="geo"]');
+check(await b.wait(`${q(".looks-style")}.dataset.showing.includes("style-geo")`, 15000), `${tag}: a style fades in`);
+await sleep(800); await shot("style", ".looks-style");
+await b.click(".looks-style + .looks-bar .btn");
+check(await b.wait(`${q(".ws")}.dataset.panel === "geo"`, 8000), `${tag}: the style goes to the wall`);
+const rooms = await b.ev(`[...document.querySelectorAll('input[name="ba-room"]')].map((i) => i.value)`);
+check(rooms.length === 8, `${tag}: eight rooms, before and after (${rooms.join(", ")})`);
+for (const room of rooms.slice(1)) {
+  await b.click(`input[name="ba-room"][value="${room}"]`);
+  check(await b.wait(`["before", "after"].every((side) => { const i = document.querySelector('.ba img[data-side="' + side + '"]'); return i.src.includes("${room}-" + (side === "before" ? "avant" : "apres")) && i.complete && i.naturalWidth > 0; })`, 10000), `${tag}: ${room}, both pictures drawn`);
+  await sleep(300); await shot(`ba-${room}`, ".ba");
+}
+check(await b.ev(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('img')].every((i) => i.hasAttribute("alt"))`), `${tag}: nothing widens the woodwork page`);
 b.close();
 process.exit(done() ? 1 : 0);

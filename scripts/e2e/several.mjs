@@ -240,7 +240,7 @@ const xs = async () => { const s = await query(); return [s, ...s.getAll("more")
 check(JSON.stringify(await xs()) === JSON.stringify([[-105, 1], [-35, 1], [35, 1], [105, 1]]), `each hangs where it was (${JSON.stringify(await xs())})`);
 p = await prices();
 check(p.all === setPrice && p.lines.length === 4, `the price has not changed (${setPrice}, then ${p.all})`);
-check(await b.ev(`document.activeElement?.matches('.onwall-piece[aria-pressed="true"]')`), "the focus is on the mirror in hand, in the list");
+check(await b.wait(`document.activeElement?.matches('.onwall-piece[aria-pressed="true"]')`), "the focus is on the mirror in hand, in the list");
 check(!(await b.ev(`!!document.querySelector('[data-add="mirror"]')`)), "no fifth mirror");
 check(await clickEl(`document.querySelectorAll('.onwall-piece')[2]`), "the third mirror picked");
 await b.ev(`document.querySelector('.studio-view').focus()`);

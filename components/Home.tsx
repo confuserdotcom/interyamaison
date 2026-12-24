@@ -7,6 +7,8 @@ import { NeonBand } from "@/components/home/NeonBand";
 import { Reviews } from "@/components/home/Reviews";
 import { WoodPair } from "@/components/home/WoodPair";
 import { MirrorLooks } from "@/components/looks/MirrorLooks";
+import { BeforeAfter } from "@/components/looks/BeforeAfter";
+import { Studio3D } from "@/components/home/Studio3D";
 import { WoodLooks } from "@/components/looks/WoodLooks";
 import { Title } from "@/components/site/Title";
 import { getHeroFilm } from "@/lib/heroChoice";
@@ -32,6 +34,7 @@ export async function Home({ lang }: { lang: Locale }) {
       <div className="curtain">
         <WoodLooks lang={lang} />
         <WoodWall lang={lang} />
+        <BeforeAfter lang={lang} pairs={["salon"]} />
         <WoodPair lang={lang} products={products} />
         {mirrors.length > 0 && (
           <section className="home-mirrors" id="miroirs" aria-labelledby="mir-h">
@@ -40,6 +43,7 @@ export async function Home({ lang }: { lang: Locale }) {
             <MirrorLooks lang={lang} studio={studioLooks(lang)} />
           </section>
         )}
+        <Studio3D lang={lang} />
         <NeonBand lang={lang} words={c.neon} />
         <More lang={lang} label={c.more} />
         <Atelier lang={lang} promise={settings.promise} />
