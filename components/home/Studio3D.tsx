@@ -15,13 +15,13 @@ const T = {
   },
 } satisfies Record<Locale, { h2: string; p: string; nav: string; types: [string, string][] }>;
 
-/** The way into the 3D studio: a live view of it, entered without leaving the page (StudioDoor.tsx), and one button per kind of piece. */
+/** The way into the 3D studio: a film of it, entered without leaving the page (StudioDoor.tsx), and one button per kind of piece. */
 export function Studio3D({ lang }: { lang: Locale }) {
   const t = T[lang];
   return (
     <section className="s3d" id="studio-3d" aria-labelledby="s3d-h">
       <div className="wrap s3d-head"><Title id="s3d-h" lines={[t.h2]} align="center" /><p className="lede">{t.p}</p></div>
-      <StudioDoor lang={lang} types={t.types} nav={t.nav} picture={<Pic src="/ambiance/studio-riad.webp" alt="" w={1920} h={1000} sizes="100vw" />} />
+      <StudioDoor lang={lang} types={t.types} nav={t.nav} picture={<><Pic className="s3d-wide" src="/ambiance/studio-riad.webp" alt="" w={1440} h={900} sizes="100vw" /><Pic className="s3d-tall" src="/ambiance/studio-riad-tall.webp" alt="" w={780} h={1688} sizes="100vw" /></>} />
     </section>
   );
 }

@@ -19,7 +19,7 @@ export function Framed() {
   useLayoutEffect(() => {
     if (!inDoor()) return;
     const root = document.documentElement;
-    root.dataset.door ??= (window.frameElement as HTMLElement | null)?.dataset.door ?? "away";
+    root.dataset.door ??= (window.frameElement as HTMLElement | null)?.dataset.door ?? "shut";
     const out = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.target === "_blank" || a.hasAttribute("download") || e.metaKey || e.ctrlKey || e.shiftKey || (a.pathname === location.pathname && a.origin === location.origin)) return;

@@ -22,7 +22,7 @@ import { readDevice, startTier } from "@/lib/deviceTier";
 import { FrameRate } from "@/lib/frameRate";
 import { type RoomId, roomBox, wallHex } from "@/lib/rooms";
 import { doorState, inDoor, onDoor } from "@/lib/door";
-import { type Aim, CameraRig, Drift, ViewMove } from "./CameraRig";
+import { type Aim, CameraRig, ComeIn, ViewMove } from "./CameraRig";
 import type { Capture } from "./exportImage";
 import type { PostProps } from "./Post";
 import type { Look } from "./postLook";
@@ -612,7 +612,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   // the graphics context can be taken away (memory pressure, a GPU reset, a tab long in the background):
   // show the flat drawing, and a button that starts a fresh view
   const [lost, setLost] = useState(false);
-  // in the home page's window the view is drawn slower on purpose until the visitor comes in: no measure of the device
+  // behind the home page's door nothing is drawn until the visitor comes in: no measure of the device
   const door = useSyncExternalStore(onDoor, doorState);
   const shut = door !== null && door !== "open";
   const [life, setLife] = useState(0);
@@ -712,7 +712,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         </SignsOff.Provider>
         </LightCtx.Provider>
         </Straight.Provider>
-        {inDoor() && <Drift />}
+        {inDoor() && <ComeIn />}
         <ViewMove aim={aim} box={focus} home={home} side={sideClear(spec.room)} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
         <Budget tier={step} />

@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { FLY, type Shot, ease } from "@/lib/closeup";
 import { type CameraView, type Pose as ViewPose, cameraPose } from "@/lib/camera";
 import type { Box } from "@/lib/placement";
-import { type Door, doorState, onDoor } from "@/lib/door";
+import { FILM, doorAt, doorState, onDoor } from "@/lib/door";
 import { useRoomSize } from "./rooms";
 
 type Controls = { enabled: boolean; target: THREE.Vector3; update: () => void };
@@ -162,54 +162,50 @@ export function ViewMove({ aim, box, home, side }: { aim: Aim | null; box: Box |
   return null;
 }
 
-/** the slow turn of the view in the home page's window, in radians and seconds, how much further back it stands, and the way home when the visitor comes in */
-const DRIFT = { angle: 0.3, period: 26, back: 0.18, home: 1.7 };
+/** how long the camera takes from the film's place to the room's own view, in seconds */
+const COME_IN = 1.7;
 
 /**
- * In the home page's window onto the studio (lib/door.ts) the view turns slowly round the piece while it
- * is on screen, so it reads as a room and not as a photo. When the visitor comes in, the camera swings
- * home while the window grows, and the orbit takes over from there. Off screen, or under reduced motion, it is still.
+ * Behind the home page's door (lib/door.ts) the camera first stands exactly where the film of the room is, so
+ * the live view can replace the film unseen; then, as the visitor comes in, it goes to the view it was left at.
  */
-export function Drift() {
+export function ComeIn() {
   const get = useThree((s) => s.get);
-  const move = useRef<{ base: Pose; t: number; k: number } | null>(null);
-  const timer = useRef(0);
-  // the first time a picture still covers the view; later it eases out from where the visitor left it
-  const been = useRef(false);
-
+  // the room's opening view, which the film turns round
+  const first = useRef<Pose | null>(null);
+  const move = useRef<{ from: Pose; to: Pose; t: number } | null>(null);
   useEffect(() => {
     const wake = () => get().invalidate();
     wake();
-    const off = onDoor(wake);
-    return () => { off(); clearTimeout(timer.current); };
+    return onDoor(wake);
   }, [get]);
 
   useFrame((state, dt) => {
-    const door: Door | null = doorState();
+    const door = doorState();
     const controls = state.controls as unknown as Controls | null;
-    if (!door || door === "away") return;
-    if (!controls) { state.invalidate(); return; }
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const shut = door === "shut";
-    if (!move.current) {
-      if (!shut || reduce) return;
-      move.current = { base: { position: state.camera.position.clone(), target: controls.target.clone() }, t: 0, k: been.current ? 0 : 1 };
-      been.current = true;
+    if (!door || !controls) return;
+    first.current ??= { position: state.camera.position.clone(), target: controls.target.clone() };
+    if (door === "posed") {
+      const { position, target } = first.current;
+      const to = move.current?.to ?? { position: state.camera.position.clone(), target: controls.target.clone() };
+      const turn = FILM.angle * Math.cos(doorAt() * Math.PI * 2);
+      const from = { position: position.clone().sub(target).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).multiplyScalar(1 + FILM.back).add(target), target: target.clone() };
+      move.current = { from, to, t: 0 };
       state.camera.userData.held = true;
       controls.enabled = false;
-    }
-    const m = move.current, step = Math.min(dt, 0.1);
-    if (shut) { m.t += step; m.k = Math.min(1, m.k + step / (2 * DRIFT.home)); } else m.k = Math.max(0, m.k - step / DRIFT.home);
-    const away = ease(m.k), turn = DRIFT.angle * Math.cos((m.t / DRIFT.period) * Math.PI * 2) * away;
-    const arm = m.base.position.clone().sub(m.base.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).multiplyScalar(1 + DRIFT.back * away);
-    state.camera.position.copy(m.base.target).add(arm);
-    controls.target.copy(m.base.target);
-    state.camera.lookAt(m.base.target);
-    if (shut || m.k > 0) {
-      // shut, about 30 pictures a second are enough and leave the page free to scroll
-      if (shut) { clearTimeout(timer.current); timer.current = window.setTimeout(() => get().invalidate(), 30); } else state.invalidate();
+      state.camera.position.copy(from.position);
+      controls.target.copy(from.target);
+      state.camera.lookAt(from.target);
       return;
     }
+    const m = move.current;
+    if (!m) return;
+    m.t = door === "shut" || matchMedia("(prefers-reduced-motion: reduce)").matches ? COME_IN : m.t + Math.min(dt, 0.05);
+    const k = ease(m.t / COME_IN);
+    controls.target.copy(m.from.target).lerp(m.to.target, k);
+    state.camera.position.copy(m.from.position).lerp(m.to.position, k);
+    state.camera.lookAt(controls.target);
+    if (m.t < COME_IN) { state.invalidate(); return; }
     move.current = null;
     state.camera.userData.held = false;
     controls.enabled = true;

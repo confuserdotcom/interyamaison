@@ -57,6 +57,6 @@ export const HERO_ALT: Record<Locale, string> = {
 export const inSun = (film: HeroFilm, t: number) => t >= film.sun[0] && t < film.sun[1];
 
 /** AV1 when the browser is sure it plays it, else H.264 */
-export function filmSrc(film: HeroFilm, canPlay: (type: string) => string): string {
+export function filmSrc(film: Pick<HeroFilm, "av1" | "h264">, canPlay: (type: string) => string): string {
   return canPlay('video/mp4; codecs="av01.0.08M.10"') === "probably" ? film.av1 : film.h264;
 }

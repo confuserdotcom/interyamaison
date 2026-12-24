@@ -16,29 +16,30 @@ await b.go(`${base}/${lang}`, { wait: 2500 });
 check(await b.ev(`!${frame} && document.querySelectorAll("canvas").length === 0`), `${tag}: the first screen loads no 3D`);
 check(await b.ev(`document.documentElement.scrollWidth <= innerWidth`), `${tag}: nothing widens the page`);
 
-// near the section, the studio itself loads behind its picture, then moves
+// on the page, a film of the room: the visitor scrolls past it and no 3D ever starts
+await b.ev(`window.__long = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) __long.push(Math.round(e.duration)); }).observe({ type: "longtask" }); true`);
+await b.ev(`(async () => { const h = document.documentElement.scrollHeight - innerHeight; for (let y = 0; y < h; y += 40) { scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => requestAnimationFrame(r)); } return true; })()`);
+check(await b.ev(`!${frame} && document.querySelectorAll("canvas").length === 0`), `${tag}: scrolling the whole page starts no 3D (longest task ${await b.ev("Math.max(0, ...__long)")} ms)`);
 await b.ev(`${q(".s3d-holder")}.scrollIntoView({ block: "center", behavior: "instant" }); true`);
-await shot("porte-image");
-check(await b.wait(`${world}.dataset.ready === "true"`, 90000), `${tag}: the live view takes the picture's place`);
-await sleep(1200); await shot("porte-vivante");
-const drawn = `${inside}.__studioDrawn.last`;
-const t0 = await b.ev(drawn);
-check(await b.wait(`${drawn} > ${t0}`, 8000), `${tag}: it moves by itself`);
-check(await b.ev(`localStorage.getItem("interya.design.last") === null && !${insideDoc}.querySelector(".studio-panel")?.checkVisibility({ visibilityProperty: true })`), `${tag}: shut, it keeps no design and shows the room alone`);
+const film = q(".s3d-film video");
+check(await b.wait(`${film}.currentTime > 0.5 && !${film}.paused`, 20000), `${tag}: the film of the room plays`);
+await shot("porte-film");
 await b.ev(`scrollTo({ top: 0, behavior: "instant" }); true`);
-// what was still arriving (the finer furniture) is drawn first, then nothing
-let rest = false;
-for (let i = 0; i < 12 && !rest; i++) { await sleep(700); const t = await b.ev(drawn); await sleep(1500); rest = (await b.ev(drawn)) === t; }
-check(rest, `${tag}: off screen it rests`);
+check(await b.wait(`${film}.paused`, 5000), `${tag}: off screen it rests`);
 
-// the way in: the same view, grown to the whole screen, nothing loaded again
-await b.ev(`${q(".s3d-holder")}.scrollIntoView({ block: "center", behavior: "instant" }); ${inside}.__same = 1; true`); await sleep(600);
+// the way in
+await b.ev(`${q(".s3d-holder")}.scrollIntoView({ block: "center", behavior: "instant" }); true`); await sleep(600);
 const y = await b.ev("scrollY"), url = await b.ev("location.href");
 await b.click(".s3d-enter");
 await sleep(350); await shot("porte-entree");
 check(await b.wait(`${world}.dataset.stage === "open"`, 12000), `${tag}: a tap goes in`);
-await sleep(1800); await shot("porte-ouverte");
-check(await b.ev(`${inside}.__same === 1 && (() => { const r = ${world}.getBoundingClientRect(), c = ${insideDoc}.querySelector("canvas").getBoundingClientRect(); return r.left === 0 && r.top === 0 && Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2 && c.width > innerWidth * 0.6; })()`), `${tag}: it fills the screen, the same 3D as before`);
+await shot("porte-attente");
+check(await b.wait(`${world}.dataset.live === "true"`, 90000), `${tag}: the live room takes the film's place`);
+check(await b.ev(`localStorage.getItem("interya.design.last") === null`), `${tag}: until then it keeps no design`);
+check(await b.wait(`${insideDoc}.documentElement.dataset.door === "open"`, 5000), `${tag}: and the studio opens`);
+await b.ev(`${inside}.__same = 1; true`);
+await sleep(2200); await shot("porte-ouverte");
+check(await b.ev(`(() => { const r = ${world}.getBoundingClientRect(), c = ${insideDoc}.querySelector("canvas").getBoundingClientRect(); return r.left === 0 && r.top === 0 && Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2 && c.width > innerWidth * 0.6; })()`), `${tag}: it fills the screen`);
 check(await b.ev(`${insideDoc}.documentElement.dataset.door === "open" && ${insideDoc}.querySelector(".studio-panel").getBoundingClientRect().width > 300 && ${insideDoc}.documentElement.scrollWidth <= innerWidth && ${insideDoc}.querySelector(".studio-panel").checkVisibility({ visibilityProperty: true })`), `${tag}: the choices are there`);
 check(await b.ev(`document.activeElement === ${q(".s3d-leave")} && ${q(".s3d-leave")}.getBoundingClientRect().height >= 44 && !!${q(".wood")}.closest("[data-door-inert]")`), `${tag}: the way out has the focus, the page behind is out of reach`);
 check(await b.ev(`(() => { const l = ${q(".s3d-leave")}.getBoundingClientRect(); return [...${insideDoc}.querySelectorAll(".studio-view button, .studio-view a, .studio-view select")].filter((e) => e.checkVisibility({ visibilityProperty: true })).every((e) => { const r = e.getBoundingClientRect(); return !r.width || r.right <= l.left || r.left >= l.right || r.bottom <= l.top || r.top >= l.bottom; }); })()`), `${tag}: it covers none of the studio's buttons`);
@@ -50,7 +51,7 @@ check(Math.abs((await b.ev("scrollY")) - y) < 4 && (await b.ev("location.href"))
 // a kind of piece, and the browser's own Back
 await b.ev(`${q(".s3d-types")}.scrollIntoView({ block: "center", behavior: "instant" }); true`); await sleep(300);
 await b.click(".s3d-type:nth-child(2)");
-check(await b.wait(`${world}.dataset.stage === "open" && /type=neon/.test(${inside}.location.search)`, 12000), `${tag}: a kind of piece opens on it`);
+check(await b.wait(`${world}.dataset.live === "true" && ${inside}.__same === 1 && /type=neon/.test(${inside}.location.search)`, 12000), `${tag}: a kind of piece opens on it, the studio kept from before`);
 await shot("porte-neon");
 await b.ev("history.back(); true");
 check(await b.wait(`${world}.dataset.stage === "shut"`, 12000), `${tag}: Back closes it`);

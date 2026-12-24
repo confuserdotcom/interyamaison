@@ -1,23 +1,29 @@
 "use client";
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { DOOR, DOOR_KIND, type Door } from "@/lib/door";
+import { useQuietVideo } from "@/components/shop/useQuietVideo";
+import { DOOR, DOOR_KIND, type Door, FILM } from "@/lib/door";
+import { filmSrc } from "@/lib/heroFilm";
 import type { Locale } from "@/lib/site";
 
 const T = {
-  fr: { enter: "Entrer dans la pièce", leave: "Fermer", title: "Le studio 3D", wait: "La pièce arrive…" },
-  en: { enter: "Step into the room", leave: "Close", title: "The 3D studio", wait: "The room is on its way…" },
+  fr: { enter: "Entrer dans la pièce", leave: "Fermer", title: "Le studio 3D", wait: "La pièce s’installe…" },
+  en: { enter: "Step into the room", leave: "Close", title: "The 3D studio", wait: "Setting up the room…" },
 };
-/** the room behind the door: the riad living room, a lit round mirror on its wall. The still picture is a capture of it. */
+/** the room behind the door: the riad living room, a lit round mirror on its wall. The film and its first pictures show it (scripts/studio/door-film.mjs). */
 const ROOM = "r=living&st=riad&s=round&w=100&h=100&l=back";
+const film = (cut: "wide" | "tall") => ({ av1: `/studio/room-${cut}-av1.mp4`, h264: `/studio/room-${cut}-h264.mp4` });
+/** the film for this screen, in the format this browser plays best */
+let chosen = "";
+const myFilm = () => (chosen ||= filmSrc(film(innerWidth > innerHeight ? "wide" : "tall"), (x) => document.createElement("video").canPlayType(x)));
+const never = () => () => {};
 const GROW = { duration: 950, easing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
+/** the film fading off the live view, in ms: the same in studio3d.css */
+const FADE = 450;
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** a slow or counted line keeps the picture; the studio then loads on the tap */
-const thrifty = () => {
-  const c = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return !!c && (!!c.saveData || /(^|-)2g|3g/.test(c.effectiveType ?? ""));
-};
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 /** everything on the page but this element, out of reach; and back */
 function shelve(el: HTMLElement) {
   for (let n = el; n.parentElement && n !== document.body; n = n.parentElement)
@@ -29,9 +35,11 @@ function unshelve() {
 type Studio = Window & { __studioDrawn?: { last: number; set: boolean } };
 
 /**
- * The home page's window onto the 3D studio (CON-454). It opens on a picture. Once the section is near, the
- * real studio loads behind it in a frame (lib/door.ts) and takes its place, turning slowly. A tap grows that
- * same frame to the whole screen while the camera swings home: nothing reloads, the visitor is in the room.
+ * The home page's way into the 3D studio (CON-454). On the page a film of the room plays: the live 3D there cost
+ * a quarter of a second of frozen scroll on a fast laptop and a whole second on a phone, so none of it runs while
+ * the visitor scrolls. A tap grows the film to the whole screen; the studio's own page, in a frame under it
+ * (lib/door.ts), takes over standing exactly where the film is, and the camera comes in.
+ * The studio starts when the pointer rests on a button here, or else once the film has the whole screen.
  * The frame never moves in the page (that would reload it): shown in the top layer, it covers everything.
  * Without scripts, or with a modified click, the links open the studio's own page.
  */
@@ -39,15 +47,17 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
   const t = T[lang];
   const href = (kind: string) => `/${lang}/configurateur?type=${kind}`;
   const room = `${href("mirror")}&${ROOM}`;
-  const holder = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null), leaveBtn = useRef<HTMLButtonElement>(null);
-  const kind = useRef("mirror"), from = useRef<HTMLElement | null>(null), busy = useRef(false);
+  const holder = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null), video = useRef<HTMLVideoElement>(null), leaveBtn = useRef<HTMLButtonElement>(null);
+  const kind = useRef("mirror"), from = useRef<HTMLElement | null>(null), busy = useRef(false), dwell = useRef(0);
   const [src, setSrc] = useState<string | null>(null);
+  // the studio has drawn its room; live: it has taken the film's place
   const [ready, setReady] = useState(false);
-  const [seen, setSeen] = useState(false);
+  const [live, setLive] = useState(false);
   const [stage, setStage] = useState<"shut" | "opening" | "open">("shut");
-  const door: Door = stage !== "shut" ? stage : seen ? "shut" : "away";
+  const cut = useSyncExternalStore(never, myFilm, () => "");
+  useQuietVideo(video, cut, !cut || live);
 
-  // shut, the frame is as large as the screen and drawn smaller, so growing it changes no size inside
+  // shut, the world is as large as the screen and drawn smaller, so growing it changes no size inside
   const fit = useCallback(() => {
     const h = holder.current, i = inner.current;
     if (!h || !i) return "none";
@@ -66,21 +76,15 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     return () => ro.disconnect();
   }, [stage, fit]);
 
-  // near the section: the studio loads. On screen: it moves
-  useEffect(() => {
-    const el = holder.current!;
-    const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); if (!thrifty()) setSrc((s) => s ?? room); } }, { rootMargin: matchMedia("(max-width: 900px)").matches ? "0px" : "50% 0px" });
-    const on = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.2 });
-    near.observe(el); on.observe(el);
-    return () => { near.disconnect(); on.disconnect(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const tell = useCallback((door: Door, at = 0) => {
+    try {
+      const root = frame.current?.contentDocument?.documentElement;
+      if (frame.current) frame.current.dataset.door = door;
+      if (root) { root.dataset.at = String(at); root.dataset.door = door; }
+    } catch { /* the frame has left the site */ }
   }, []);
 
-  // the studio inside learns the state of the door
-  useEffect(() => {
-    try { const root = frame.current?.contentDocument?.documentElement; if (root && frame.current?.contentWindow?.location.pathname.includes("/configurateur")) root.dataset.door = door; } catch { /* the frame has left the site */ }
-  }, [door, ready, src]);
-  // it takes the picture's place once its room is drawn; a room slow to furnish shows after a while as it is
+  // the studio is there once its room is drawn; one slow to furnish shows after a while as it is
   useEffect(() => {
     if (!src || ready) return;
     const since = performance.now();
@@ -90,19 +94,46 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
         const w = frame.current?.contentWindow as Studio | null | undefined, d = w?.__studioDrawn;
         // the furniture fades in over the plain shapes it replaces: shown once that is done
         if (d?.set) set ||= performance.now();
-        if (!(d?.last && ((set && performance.now() - set > 900) || performance.now() - since > 12000)) && !w?.document.querySelector(".studio-flat")) return;
+        if (!(d?.last && ((set && performance.now() - set > 800) || performance.now() - since > 12000)) && !w?.document.querySelector(".studio-flat")) return;
         w!.dispatchEvent(new (w as unknown as typeof globalThis).CustomEvent(DOOR_KIND, { detail: kind.current }));
         setReady(true);
       } catch { /* not there yet */ }
-    }, 250);
+    }, 120);
     return () => clearInterval(id);
   }, [src, ready]);
+
+  // in, and the room is drawn: the live view stands where the film is, the film fades off it, the camera comes in
+  useEffect(() => {
+    if (stage !== "open" || !ready) return;
+    let gone = false;
+    void (async () => {
+      const v = video.current, w = frame.current?.contentWindow as Studio | null | undefined;
+      v?.pause();
+      const drawn = w?.__studioDrawn?.last ?? 0;
+      tell("posed", v?.currentTime ? v.currentTime / FILM.seconds : 0);
+      for (let i = 0; i < 30 && !gone && (w?.__studioDrawn?.last ?? 0) <= drawn; i++) await sleep(20);
+      await sleep(60);
+      if (gone) return;
+      setLive(true);
+      if (!still()) await sleep(FADE);
+      if (!gone) tell("open");
+    })();
+    return () => { gone = true; };
+  }, [stage, ready, tell]);
+
+  /** the pointer rests on a button: the studio starts, while nothing scrolls */
+  const intend = (k: string) => {
+    clearTimeout(dwell.current);
+    dwell.current = window.setTimeout(() => { kind.current = k; setSrc((s) => s ?? room); }, 120);
+  };
+  const forget = () => clearTimeout(dwell.current);
 
   const shut = useCallback(async () => {
     if (busy.current || !world.current?.dataset.top) return;
     busy.current = true;
     const w = world.current, i = inner.current!, r = holder.current!.getBoundingClientRect();
-    flushSync(() => setStage("opening"));
+    tell("shut");
+    flushSync(() => { setStage("opening"); setLive(false); });
     if (!still()) {
       const to = fit();
       i.style.transform = "none";
@@ -119,7 +150,7 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     flushSync(() => setStage("shut"));
     from.current?.focus({ preventScroll: true });
     busy.current = false;
-  }, [fit]);
+  }, [fit, tell]);
 
   // the browser's back button closes it, like leaving a page
   useEffect(() => {
@@ -136,6 +167,7 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     if (!w || !i || !h || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || busy.current) return;
     e.preventDefault();
     busy.current = true;
+    clearTimeout(dwell.current);
     from.current = e.currentTarget;
     kind.current = k;
     if (ready) {
@@ -151,7 +183,7 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     shelve(w);
     w.dataset.top = "1";
     if ("showPopover" in w) { w.setAttribute("popover", "manual"); w.showPopover(); }
-    flushSync(() => { setStage("opening"); setSrc((s) => s ?? (k === "mirror" ? room : href(k))); });
+    flushSync(() => setStage("opening"));
     i.style.transform = "none";
     if (!still()) {
       const box = { width: document.documentElement.clientWidth, height: window.innerHeight };
@@ -162,7 +194,8 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     }
     i.style.width = i.style.height = "";
     history.pushState(null, "", location.href);
-    flushSync(() => setStage("open"));
+    // not started yet (a finger gives no warning): now, so that starting it never catches on the way in
+    flushSync(() => { setStage("open"); setSrc((s) => s ?? room); });
     leaveBtn.current?.focus({ preventScroll: true });
     busy.current = false;
   };
@@ -170,18 +203,26 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
   return (
     <>
       <nav className="wrap s3d-types" aria-label={nav}>
-        {types.map(([k, name]) => <a key={k} className="s3d-type" href={href(k)} onClick={(e) => void enter(e, k)}>{name}</a>)}
+        {types.map(([k, name]) => <a key={k} className="s3d-type" href={href(k)} onPointerEnter={(e) => { if (e.pointerType === "mouse") intend(k); }} onPointerLeave={forget} onClick={(e) => void enter(e, k)}>{name}</a>)}
       </nav>
       <div className="s3d-holder" ref={holder}>
-        <div className="s3d-world" ref={world} data-stage={stage} data-ready={ready || undefined} role={stage === "shut" ? undefined : "dialog"} aria-modal={stage === "shut" ? undefined : true} aria-label={stage === "shut" ? undefined : t.title}>
+        <div className="s3d-world" ref={world} data-stage={stage} data-ready={ready || undefined} data-live={live || undefined} role={stage === "shut" ? undefined : "dialog"} aria-modal={stage === "shut" ? undefined : true} aria-label={stage === "shut" ? undefined : t.title}>
           <div className="s3d-inner" ref={inner}>
-            {src && <iframe ref={frame} className="s3d-frame" name={DOOR} src={src} title={t.title} data-door={door} tabIndex={stage === "open" ? 0 : -1} aria-hidden={stage === "shut" || undefined} />}
-            <div className="s3d-still" aria-hidden="true">{picture}</div>
+            {src && <iframe ref={frame} className="s3d-frame" name={DOOR} src={src} title={t.title} data-door="shut" tabIndex={stage === "open" ? 0 : -1} aria-hidden={stage === "shut" || undefined} />}
+            <div className="s3d-film" aria-hidden="true">
+              {picture}
+              <video ref={video} muted playsInline loop preload="none" tabIndex={-1} disablePictureInPicture />
+            </div>
           </div>
           {stage === "shut"
-            ? <a className="s3d-enter" href={room} onClick={(e) => void enter(e, kind.current)}><span>{t.enter}</span></a>
+            ? <a className="s3d-enter" href={room} onClick={(e) => void enter(e, "mirror")}><span onPointerEnter={(e) => { if (e.pointerType === "mouse") intend("mirror"); }} onPointerLeave={forget}>{t.enter}</span></a>
             : <button type="button" className="s3d-leave" ref={leaveBtn} onClick={() => { if (stage === "open") history.back(); }}><span aria-hidden="true">×</span>{t.leave}</button>}
-          {stage !== "shut" && !ready && <p className="s3d-wait" role="status">{t.wait}</p>}
+          {stage === "open" && !live && (
+            <p className="s3d-wait" role="status">
+              {/* the logo's arch, drawn while the room comes */}
+              <svg viewBox="0 0 16 24" aria-hidden="true"><path pathLength={1} d="M2 23 V8 A6 6 0 0 1 14 8 V23 Z" /></svg>{t.wait}
+            </p>
+          )}
         </div>
       </div>
     </>

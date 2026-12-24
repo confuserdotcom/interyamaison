@@ -8,7 +8,7 @@
 /* inside the admin's "Régler en 3D" sheet (components/studio/Framed.tsx): the studio alone */
 html[data-framed] :is(.site-header, .site-footer, .promo-banner, .skip, .studio-bar) { display: none; }
 html[data-framed] .studio { min-height: 100svh; }
-/* the home page's window onto the studio (lib/door.ts): the view alone until the visitor comes in, then the panel slides beside it */
+/* behind the home page's door (lib/door.ts): the view alone until the visitor comes in, then the panel slides beside it */
 html[data-door], html[data-door] body { overflow-x: clip; }
 html[data-door] .studio-view { margin-top: 0; }
 html[data-door]:not([data-door="open"]) { overflow: hidden; }
