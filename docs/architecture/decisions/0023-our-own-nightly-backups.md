@@ -47,11 +47,21 @@ two independent copies, one outside Supabase.
   owner's password manager. A public-key scheme was weighed: it would keep GitHub from ever being
   able to open a copy, but the job already holds the database password, which opens the live data
   itself, so it would add steps for the owner and no real protection.
-- **Where:** workflow artifacts of the private repository, kept 30 days. Nothing unencrypted is
+- **Where:** workflow artifacts of the private repository, kept 30 days. (Changed on 2026-12-24, see
+  the update below.) Nothing unencrypted is
   uploaded; the runner is thrown away after each run.
 - **Secrets:** `SUPABASE_DB_URL` (the session pooler URI: GitHub runners have no IPv6, which the
   direct connection needs), `BACKUP_SUPABASE_URL`, `BACKUP_SERVICE_ROLE_KEY`, `BACKUP_PASSPHRASE`.
   Until all four are set the job does nothing and says so.
+
+## Update, 2026-12-24: a private repository of their own (CON-449)
+
+The code repository became public, and with it every artifact, log and run summary. The owner asked for
+the backups to be moved. Each night is now a release of the private `confuserdotcom/interya-backups`,
+still encrypted, and the counts are in its notes instead of the public summary. Releases, not commits:
+an old copy can really be deleted, and files up to 2 GB fit. Not an object store (R2, B2): one more
+account, for the same result at today's 18 MB a night. The cost is a fifth secret,
+`BACKUP_REPO_TOKEN`, limited to that repository, which expires and must be renewed.
 
 ## Consequences
 
