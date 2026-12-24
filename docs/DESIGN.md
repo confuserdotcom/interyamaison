@@ -4,7 +4,7 @@ One system for every public page: home, catalogue, product page, studio, content
 Source of truth for tokens is `app/galerie.css` (`:root`). This file says what they mean and when to use them.
 
 Kind: physical product brand (handmade mirrors, neon, wall pieces) with a shop. Photographs lead; motion is
-type- and photo-led. WebGL only in the 3D studio, which the brief asks for, and in the home page's window onto it (CON-454): the studio itself, loaded when the section is near, never with the page.
+type- and photo-led. WebGL only in the 3D studio, which the brief asks for. Never on a page people scroll: live 3D there froze the scroll for a quarter of a second on a fast laptop and a whole second on a phone. The home page plays a film of the room, and the studio starts when the visitor comes in (CON-454).
 
 ## Identity
 
