@@ -92,8 +92,8 @@ const fr = {
   pages: {
     atelier: {
       title: "L’atelier",
-      h1: "L’atelier, à Oujda",
-      lede: "Ici, on dessine, on découpe et on monte des miroirs, des supports et des tableaux. Pas de catalogue d’usine : chaque pièce est pensée pour un mur.",
+      h1: "Avant la lumière, l’atelier",
+      lede: "On dessine, on découpe, on monte : des miroirs, des néons, du bois, un mur à la fois.",
       storyH: "Comment naît un miroir",
       story: [
         "Tout commence à la boutique, à Oujda, ou sur WhatsApp. Vous nous montrez le mur, en photo ou avec deux mesures ; on regarde la lumière et la hauteur des meubles, et on dessine la pièce avec vous. Sous la grande arche du showroom, les cadres, les verres et les lumières sont là pour être vus et touchés.",
@@ -390,8 +390,8 @@ const en: PagesDict = {
   pages: {
     atelier: {
       title: "The workshop",
-      h1: "The workshop, in Oujda",
-      lede: "Here we draw, cut and assemble mirrors, stands and framed art. No factory catalogue: every piece is designed for a wall.",
+      h1: "Before the light, the workshop",
+      lede: "We draw, we cut, we assemble: mirrors, neon and wood, one wall at a time.",
       storyH: "How a mirror is made",
       story: [
         "It starts at the shop in Oujda, or on WhatsApp. You show us the wall, in a photo or with two measurements; we look at the light and the height of the furniture, and draw the piece with you. Under the big arch of the showroom, the frames, glass and lights are there to see and touch.",

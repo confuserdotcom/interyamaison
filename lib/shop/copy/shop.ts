@@ -4,7 +4,7 @@
 const fr = {
   title: "Catalogue",
   h1: "Le catalogue",
-  lede: "Miroirs, néons, bois, papier peint et tableaux, faits dans notre atelier d’Oujda, la plupart sur commande. Prix affichés, livrés partout au Maroc.",
+  lede: "Choisissez le mur, on s’occupe de ce qui va dessus. La plupart des pièces sont faites sur commande ; les prix sont affichés, la livraison couvre tout le Maroc.",
   all: "Tout",
   from: "à partir de",
   room: "Pièce",
@@ -22,7 +22,7 @@ export type ShopWords = typeof fr;
 const en: ShopWords = {
   title: "Shop",
   h1: "The shop",
-  lede: "Mirrors, neon, wood, wallpaper and art, made in our Oujda atelier, most of them to order. Prices shown, delivered across Morocco.",
+  lede: "You pick the wall, we take care of what goes on it. Most pieces are made to order; prices are shown, and we deliver across Morocco.",
   all: "All",
   from: "from",
   room: "Room",

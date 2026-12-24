@@ -13,9 +13,23 @@ image wipes, a footer that closes the loop). Identity is Interya's own:
 
 - **Palette from the atelier's own materials** (« Plâtre et laiton », CON-374): Oujda plaster, plaster in shade, the frames' brass, the LED's warm white, one zellige green. Not the beige, brown and gold of a "luxury" preset.
 - **Signature motif: the neon tube line.** A thin brass stroke under every section title that "lights" as it
-  draws in (stroke draw plus a short glow). It is also the nav rule over the hero. Nothing else glows.
+  draws in (stroke draw plus a short glow). It is also the nav rule over the hero. Besides it, only
+  the brand line and the light switch glow (see Voice).
 - **No script or swash capitals.** Emphasis inside a headline is the brass colour, not italics.
 - **Mashrabiya line pattern** only as a faint texture on dark (cedar) bands.
+
+## Voice
+
+The brand line is **« On allume vos murs. » / "We light up your walls."** (owner's pick, 2026-12-24). It opens the home page and
+closes every page as a question (« On allume votre mur ? »). The page does what it says: the hero's words rise unlit, then the
+light comes on, and the home wall has a switch the visitor presses (`components/home/WallStage.tsx`).
+
+- Say what we do for the wall, not the list of what we sell. The list belongs in the menu, the catalogue and search titles.
+- Oujda is a fact, never a slogan: say it where it changes something for the client (who comes to hang the piece, the
+  showroom, delivery, search titles). No « fait à Oujda » in a headline.
+- Short sentences, plain verbs, « on ». One idea per title. No « sublimer », « d'exception », « savoir-faire unique ».
+- « Allumer » is the thread, not a tic: at most one light image per section, and never on prices, delivery, guarantees or errors.
+- Never promise light on a piece that has none.
 
 ## Colour
 
@@ -42,6 +56,8 @@ Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails 
 
 ## Type
 
+- The home h1 is the one larger title: `clamp(3.5rem, min(11.5vw, 22svh), 10rem)`, two lines. The footer's closing line is
+  `clamp(2.75rem, 7.6vw, 7rem)`.
 - **Display: Bodoni Moda**, one static weight (500), latin subset, preloaded. Titles in **sentence case**, tracked
   -0.01em: capitals only where French or English need them (first word, proper nouns: Oujda, Interya). Uppercase
   display titles read as shouting and as a template (CON-372); `pages.mjs` fails on an uppercase h1 or h2.
