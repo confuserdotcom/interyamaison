@@ -13,10 +13,10 @@ import { Picks } from "./Picks";
 import "./looks.css";
 
 const T = {
-  fr: { frame: "Le cadre.", light: "La lumière.", shape: "Forme", frames: "Cadre", tones: "Lumière", go: "Ouvrir ce miroir en 3D", ai: "illustration générée par IA",
+  fr: { frame: "Le cadre.", light: "La lumière.", shape: "Forme", frames: "Cadre", tones: "Lumière", go: "Ouvrir ce miroir en 3D",
     frameNames: { brass: "Laiton brossé", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" }, toneNames: { warm: "Chaude", neutral: "Neutre", cool: "Froide" },
     alt: (s: string, f: string) => `Miroir ${s}, cadre ${f}`, altLight: (s: string, l: string) => `Miroir ${s}, lumière ${l}` },
-  en: { frame: "The frame.", light: "The light.", shape: "Shape", frames: "Frame", tones: "Light", go: "Open this mirror in 3D", ai: "AI-generated illustration",
+  en: { frame: "The frame.", light: "The light.", shape: "Shape", frames: "Frame", tones: "Light", go: "Open this mirror in 3D",
     frameNames: { brass: "Brushed brass", oak: "Light oak", walnut: "Walnut", black: "Matt black" }, toneNames: { warm: "Warm", neutral: "Neutral", cool: "Cool" },
     alt: (s: string, f: string) => `${s} mirror, ${f} frame`, altLight: (s: string, l: string) => `${s} mirror, ${l} light` },
 };
@@ -36,7 +36,7 @@ export function MirrorLooks({ lang, studio }: { lang: Locale; studio: Record<str
   return (
     <div className="looks-pair" ref={root} data-early="">
       <section className="look-card" aria-labelledby="look-frame-h" data-look="frame">
-        <Fade src={frameLook(a.shape, a.frame)} soon={soonA} alt={`${t.alt(low(shapes[a.shape]), low(t.frameNames[a.frame]))} (${t.ai})`} size={LOOK_SIZE.mirror} sizes={SIZES} />
+        <Fade src={frameLook(a.shape, a.frame)} soon={soonA} alt={t.alt(low(shapes[a.shape]), low(t.frameNames[a.frame]))} size={LOOK_SIZE.mirror} sizes={SIZES} />
         <div className="look-bar">
           <h3 id="look-frame-h">{t.frame}</h3>
           <Picks name="look-shape" legend={t.shape} list={lookShapes} names={shapes} value={a.shape} look="shape" draw={icon}
@@ -47,7 +47,7 @@ export function MirrorLooks({ lang, studio }: { lang: Locale; studio: Record<str
         </div>
       </section>
       <section className="look-card" aria-labelledby="look-light-h" data-look="light">
-        <Fade src={lightLook(b.shape, b.tone)} soon={soonB} alt={`${t.altLight(low(shapes[b.shape]), low(t.toneNames[b.tone]))} (${t.ai})`} size={LOOK_SIZE.mirror} sizes={SIZES} />
+        <Fade src={lightLook(b.shape, b.tone)} soon={soonB} alt={t.altLight(low(shapes[b.shape]), low(t.toneNames[b.tone]))} size={LOOK_SIZE.mirror} sizes={SIZES} />
         <div className="look-bar">
           <h3 id="look-light-h">{t.light}</h3>
           <Picks name="look-lit" legend={t.shape} list={litShapes} names={shapes} value={b.shape} look="shape" draw={icon}

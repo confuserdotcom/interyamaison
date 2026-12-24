@@ -3,7 +3,7 @@ import type { ToneId } from "./mirror";
 import type { FrameId, Locale } from "./site";
 
 /**
- * The ambiance pictures (public/ambiance, CON-450): AI illustrations, not the atelier's work. Each set
+ * The ambiance pictures (public/ambiance, CON-450): generated pictures, not photographs of delivered work (docs/shop-setup.md). Each set
  * shows one scene in several finishes with the same framing, so a finish can fade into another in place.
  * A light other than warm exists on the brass frame only: frame and light are picked apart.
  */

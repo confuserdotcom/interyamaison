@@ -47,7 +47,7 @@ for (const shape of ["round", "capsule"]) {
 await shot("lumiere", '[data-look="light"]');
 check((await query("light")) === `/${lang}/configurateur capsule brass cool back`, `${tag}: the 3D link carries the light (${await query("light")})`);
 check(await b.ev(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.looks-bar .cp-pick, .look-bar .cp-pick, .look-bar a')].every((e) => e.getBoundingClientRect().height >= 44)`), `${tag}: nothing widens the page, every choice is 44 px`);
-check(await b.ev(`[...document.querySelectorAll('.fade img[data-at="top"]')].every((i) => /IA|AI/.test(i.alt))`), `${tag}: each picture says it is an AI illustration`);
+check(await b.ev(`[...document.querySelectorAll('.fade img[data-at="top"]')].every((i) => i.alt.length > 10) && /d’ambiance|Ambiance pictures/.test(${q(".looks-note")}.textContent)`), `${tag}: each picture is described, and the page says they are ambiance pictures`);
 
 await b.go(`${base}/${lang}/catalogue/bois`, { wait: 1800 });
 await see(".looks-trio"); await sleep(1500);

@@ -58,7 +58,8 @@ for (const [name, o] of [["reduced motion", { reduce: true }], ["Save-Data", { s
   const { b, videos } = await page("");
   const what = `${tag} categories`;
   await b.wait("document.querySelector('[data-film]')?.hasAttribute('data-playing')", 10000);
-  await sleep(700); // its fade-in
+  // its fade-in, over 0.7 s, longer on a slow runner: watched from when it is fully shown, not after a fixed time
+  await b.wait("getComputedStyle(document.querySelector('[data-film]')).opacity === '1'", 10000);
   // watched on every frame: is it the first video, still there, playing and fully shown, and did its
   // time ever go back other than from its last half second to its first (the loop)?
   await b.ev(`(() => {

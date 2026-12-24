@@ -11,9 +11,9 @@ import { Picks } from "./Picks";
 import "./looks.css";
 
 const T = {
-  fr: { h2: "Choisissez le bois.", wood: "Teinte", go: "Dessiner mon mur dans cette teinte", note: "Images d’illustration. L’atelier confirme la teinte avec vous.", ai: "illustration générée par IA",
+  fr: { h2: "Choisissez le bois.", wood: "Teinte", go: "Dessiner mon mur dans cette teinte", note: "Images d’ambiance. L’atelier confirme la teinte avec vous.",
     entree: "Entrée en tasseaux avec miroir rond et console", tv: "Mur TV en tasseaux avec meuble bas" },
-  en: { h2: "Choose the wood.", wood: "Finish", go: "Design my wall in this finish", note: "Illustration pictures. The atelier confirms the finish with you.", ai: "AI-generated illustration",
+  en: { h2: "Choose the wood.", wood: "Finish", go: "Design my wall in this finish", note: "Ambiance pictures. The atelier confirms the finish with you.",
     entree: "Slatted entrance with a round mirror and a console", tv: "Slatted TV wall with a low unit" },
 };
 
@@ -24,7 +24,7 @@ export function WoodLooks({ lang }: { lang: Locale }) {
   useEarlyTaps(root);
   const [wood, setWood] = useState<Wood>("walnut");
   const [soon, setSoon] = useState<Wood[]>([]);
-  const alt = (what: string) => `${what}, ${names[wood].toLocaleLowerCase(lang)} (${t.ai})`;
+  const alt = (what: string) => `${what}, ${names[wood].toLocaleLowerCase(lang)}`;
   return (
     <section className="looks" id="teintes" aria-labelledby="looks-h">
       <div className="wrap looks-head"><Title id="looks-h" lines={[t.h2]} align="center" /></div>
