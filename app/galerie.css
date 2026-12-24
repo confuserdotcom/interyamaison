@@ -209,6 +209,8 @@ html { scrollbar-gutter: stable; }
   .site-header-end { gap: 4px; }
   .menu-btn { display: block; }
 }
+/* the smallest phones: language, favourites, order and menu, 44px each, still fit beside the name */
+@media (max-width: 359px) { .site-header-row { gap: 0; } .site-header-end { gap: 0; margin-right: -8px; } }
 
 /* its own space at the top: the word band that gave it is gone (CON-373) */
 .site-footer { position: relative; z-index: 1; margin-top: clamp(80px, 12vw, 160px); padding-block: clamp(64px, 8vw, 112px) 32px; color: var(--tadelakt); background: var(--cedar); --line: color-mix(in srgb, var(--tadelakt) 16%, transparent); --ink: var(--tadelakt); --muted: color-mix(in srgb, var(--tadelakt) 70%, transparent); }
