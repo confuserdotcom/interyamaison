@@ -18,6 +18,24 @@ if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase 
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 
+const m = await open(w, h);
+await m.go(`${base}/admin/login`);
+await m.fill('input[name="email"]', team.manager.email);
+await m.fill('input[name="password"]', team.manager.password);
+await m.click("[data-login]");
+await m.wait("!location.pathname.startsWith('/admin/login')", 30000);
+if (team.manager.totpSecret) {
+  await m.fill('input[name="code"]', await freshCode(team.manager.totpSecret));
+  await m.click("[data-verify]");
+  await m.wait("location.pathname === '/admin'", 30000);
+}
+// a fresh database has no product yet: the admin copies the site's own in, as an owner would
+if (!ok(await svc.from("products").select("slug").eq("slug", slug)).length) {
+  await m.go(`${base}/admin/produits`);
+  await m.wait("!!document.querySelector('[data-catalogue-empty] button')", 15000);
+  await m.click("[data-catalogue-empty] button");
+  await m.wait("!!document.querySelector('[data-product]')", 15000);
+}
 const before = ok(await svc.from("products").select("data").eq("slug", slug).single()).data;
 const bytes = readFileSync(new URL("../../public/ambiance/salon-avant.webp", import.meta.url));
 const sha256 = createHash("sha256").update(bytes).digest("hex");
@@ -26,18 +44,7 @@ const url = `${st.API_URL}/storage/v1/object/public/products/${file}`;
 ok(await svc.storage.from("products").upload(file, bytes, { contentType: "image/webp", upsert: true }));
 ok(await svc.from("products").update({ data: { ...before, proposed: [{ src: url, shot: "room", shows: {}, source: "ambiance", sha256, bytes: bytes.byteLength, w: 1024, h: 1024, from: "e2e 1", at: new Date().toISOString() }] } }).eq("slug", slug));
 
-const m = await open(w, h);
 try {
-  await m.go(`${base}/admin/login`);
-  await m.fill('input[name="email"]', team.manager.email);
-  await m.fill('input[name="password"]', team.manager.password);
-  await m.click("[data-login]");
-  await m.wait("!location.pathname.startsWith('/admin/login')", 30000);
-  if (team.manager.totpSecret) {
-    await m.fill('input[name="code"]', await freshCode(team.manager.totpSecret));
-    await m.click("[data-verify]");
-    await m.wait("location.pathname === '/admin'", 30000);
-  }
   const card = `[...document.querySelectorAll('figure.sheet-card')].find((f) => f.querySelector('img')?.getAttribute('src') === ${JSON.stringify(url)})`;
   await m.go(`${base}/admin/produits/studio?vue=planche`);
   check(await m.wait(`!!(${card})`, 30000), `${tag} the picture waits for approval`);
