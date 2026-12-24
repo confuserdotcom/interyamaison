@@ -71,6 +71,12 @@ try {
   await m.wait("!!document.querySelector('[data-options]')");
   await m.click("[data-options] input[name=on_frame_brass]");
   await m.click("[data-options] input[name=on_shape_arch]");
+  // the wood section's own switches (CON-451)
+  check(await m.ev("[...document.querySelectorAll('[data-options-wall] input[type=checkbox]')].length > 60 && [...document.querySelectorAll('[data-options-wall] input[type=checkbox]')].every((i) => i.checked)"), `${tag} admin: one switch per wood choice, all on`);
+  await screen(m, "admin wood options", "[data-options-wall]");
+  await m.click("[data-options-wall] input[name=on_wallWork_cuisine]");
+  await m.click("[data-options-wall] input[name=on_wallPanel_slats]");
+  await m.click("[data-options-wall] input[name=on_wallWood_walnut]");
   await m.click("[data-shop-save]");
   check(await m.wait("/Enregistré/.test(document.body.innerText)", 10000), `${tag} admin: saved`);
   const off = ok(await svc.from("shop_settings").select("data").eq("id", 1).single()).data.off;
@@ -86,6 +92,20 @@ try {
   check(!frames.some((x) => /Laiton/.test(x)) && frames.length === 4, `${tag} studio: the brass frame is not offered (${frames})`);
   check(!shapes.some((x) => /Arche/.test(x)) && shapes.length === 8, `${tag} studio: the arch is not offered (${shapes})`);
   check(frames.includes("*Chêne clair") && shapes.includes("*Ronde"), `${tag} studio: the defaults move to the first choice on (${frames.find((x) => x[0] === "*")}, ${shapes.find((x) => x[0] === "*")})`);
+
+  // the wood section, on the home and woodwork pages: what is off is nowhere, and the wall opens on something else
+  for (const path of ["/fr", "/fr/catalogue/bois"]) {
+    await b.go(`${base}${path}`);
+    await b.wait("!!document.querySelector('.cp')", 15000);
+    const wall = await b.ev(`(async () => {
+      const ids = (n) => [...document.querySelectorAll('input[name="cp-' + n + '"]')].map((i) => i.value), out = { work: ids("work"), on: document.querySelector(".ws").dataset };
+      const go = async (t) => { document.querySelector("#cp-tab-" + t).click(); await new Promise((r) => setTimeout(r, 150)); };
+      await go("style"); out.panel = ids("panel"); await go("material"); out.wood = ids("wood");
+      return { ...out, on: { panel: out.on.panel, wood: out.on.wood } };
+    })()`);
+    check(!wall.work.includes("cuisine") && wall.work.length === 10 && !wall.panel.includes("slats") && wall.panel.length === 8 && !wall.wood.includes("walnut") && wall.wood.length > 5, `${tag} ${path}: hidden wood choices are not offered (${wall.work.length} pieces, ${wall.panel.length} styles)`);
+    check(wall.on.panel !== "slats" && wall.on.wood !== "walnut", `${tag} ${path}: the wall opens on a choice still on (${wall.on.panel}, ${wall.on.wood})`);
+  }
 
   // a link shared before the switch: brass and arch
   await studio(b, "?s=arch&f=brass&g=bronze&w=70&h=140");

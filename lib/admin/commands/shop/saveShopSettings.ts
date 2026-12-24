@@ -30,8 +30,8 @@ const input = z.object({
   transfer: z.object({ name: text, cin: text, city: text }).optional(),
   paypal: z.object({ link: text, eurRate: z.number() }).optional(),
   promise: z.object({ callbackHours: z.number(), guaranteeYears: z.number(), returnDays: z.number() }).optional(),
-  /** configurator choices switched off, per group */
-  off: z.object(Object.fromEntries(optionGroups.map((g) => [g, z.array(z.string())])) as Record<OptionGroup, z.ZodArray<z.ZodString>>).optional(),
+  /** configurator choices switched off, per group; a group not sent keeps its stored value */
+  off: z.object(Object.fromEntries(optionGroups.map((g) => [g, z.array(z.string()).optional()])) as Record<OptionGroup, z.ZodOptional<z.ZodArray<z.ZodString>>>).optional(),
   /** the next free atelier slot: any day of that week, or "" for none; the time it was saved is stamped here (CON-388) */
   slot: z.object({ week: z.string().trim() }).optional(),
 });
@@ -59,7 +59,7 @@ export const saveShopSettings = command<Input, { version: number }>({
     if (large && !(large.over > 0 && large.overMore > large.over)) return { ok: false, invalid: fr("Grandes pièces : la deuxième taille doit être plus grande que la première.") };
     if (large && ![large.pct, large.pctMore].every((x) => x >= 0 && x <= 1)) return { ok: false, invalid: fr("Grandes pièces : le supplément est un pourcentage entre 0 et 100.") };
     if (depositPct !== undefined && !(depositPct >= 0 && depositPct <= 1)) return { ok: false, invalid: fr("L’acompte est un pourcentage entre 0 et 100.") };
-    if (offSent && optionGroups.some((g) => new Set(offSent[g].filter((id) => (OPTION_GROUPS[g] as readonly string[]).includes(id))).size === OPTION_GROUPS[g].length)) {
+    if (offSent && optionGroups.some((g) => new Set((offSent[g] ?? []).filter((id) => (OPTION_GROUPS[g] as readonly string[]).includes(id))).size === OPTION_GROUPS[g].length)) {
       return { ok: false, invalid: fr("Configurateur : gardez au moins un choix dans chaque groupe.") };
     }
     if (sent.zones && new Set(sent.zones.map((z) => z.id)).size !== sent.zones.length) return { ok: false, invalid: fr("Deux zones ont le même code.") };
@@ -79,7 +79,7 @@ export const saveShopSettings = command<Input, { version: number }>({
       ...(fragileExtra !== undefined ? { fragileExtra } : {}),
       ...(large ? { large } : {}),
       ...(depositPct !== undefined ? { depositPct } : {}),
-      ...(offSent ? { off: cleanOff(offSent) } : {}),
+      ...(offSent ? { off: cleanOff({ ...base.off, ...offSent }) } : {}),
       ...(slotSent ? { slot: slotSent.week ? { week: slotSent.week, setAt: new Date().toISOString() } : NO_SLOT } : {}),
     };
     if (data.paypal.link && !/^https:\/\/(www\.)?paypal\.me\//.test(data.paypal.link)) return { ok: false, invalid: fr("Le lien PayPal doit commencer par https://paypal.me/") };

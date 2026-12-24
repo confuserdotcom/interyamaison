@@ -1,4 +1,4 @@
-import { type Wall, type Wood, woods, works } from "./boiserie";
+import type { Wood } from "./boiserie";
 import type { ToneId } from "./mirror";
 import type { FrameId, Locale } from "./site";
 
@@ -17,7 +17,11 @@ export const litShapes = ["capsule", "round"] as const satisfies readonly LookSh
 export type LitShape = (typeof litShapes)[number];
 export const lookTones = ["warm", "neutral", "cool"] as const satisfies readonly ToneId[];
 
-export const wallLook = (work: Wall["work"], wood: Wood) => `/ambiance/${work}-${wood}.webp`;
+/** the walls photographed, and the finishes they come in */
+export const lookWorks = ["entree", "tv"] as const;
+export const lookWoods = ["walnut", "oak", "white", "black"] as const satisfies readonly Wood[];
+export type LookWood = (typeof lookWoods)[number];
+export const wallLook = (work: (typeof lookWorks)[number], wood: LookWood) => `/ambiance/${work}-${wood}.webp`;
 export const frameLook = (shape: LookShape, frame: FrameId) => `/ambiance/mirror-${shape}-${frame}.webp`;
 export const lightLook = (shape: LitShape, tone: ToneId) => (tone === "warm" ? frameLook(shape, "brass") : `/ambiance/mirror-${shape}-${tone}.webp`);
 
@@ -30,7 +34,7 @@ export const WOOD_LOOKS: { src: string; alt: Record<Locale, string> }[] = [
 
 /** every picture the pages can ask for */
 export const allLooks = () => [
-  ...works.flatMap((w) => woods.map((v) => wallLook(w, v))),
+  ...lookWorks.flatMap((w) => lookWoods.map((v) => wallLook(w, v))),
   ...lookShapes.flatMap((s) => lookFrames.map((f) => frameLook(s, f))),
   ...litShapes.flatMap((s) => lookTones.map((t) => lightLook(s, t))),
   ...WOOD_LOOKS.map((l) => l.src),

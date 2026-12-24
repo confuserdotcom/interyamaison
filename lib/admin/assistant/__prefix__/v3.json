@@ -3316,14 +3316,44 @@
         "items": {
          "type": "string"
         }
+       },
+       "wallWork": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "wallPanel": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "wallMaterial": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "wallWood": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "wallStorage": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "wallOpening": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
        }
-      },
-      "required": [
-       "shape",
-       "frame",
-       "glass",
-       "led"
-      ]
+      }
      },
      "slot": {
       "type": "object",
