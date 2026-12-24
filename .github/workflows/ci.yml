@@ -114,7 +114,7 @@ jobs:
   # in two, "journeys" still took 35 min while the other part waited at 22. Setup is about 3 min,
   # so a part costs little. The scripts of one part share its database and its signed-in team, so
   # they run one after another within it. Keep the parts close in length when adding a script
-  # (in Dec. 2026: shop ~15 min, quotes ~17, studio-admin ~19).
+  # (on 2026-12-24: shop ~22 min, quotes ~25, studio-admin ~37, and up to 41 on a slow runner).
   db:
     name: database e2e (${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -122,8 +122,8 @@ jobs:
       fail-fast: false
       matrix:
         part: [shop, quotes, studio-admin]
-    # about 20 min a part
-    timeout-minutes: 45
+    # studio-admin was cut off at 45 min with every test green (CON-451)
+    timeout-minutes: 60
     env:
       # room sets from the cache, never the live storage (see the "check" job, CON-259)
       NEXT_PUBLIC_ROOMS_BASE: /rooms/
@@ -214,6 +214,9 @@ jobs:
           npm run e2e:order-paid
           # payment links: the page holds no e-mail or phone, Pay returns a form signed for CMI (CON-229)
           npm run e2e:paylinks
+          # what the atelier does not make: switched off in Réglages boutique, gone from the 3D studio and
+          # from the wood section, then switched back on, at both sizes (CON-451)
+          npm run e2e:options
       - name: Saved-design, studio, promotion and admin checks
         if: matrix.part == 'studio-admin'
         run: |
@@ -243,9 +246,6 @@ jobs:
           npm run e2e:admin-nav
           # an artisan sees the work and the deliveries, no amount, and no link that refuses them (CON-435)
           npm run e2e:artisan
-          # what the atelier does not make: switched off in Réglages boutique, gone from the 3D studio and
-          # from the wood section, then switched back on, at both sizes (CON-451)
-          npm run e2e:options
           # the owner switches the home page's film and back, at both sizes (CON-424)
           npm run e2e:hero-choice
           # what the assistant costs and the owner's caps, at both sizes (CON-341)
