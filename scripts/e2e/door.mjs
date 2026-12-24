@@ -25,9 +25,11 @@ const drawn = `${inside}.__studioDrawn.last`;
 const t0 = await b.ev(drawn);
 check(await b.wait(`${drawn} > ${t0}`, 8000), `${tag}: it moves by itself`);
 check(await b.ev(`localStorage.getItem("interya.design.last") === null && !${insideDoc}.querySelector(".studio-panel")?.checkVisibility({ visibilityProperty: true })`), `${tag}: shut, it keeps no design and shows the room alone`);
-await b.ev(`scrollTo({ top: 0, behavior: "instant" }); true`); await sleep(1500);
-const t1 = await b.ev(drawn); await sleep(1500);
-check((await b.ev(drawn)) === t1, `${tag}: off screen it rests`);
+await b.ev(`scrollTo({ top: 0, behavior: "instant" }); true`);
+// what was still arriving (the finer furniture) is drawn first, then nothing
+let rest = false;
+for (let i = 0; i < 12 && !rest; i++) { await sleep(700); const t = await b.ev(drawn); await sleep(1500); rest = (await b.ev(drawn)) === t; }
+check(rest, `${tag}: off screen it rests`);
 
 // the way in: the same view, grown to the whole screen, nothing loaded again
 await b.ev(`${q(".s3d-holder")}.scrollIntoView({ block: "center", behavior: "instant" }); ${inside}.__same = 1; true`); await sleep(600);

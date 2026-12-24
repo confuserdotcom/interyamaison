@@ -144,7 +144,7 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
   const unitName = wall.unit ? w.unit[wall.work] : undefined;
   const glow = wall.light.map((x) => w.lights[x]).join(", ") || t.nothing;
   const recap: [Tab, string][] = [
-    ["work", `${w.works[wall.work]}, ${w.rooms[wall.room].toLocaleLowerCase(lang)}`], ["style", w.panels[wall.panel]], ["material", `${w.woods[wall.wood]}, ${w.materials[wall.material].toLocaleLowerCase(lang)}`],
+    ["work", w.rooms[wall.room].startsWith(w.works[wall.work]) ? w.rooms[wall.room] : `${w.works[wall.work]}, ${w.rooms[wall.room].toLocaleLowerCase(lang)}`], ["style", w.panels[wall.panel]], ["material", `${w.woods[wall.wood]}, ${w.materials[wall.material].toLocaleLowerCase(lang)}`],
     ["storage", [unitName, held].filter(Boolean).join(", ") || t.nothing], ["size", `${wall.width} × ${wall.height} cm`],
   ];
   const next = tabs[tabs.indexOf(tab) + 1];

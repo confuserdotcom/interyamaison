@@ -4,7 +4,7 @@ One system for every public page: home, catalogue, product page, studio, content
 Source of truth for tokens is `app/galerie.css` (`:root`). This file says what they mean and when to use them.
 
 Kind: physical product brand (handmade mirrors, neon, wall pieces) with a shop. Photographs lead; motion is
-type- and photo-led. WebGL only in the 3D studio, which the brief asks for.
+type- and photo-led. WebGL only in the 3D studio, which the brief asks for, and in the home page's window onto it (CON-454): the studio itself, loaded when the section is near, never with the page.
 
 ## Identity
 
@@ -86,6 +86,8 @@ words between two pictures. Product and studio pages keep the picture beside the
 
 **Finishes are shown, not described** (CON-450). One scene, same framing, one finish fading into another (`components/looks/Fade.tsx`). The new picture appears only once downloaded.
 Never offer a combination that has no picture: that is why frame and light are picked on two mirrors.
+
+**One question at a time** (CON-454). In the wall composer a step asks its main question; a finer one waits in a line that says its answer and opens on a tap; name and phone come last. No option is removed to make it calm.
 
 **The action is where the wish is** (CON-448). A price request or an order starts and ends in its section, without the 3D studio.
 
