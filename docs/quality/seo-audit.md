@@ -1,5 +1,7 @@
 # SEO and AI-answers audit (CON-126)
 
+The audit of the live domain, with search numbers for Morocco, is in [seo-audit-2026-12-24.md](seo-audit-2026-12-24.md) (CON-445).
+
 First pass: 2026-12-17, on a production build of `main` (a676329), every address in `sitemap.xml` (92 pages, fr and en). Re-run it with:
 
 ```sh

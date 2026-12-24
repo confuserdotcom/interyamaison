@@ -211,7 +211,7 @@ const fr = {
         {
           h: "Livraison et pose",
           items: [
-            { q: "Livrez-vous en dehors d’Oujda ?", a: "Oui, partout au Maroc, dans un emballage renforcé. Le tarif et le délai dépendent de la ville et sont indiqués sur le devis." },
+            { q: "Livrez-vous en dehors d’Oujda ?", a: "Oui, partout au Maroc, dans un emballage renforcé. Le tarif et le délai dépendent de la région : ils sont sur la page Livraison et s’affichent avant de commander." },
             { q: "Pouvez-vous accrocher le miroir ?", a: "Oui, à Oujda et dans les environs. On choisit les fixations selon votre mur : plâtre, brique ou béton ne se percent pas pareil." },
             { q: "Mon mur peut-il porter un grand miroir ?", a: "Le configurateur donne une estimation du poids. On vérifie le mur avant la pose et on adapte les chevilles en conséquence." },
           ] as QA[],
@@ -241,8 +241,10 @@ const fr = {
         { t: "À Oujda et dans les environs", d: "On livre nous-mêmes, et on peut accrocher le miroir le jour de la livraison." },
         { t: "Partout au Maroc", d: "Expédition par transporteur, dans un emballage renforcé pensé pour le verre." },
         { t: "Des fixations adaptées", d: "Plâtre, brique, béton, carrelage : chaque mur a ses chevilles. On les choisit selon le poids estimé du miroir." },
-        { t: "Les tarifs et délais", d: "Ils dépendent de la ville et de la taille, et sont toujours indiqués sur le devis avant de commander." },
       ] as Item[],
+      zonesH: "Tarifs et délais",
+      zoneDays: (a: number, b: number) => `${a} à ${b} jours`,
+      zoneNote: "Le délai de livraison s’ajoute au temps de fabrication. Le tarif exact s’affiche avant de commander, ou sur le devis pour une pièce sur mesure.",
       prepH: "Avant notre passage",
       prep: [
         "Libérez l’accès au mur et le passage jusqu’à lui.",
@@ -506,7 +508,7 @@ const en: PagesDict = {
         {
           h: "Delivery and fitting",
           items: [
-            { q: "Do you deliver outside Oujda?", a: "Yes, everywhere in Morocco, in reinforced packaging. Price and lead time depend on the city and are on the quote." },
+            { q: "Do you deliver outside Oujda?", a: "Yes, everywhere in Morocco, in reinforced packaging. Price and lead time depend on the region: they are on the Delivery page and show before you order." },
             { q: "Can you hang the mirror?", a: "Yes, in and around Oujda. We choose fixings for your wall: plaster, brick and concrete are not drilled the same way." },
             { q: "Can my wall hold a large mirror?", a: "The configurator gives a weight estimate. We check the wall before fitting and choose the plugs to match." },
           ],
@@ -536,8 +538,10 @@ const en: PagesDict = {
         { t: "In and around Oujda", d: "We deliver ourselves, and can hang the mirror on the day of delivery." },
         { t: "Everywhere in Morocco", d: "Shipped by carrier, in reinforced packaging designed for glass." },
         { t: "The right fixings", d: "Plaster, brick, concrete, tiles: every wall needs its own plugs. We choose them by the mirror’s estimated weight." },
-        { t: "Prices and lead times", d: "They depend on the city and the size, and are always on the quote before you order." },
       ],
+      zonesH: "Prices and lead times",
+      zoneDays: (a: number, b: number) => `${a} to ${b} days`,
+      zoneNote: "Delivery days come on top of the making time. The exact price shows before you order, or on the quote for a made-to-measure piece.",
       prepH: "Before we come",
       prep: [
         "Clear access to the wall and the way to it.",

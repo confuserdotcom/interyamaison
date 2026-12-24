@@ -3,6 +3,9 @@
 // Every sitemap address must answer 200, name itself as canonical, list both
 // languages, carry a share picture that loads, and not be marked noindex.
 // Drafts and the maintenance page must be noindex and absent from the sitemap.
+// Structured data (CON-445): every block parses, the shop and the site are there once under one
+// id, and each kind of page carries its own (Product with priced offers, breadcrumbs, article).
+import { AI_SEARCH_BOTS, allowed } from "../seo/robots.mjs";
 
 const base = (process.argv[2] ?? "http://localhost:3112").replace(/\/$/, "");
 const fails = [];
@@ -18,12 +21,24 @@ const robots = await get("/robots.txt");
 if (robots.status !== 200) fail(`robots.txt ${robots.status}`);
 console.log("robots.txt:\n" + robots.body.trim().replace(/^/gm, "  "));
 
+if (/^Sitemap:/m.test(robots.body)) {
+  // the real domain is set: AI search must be let in by name, and kept out of the admin
+  for (const bot of AI_SEARCH_BOTS) {
+    if (!new RegExp(`^User-Agent: ${bot}$`, "im").test(robots.body)) fail(`robots.txt does not name ${bot}`);
+    if (!allowed(robots.body, bot, "/fr")) fail(`robots.txt keeps ${bot} out of /fr`);
+    if (allowed(robots.body, bot, "/admin")) fail(`robots.txt lets ${bot} into /admin`);
+  }
+}
+
 const sm = await get("/sitemap.xml");
 if (sm.status !== 200 || !sm.type.includes("xml")) fail(`sitemap.xml ${sm.status} ${sm.type}`);
 const locs = [...sm.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 if (locs.length === 0) fail("sitemap is empty");
 const hreflangs = [...sm.body.matchAll(/hreflang="([^"]+)"/g)].length;
 if (hreflangs !== locs.length * 2) fail(`sitemap has ${hreflangs} hreflang links for ${locs.length} urls (want 2 each)`);
+
+/** the pages that say where they sit in the site */
+const CRUMBS = new Set(["catalogue", "produit", "atelier", "sur-mesure", "professionnels", "cliniques", "showroom", "faq", "livraison", "entretien", "contact"]);
 
 for (const url of locs) {
   const path = local(url);
@@ -48,6 +63,25 @@ for (const url of locs) {
   }
   if (!attr(h, /<meta property="og:image:alt" content="([^"]+)"/)) fail(`${path} og:image has no alt`);
   if (attr(h, /<meta name="twitter:card" content="([^"]+)"/) !== "summary_large_image") fail(`${path} twitter card missing`);
+  if ((h.match(/<h1[\s>]/g) ?? []).length !== 1) fail(`${path} does not have exactly one h1`);
+  if (/<img(?![^>]*\balt=)[^>]*>/.test(h)) fail(`${path} has an image without alt`);
+
+  let ld = [];
+  try {
+    ld = [...h.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => [JSON.parse(m[1])].flat());
+  } catch (e) { fail(`${path} structured data does not parse: ${e.message}`); }
+  const of = (type) => ld.filter((x) => x["@type"] === type);
+  const [shop] = of("HomeGoodsStore");
+  if (of("HomeGoodsStore").length !== 1 || !shop["@id"] || !shop.telephone || !shop.address?.streetAddress) fail(`${path} shop data missing or incomplete`);
+  if (of("WebSite").length !== 1 || of("WebSite")[0].publisher?.["@id"] !== shop?.["@id"]) fail(`${path} site data is not tied to the shop`);
+  const kind = path.split("/")[2] ?? "";
+  if (kind === "produit") {
+    const [p] = of("Product");
+    if (!p?.offers?.length || !p.offers.every((o) => o.price > 0 && o.priceCurrency === "MAD" && o.seller?.["@id"] === shop?.["@id"])) fail(`${path} product data lacks priced offers from the shop`);
+  }
+  if (kind === "journal" && path.split("/")[3] && of("Article")[0]?.publisher?.["@id"] !== shop?.["@id"]) fail(`${path} article has no publisher`);
+  const crumbs = of("BreadcrumbList")[0]?.itemListElement;
+  if ((CRUMBS.has(kind) || (kind === "pieces" && path.split("/")[3])) && crumbs?.at(-1)?.item !== url) fail(`${path} breadcrumbs missing or not ending on the page`);
 }
 console.log(`checked ${locs.length} sitemap pages`);
 

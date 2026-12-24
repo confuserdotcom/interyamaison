@@ -103,9 +103,27 @@ export function shouldIndex(env: Record<string, string | undefined>): boolean {
   return Boolean(env.NEXT_PUBLIC_SITE_URL) && env.VERCEL_ENV !== "preview" && env.MAINTENANCE_MODE !== "1";
 }
 
+/**
+ * The crawlers that AI answers are built from, let in by name (CON-445). "*" already lets them in;
+ * the names say it is meant, and keep them in if the rule for "*" ever gets stricter.
+ * OAI-SearchBot decides whether a page can appear in ChatGPT search. Training crawlers (GPTBot,
+ * ClaudeBot, Google-Extended) are a separate choice and stay under "*".
+ */
+export const AI_SEARCH_BOTS = ["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Perplexity-User", "Claude-SearchBot", "Claude-User"];
+
+/** a crawler with a group of its own ignores the "*" group, so both groups carry this same list */
+const PRIVATE = ["/fr/maintenance", "/en/maintenance", "/admin"];
+
 export function robotsRules(env: Record<string, string | undefined>, base: string = SITE_URL) {
   return shouldIndex(env)
-    ? { rules: [{ userAgent: "*", allow: "/", disallow: ["/fr/maintenance", "/en/maintenance", "/admin"] }], sitemap: `${base}/sitemap.xml`, host: base }
+    ? {
+        rules: [
+          { userAgent: "*", allow: "/", disallow: PRIVATE },
+          { userAgent: AI_SEARCH_BOTS, allow: "/", disallow: PRIVATE },
+        ],
+        sitemap: `${base}/sitemap.xml`,
+        host: base,
+      }
     : { rules: [{ userAgent: "*", disallow: "/" }] };
 }
 

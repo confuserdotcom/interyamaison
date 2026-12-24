@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbLd, itemListLd, ldJson, productOffers } from "./ld";
+import { BUSINESS_ID, breadcrumbLd, itemListLd, ldJson, productOffers, websiteLd } from "./ld";
 import { SEED_PRODUCTS } from "./shop/seed";
 import { priced, priceFor } from "./shop/pricing";
 import type { Promotion } from "./shop/promotions";
@@ -47,6 +47,17 @@ describe("structured data (CON-206)", () => {
     const ld = breadcrumbLd([{ name: "Interya", path: "/fr" }, { name: "Miroirs", path: "/fr/catalogue/miroirs" }]);
     expect(ld["@type"]).toBe("BreadcrumbList");
     expect(ld.itemListElement[1]).toEqual({ "@type": "ListItem", position: 2, name: "Miroirs", item: `${SITE_URL}/fr/catalogue/miroirs` });
+  });
+  it("ties the site and every offer to the one business (CON-445)", () => {
+    expect(BUSINESS_ID).toBe(`${SITE_URL}/#business`);
+    expect(websiteLd("Interya")).toMatchObject({ "@type": "WebSite", name: "Interya", url: `${SITE_URL}/`, publisher: { "@id": BUSINESS_ID } });
+    const p = priced(SEED_PRODUCTS[0]);
+    for (const o of productOffers(p, "/x", "fr")) expect(o.seller).toEqual({ "@id": BUSINESS_ID });
+  });
+  it("says a piece made after the order is made to order, not in stock (CON-445)", () => {
+    const p = priced(SEED_PRODUCTS[0]);
+    expect(productOffers({ ...p, madeToOrder: true }, "/x", "fr")[0].availability).toBe("https://schema.org/MadeToOrder");
+    expect(productOffers({ ...p, madeToOrder: false }, "/x", "fr")[0].availability).toBe("https://schema.org/InStock");
   });
   it("lists items with their count", () => {
     const ld = itemListLd("Miroirs", [{ name: "A", path: "/fr/produit/a" }]);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUSINESS, mapsPage, whatsappLink } from "./business";
 import { businessLd } from "@/components/BusinessLd";
+import { BUSINESS_ID } from "./ld";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -36,9 +37,11 @@ describe("business facts", () => {
 });
 
 describe("schema.org data", () => {
-  const ld = businessLd(BUSINESS, "fr");
+  const ld = businessLd(BUSINESS);
   it("names the shop, its phone, address and hours", () => {
     expect(ld.name).toBe("Interya");
+    expect(ld["@id"]).toBe(BUSINESS_ID);
+    expect(ld.url).not.toMatch(/\/(fr|en)$/); // one business, whatever the page's language
     expect(ld.telephone).toBe("+212713520615");
     expect(ld.address.streetAddress).toBe("Bd Mbarek Bekkay");
     expect(ld.address.addressLocality).toBe("Oujda");

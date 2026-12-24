@@ -6,6 +6,8 @@ import { CONTACT_EMAIL } from "./site";
  */
 export const BUSINESS = {
   name: "Interya",
+  /** what its Google Maps page and its posts call the shop: tells it apart from the other companies named Interya */
+  alternateName: "Interya Décoration Oujda",
   email: CONTACT_EMAIL,
   /** international format, digits only: 07 13 52 06 15 */
   whatsapp: "212713520615" as string | null,

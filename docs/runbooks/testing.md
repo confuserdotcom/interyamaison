@@ -50,7 +50,8 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 
 | Command | Checks |
 |---|---|
-| `node scripts/e2e/seo.mjs http://localhost:3112` | Titles, descriptions, sitemap, language links |
+| `node scripts/e2e/seo.mjs http://localhost:3112` | Titles, descriptions, sitemap, language links, structured data, AI crawlers named in robots.txt |
+| `node scripts/seo/live.mjs https://www.interya.ma` | The live site only (CON-445): search and AI crawlers get in, the old addresses lead to www, unknown pages answer 404. Weekly in `seo-live.yml` |
 | `node scripts/e2e/pages.mjs http://localhost:3112 1440 900` | Every sitemap page loads with no error (also run at `390 844`) |
 | `node scripts/e2e/studio-comeback.mjs http://localhost:3112 390 844` | The studio gives back the last design after browsing and coming back with nothing in the address; a link to a design wins; "Repartir de zéro" forgets it (CON-125) |
 | `node scripts/e2e/openings.mjs http://localhost:3112 390 844 fr` | The opening of the catalogue and its categories (CON-368, CON-369, CON-425): the film's first frame is the main photo (the LCP), the video fades in after load, never under reduced motion or Save-Data, and pauses off screen; a category opened from its address shows the same film; picking categories one after the other keeps the same video playing, watched on every frame through the end of its loop: never restarted, paused, hidden, resized or downloaded again, while the title, description and language links follow; the old `?opening=` links show the same film; the title stays on top. Also at `1440 900 en`; both run in CI |
