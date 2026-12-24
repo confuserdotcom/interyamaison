@@ -1,0 +1,117 @@
+/* The woodwork section (components/boiserie): a wall drawn to scale, and the choices under it. */
+.wood { padding-top: var(--section); scroll-margin-top: 0; }
+.wood-head { display: grid; justify-items: center; gap: 18px; margin-bottom: clamp(36px, 4vw, 60px); text-align: center; }
+.wood-head .title-h { font-size: clamp(2.75rem, 7.4vw, 6.5rem); line-height: 0.98; }
+.wood-head .lede { max-width: 36em; margin: 0; }
+
+.cp-stage { position: relative; height: clamp(420px, 62svh, 700px); overflow: hidden; background: #cfc9c0; }
+.cp-picture { position: absolute; inset: 0; container-type: size; }
+
+/* --u is one centimetre. The room is 265 cm high; on a narrow screen the view steps back until the wall fits */
+.ws { --u: min(100cqh / 265, 100cqw / (var(--w) * 1.16)); --floor: calc(var(--u) * 26); position: absolute; inset: 0; overflow: hidden;
+  background: radial-gradient(90% 90% at 22% 0%, rgb(255 255 255 / 0.55), transparent 65%), linear-gradient(180deg, #e3d9ca, #cfc1ad); }
+.ws-floor { position: absolute; inset: auto 0 0; height: var(--floor); background: linear-gradient(180deg, rgb(20 14 9 / 0.5), rgb(20 14 9 / 0.12) 55%), url("/materials/floor-oak-color.webp") center / calc(var(--u) * 170); }
+.ws-floor::before { content: ""; position: absolute; inset: calc(var(--u) * -7) 0 100%; height: calc(var(--u) * 7); background: linear-gradient(180deg, #ebe7e0, #d3cdc3); box-shadow: 0 -1px 0 rgb(0 0 0 / 0.1); }
+
+.ws-panel { position: absolute; left: 50%; bottom: var(--floor); width: calc(var(--u) * var(--w)); height: calc(var(--u) * 232); transform: translateX(-50%); transition: width 0.45s var(--ease-out-expo);
+  box-shadow: calc(var(--u) * 5) 0 calc(var(--u) * 14) calc(var(--u) * -3) rgb(30 20 12 / 0.55), calc(var(--u) * -1) 0 calc(var(--u) * 5) rgb(30 20 12 / 0.3); }
+.ws-wood, .ws-frames, .ws-cove { position: absolute; inset: 0; }
+.ws-wood { background-size: calc(var(--u) * 110); background-blend-mode: multiply; }
+[data-wood="walnut"] .ws-wood, .cp-pick [data-wood="walnut"] { background-image: linear-gradient(#a57f5e, #a57f5e), url("/materials/walnut-color.webp"); background-blend-mode: multiply; }
+[data-wood="oak"] .ws-wood, .cp-pick [data-wood="oak"] { background-image: linear-gradient(#f3e3c8, #f3e3c8), url("/materials/oak-color.webp"); background-blend-mode: multiply; }
+[data-wood="white"] .ws-wood, .cp-pick [data-wood="white"] { background: linear-gradient(160deg, #f4f1eb, #e0dbd2); }
+[data-wood="black"] .ws-wood, .cp-pick [data-wood="black"] { background: linear-gradient(160deg, #3a3633, #211e1c); }
+/* slats: 4 cm of wood, 1.6 cm of shadow, a lit edge on the left */
+[data-panel="slats"] .ws-wood::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg,
+  rgb(255 255 255 / 0.2) 0 calc(var(--u) * 0.35), transparent calc(var(--u) * 0.9) calc(var(--u) * 2.9), rgb(0 0 0 / 0.26) calc(var(--u) * 3.9), rgb(14 8 4 / 0.86) calc(var(--u) * 4) calc(var(--u) * 5.2), rgb(14 8 4 / 0.6) calc(var(--u) * 5.6)); }
+[data-panel="smooth"] .ws-wood::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 calc(var(--u) * 0.4), transparent calc(var(--u) * 1) calc(var(--u) * 58.8), rgb(14 8 4 / 0.65) calc(var(--u) * 59) calc(var(--u) * 59.6)), linear-gradient(115deg, rgb(255 255 255 / 0.12), transparent 45%); }
+.ws-frames { display: flex; gap: calc(var(--u) * 9); padding: calc(var(--u) * 10) calc(var(--u) * 9); box-sizing: border-box; }
+.ws-frames i { flex: 1; position: relative; box-shadow: inset 0 0 0 calc(var(--u) * 0.7) rgb(255 255 255 / 0.2), inset calc(var(--u) * 1) calc(var(--u) * 1) 0 calc(var(--u) * 0.9) rgb(0 0 0 / 0.24), 0 0 0 calc(var(--u) * 0.5) rgb(0 0 0 / 0.16); }
+.ws-frames i::after { content: ""; position: absolute; inset: calc(var(--u) * 4.4); box-shadow: 0 0 0 calc(var(--u) * 0.35) rgb(0 0 0 / 0.16), inset 0 0 0 calc(var(--u) * 0.35) rgb(255 255 255 / 0.16); }
+/* the strip of light hidden at the top of the panel, falling down the wood */
+.ws-cove { z-index: 3; background: linear-gradient(180deg, rgb(255 226 170 / 0.95), rgb(255 206 132 / 0.42) 9%, rgb(255 196 116 / 0.14) 34%, transparent 58%); mix-blend-mode: soft-light; }
+
+.ws-mirror { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--floor) + var(--u) * (152 - var(--mh) / 2)); width: calc(var(--u) * var(--mw)); height: calc(var(--u) * var(--mh)); transform: translateX(-50%); overflow: visible; filter: drop-shadow(0 calc(var(--u) * 2.5) calc(var(--u) * 3) rgb(20 12 6 / 0.45)); }
+.ws-rim { fill: none; stroke: #b08d57; stroke-width: 1.5; }
+.ws-halo { fill: none; stroke: #ffdda2; stroke-width: 11; filter: blur(6px); }
+
+.ws-tv { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--floor) + var(--u) * 82); width: calc(var(--u) * 146); height: calc(var(--u) * 83); transform: translateX(-50%); border-radius: calc(var(--u) * 1);
+  background: linear-gradient(118deg, #24262a 0 24%, #17181b 24.3% 58%, #1d1f22 58.3%); box-shadow: 0 0 0 calc(var(--u) * 0.6) #0b0b0c, 0 calc(var(--u) * 3) calc(var(--u) * 7) rgb(0 0 0 / 0.5); }
+
+.ws-unit { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--floor) + var(--u) * 58); width: calc(var(--u) * min(var(--w) * 0.72, 150)); height: calc(var(--u) * 20); transform: translateX(-50%); transition: width 0.45s var(--ease-out-expo); }
+[data-work="tv"] .ws-unit { bottom: calc(var(--floor) + var(--u) * 20); width: calc(var(--u) * var(--w) * 0.84); height: calc(var(--u) * 36); }
+.ws-unit-box { position: absolute; inset: 0; display: flex; gap: calc(var(--u) * 0.5); padding: calc(var(--u) * 2.2) calc(var(--u) * 1.6) calc(var(--u) * 1.6); background: linear-gradient(180deg, #9b7a5a, #6d5139 14%, #5b4330); box-shadow: 0 calc(var(--u) * 5) calc(var(--u) * 8) calc(var(--u) * -2) rgb(14 8 4 / 0.7); }
+[data-wood="oak"] .ws-unit-box { background: linear-gradient(180deg, #dcc39b, #b89765 14%, #a5855a); }
+[data-wood="white"] .ws-unit-box { background: linear-gradient(180deg, #fff, #dcd6cc 14%, #cfc8bd); }
+[data-wood="black"] .ws-unit-box { background: linear-gradient(180deg, #4a4541, #292523 14%, #1f1c1a); }
+.ws-unit-box i { flex: 1; background: linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(0 0 0 / 0.1)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16); }
+.ws-unit-glow { position: absolute; inset: 100% 0 auto; height: calc(var(--u) * 48); background: radial-gradient(50% 100% at 50% 0, rgb(255 210 138 / 0.7), rgb(255 200 120 / 0.22) 45%, transparent 100%); mix-blend-mode: screen; }
+[data-work="tv"] .ws-unit-glow { height: calc(var(--u) * 22); }
+.ws-vase { position: absolute; left: 7%; bottom: 100%; width: calc(var(--u) * 34); height: auto; }
+.ws-books { position: absolute; right: 9%; bottom: 100%; width: calc(var(--u) * 25); }
+.ws-books i { display: block; height: calc(var(--u) * 2.5); margin-inline-start: 6%; background: #cbbfa9; box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.25); }
+.ws-books i:nth-child(2) { margin-inline: 0 5%; background: #74563c; } .ws-books i:nth-child(3) { margin-inline: 2% 0; background: #e8e2d6; }
+
+/* evening: the room dims, the wall's own light comes on. The switch and the arrival decide (Composer.tsx) */
+.ws-dusk, .ws-light { position: absolute; inset: 0; pointer-events: none; }
+.ws-dusk { z-index: 1; background: #4a2c16; mix-blend-mode: multiply; opacity: 0.6; }
+/* the room goes dark, the wood only a little: its finish must still read under its own light */
+.ws-dusk { z-index: 0; }
+.ws-panel { z-index: 1; }
+.ws-panel::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgb(74 44 22 / 0.12), rgb(74 44 22 / 0.5)); mix-blend-mode: multiply; transition: opacity 0.6s var(--ease); }
+.cp-stage[data-lit="false"] .ws-panel::after { opacity: 0; }
+.ws-light { z-index: 3; background: radial-gradient(calc(var(--u) * var(--w) * 1.1) calc(var(--u) * 190) at 50% 10%, rgb(255 196 116 / 0.34), transparent 78%); mix-blend-mode: screen; }
+.ws-dusk, .ws-light, .ws-cove, .ws-halo, .ws-unit-glow { transition: opacity 0.6s var(--ease); }
+.cp-stage[data-lit="false"] :is(.ws-dusk, .ws-light, .ws-cove, .ws-halo, .ws-unit-glow) { opacity: 0; transition-duration: 0.25s; }
+
+/* the switch, at 110 cm from the floor */
+.wall-switch { position: absolute; z-index: 4; right: max(var(--gutter), 7%); bottom: 42%; display: grid; place-items: center; width: 56px; aspect-ratio: 1; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 4px; background: var(--paper); box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--ink) 60%, transparent); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.wall-switch-key { display: block; width: 58%; height: 72%; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 2px; background: linear-gradient(180deg, var(--surface), var(--paper) 55%); transition: transform 0.15s var(--ease); }
+.cp-stage[data-lit="true"] .wall-switch-key { background: linear-gradient(0deg, var(--surface), var(--paper) 55%); }
+.wall-switch:active .wall-switch-key { transform: scale(0.96); }
+.wall-switch:focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; }
+
+/* the choices: a sheet laid over the foot of the wall */
+.cp-dock { position: relative; z-index: 5; width: min(1120px, 100% - 2 * var(--gutter)); margin: -72px auto 0; padding: clamp(22px, 2.6vw, 38px); box-sizing: border-box; background: var(--paper); box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--cedar) 70%, transparent); }
+.cp-picks { display: flex; flex-wrap: wrap; gap: 24px clamp(28px, 3.4vw, 52px); align-items: flex-end; }
+.cp-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.cp-group legend, .cp-legend { display: block; margin-bottom: 10px; padding: 0; font-size: 0.9375rem; color: var(--muted); }
+.cp-group legend b, .cp-legend b { margin-inline-start: 0.6em; font-weight: 500; color: var(--ink); }
+.cp-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cp-pick { position: relative; cursor: pointer; }
+.cp-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cp-pick span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: 999px; transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.cp-pick--text span { padding: 0 18px; font-size: 1rem; white-space: nowrap; }
+.cp-pick:hover span { border-color: var(--ink); }
+.cp-pick--text input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.cp-pick input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+.cp-pick--wood span { width: 46px; min-height: 46px; background-size: 90px; }
+.cp-pick--shape span { width: 46px; min-height: 46px; }
+.cp-pick--shape svg { height: 24px; width: 24px; fill: none; stroke: var(--ink); stroke-width: 1.25; }
+:is(.cp-pick--wood, .cp-pick--shape) input:checked + span { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+.cp-width { flex: 1 1 200px; }
+.cp-width input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.cp-check { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; font-size: 1rem; cursor: pointer; }
+.cp-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+.cp-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: end; margin-top: 28px; padding-top: 26px; border-top: 1px solid var(--line); }
+.cp-field { display: grid; gap: 6px; }
+.cp-field span { font-size: 0.9375rem; color: var(--muted); }
+.cp-field input { width: 100%; min-height: 52px; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 400 1rem/1.4 var(--font-text), system-ui, sans-serif; }
+.cp-field input:hover { border-color: var(--muted); }
+.cp-field input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cp-form .btn { min-height: 52px; }
+.cp-note, .cp-form .form-error { grid-column: 1 / -1; margin: 0; font-size: 0.9375rem; color: var(--muted); }
+.cp-note .link { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.cp-done { margin-top: 28px; padding: 20px 22px; background: var(--ok-bg); color: var(--ok); }
+.cp-done p { margin: 0; }
+
+@media (max-width: 699px) {
+  /* the wall stays in sight while the choices scroll under it */
+  .cp-stage { position: sticky; top: 0; z-index: 6; height: min(48svh, 420px); }
+  .cp-dock { width: auto; margin: 0; padding: 24px var(--gutter) 28px; box-shadow: none; }
+  .cp-picks { gap: 20px; }
+  .cp-group, .cp-check { flex: 1 0 100%; }
+  .cp-form { grid-template-columns: 1fr; }
+  .wall-switch { bottom: auto; top: 10px; right: 14px; width: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .ws-panel, .ws-panel::after, .ws-unit, .ws-dusk, .ws-light, .ws-cove, .ws-halo, .ws-unit-glow, .wall-switch-key { transition: none !important; } }

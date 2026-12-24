@@ -1,3 +1,4 @@
+import { WoodWall } from "@/components/boiserie/WoodWall";
 import { Title } from "@/components/site/Title";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
@@ -57,6 +58,9 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
           cards={list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} index={i} />)}
           emptyCta={<ArrowLink href={`${home}/creer`}>{t.shop.customCta}</ArrowLink>}
         />
+
+        {/* the wall composed on the page; after the list, so a phone still shows pieces first (CON-370) */}
+        {cat === "bois" && <WoodWall lang={lang} />}
 
         <RecentlySeen lang={lang} />
 

@@ -3,6 +3,8 @@ import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Btn } from "@/components/site/Btn";
+import { DressIt } from "@/components/boiserie/DressIt";
+import { shapeOf } from "@/lib/boiserie";
 import { Pic } from "@/components/site/Pic";
 import { cartWords } from "@/lib/shop/copy/cart";
 import { doneWords } from "@/lib/shop/copy/done";
@@ -139,6 +141,8 @@ export function CartView({ lang, products, rates, delivery, unreadable = false, 
   );
   const sold = lines.filter((l) => !l.gone);
   const gone = lines.length - sold.length;
+  // a mirror and no wood yet: the entrance around it is offered once, under the pieces (CON-448)
+  const mirror = sold.map((l) => products.find((p) => p.slug === l.slug)).find((p) => p?.category === "miroirs");
   const sub = sold.reduce((n, l) => n + l.unit * l.qty, 0);
   const home = `/${lang}`;
   if (!lines.length) {
@@ -165,7 +169,10 @@ export function CartView({ lang, products, rates, delivery, unreadable = false, 
     <>
     {undo}
     <div className="grid cart-grid">
-      <LineList lines={lines} lang={lang} onRemove={remove} />
+      <div className="cart-lines">
+        <LineList lines={lines} lang={lang} onRemove={remove} />
+        {mirror && !sold.some((l) => products.find((p) => p.slug === l.slug)?.category === "bois") && <DressIt lang={lang} shape={shapeOf(mirror)} />}
+      </div>
       <aside className="cart-sum">
         <dl>
           <div><dt>{t.subtotal}</dt><dd>{mad(sub, lang)}</dd></div>

@@ -38,7 +38,7 @@
     "e2e:promotions-admin": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/promotions-admin.mjs http://localhost:3112 1440 900 && node scripts/e2e/promotions-admin.mjs http://localhost:3112 390 844",
     "e2e:service-worker": "node scripts/db/dev-root.mjs && node scripts/e2e/service-worker.mjs http://localhost:3112 390 844 && node scripts/e2e/service-worker.mjs http://localhost:3112 1440 900",
     "e2e:prices": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/prices.mjs http://localhost:3112 1440 900 && node scripts/e2e/prices.mjs http://localhost:3112 390 844",
-    "e2e:home-switch": "node scripts/e2e/home-switch.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/home-switch.mjs http://localhost:3112 390 844 en",
+    "e2e:wood-wall": "node scripts/e2e/wood-wall.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/wood-wall.mjs http://localhost:3112 390 844 en",
     "e2e:hero-film": "node scripts/e2e/hero-film.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/hero-film.mjs http://localhost:3112 390 844 en",
     "e2e:hero-choice": "npm run db:seed-users && node scripts/e2e/hero-choice.mjs http://localhost:3112 1440 900 && node scripts/e2e/hero-choice.mjs http://localhost:3112 390 844",
     "e2e:motion": "node scripts/e2e/motion.mjs http://localhost:3112 1440 900 && node scripts/e2e/motion.mjs http://localhost:3112 390 844",

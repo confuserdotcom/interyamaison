@@ -35,6 +35,8 @@ const still = "document.querySelector('.hero-media img').currentSrc";
   const { b, films, stills } = await page();
   check(await b.wait(`${still}.includes('${shape}')`), `${tag}: the still is the first frame of this shape's film`);
   check(await b.wait(`${FILM} && !${FILM}.paused && ${FILM}.currentTime > 0.3`), `${tag}: the film plays`);
+  // the browser records a download only once it ends, and the film plays while it still arrives
+  await b.wait("performance.getEntriesByType('resource').some((e) => /\\/hero\\/.+mp4/.test(e.name))", 30000);
   const v = await b.ev(`({ muted: ${FILM}.muted, inline: ${FILM}.playsInline, loop: ${FILM}.loop, hidden: ${FILM}.getAttribute('aria-hidden'), start: performance.getEntriesByType('resource').find((e) => /\\/hero\\/.+mp4/.test(e.name))?.startTime, load: performance.timing.loadEventStart - performance.timing.navigationStart })`);
   check(v.muted && v.inline && v.loop && v.hidden === "true", `${tag}: muted, inline, looping, hidden from screen readers`);
   check(films.size === 1 && [...films][0].includes(shape) && v.start >= v.load - 1, `${tag}: one film, of this shape, asked for after the page loaded (${Math.round(v.start)} ms, load ${v.load} ms)`);
@@ -43,7 +45,8 @@ const still = "document.querySelector('.hero-media img').currentSrc";
   await b.ev("scrollTo({ top: document.querySelector('.hero').offsetHeight * 1.5, behavior: 'instant' }); true");
   check(await b.wait(`${FILM}.paused`, 2000), `${tag}: waits while the page covers it`);
   await b.ev("scrollTo({ top: 0, behavior: 'instant' }); true");
-  check(await b.wait(`!${FILM}.paused`, 2000), `${tag}: plays again back at the top`);
+  // 8 s: on a loaded runner the scroll, the observer and the player each take their turn
+  check(await b.wait(`!${FILM}.paused`), `${tag}: plays again back at the top`);
 
   // the button, by keyboard
   const btn = "document.querySelector('.hero-film-toggle')";

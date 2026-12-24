@@ -22,7 +22,7 @@ image wipes, a footer that closes the loop). Identity is Interya's own:
 
 The brand line is **« On allume vos murs. » / "We light up your walls."** (owner's pick, 2026-12-24). It opens the home page and
 closes every page as a question (« On allume votre mur ? »). The page does what it says: the hero's words rise unlit, then the
-light comes on, and the home wall has a switch the visitor presses (`components/home/WallStage.tsx`).
+light comes on, and the home's wood wall lights up as the visitor reaches it, with a switch to press (`components/boiserie/Composer.tsx`).
 
 - Say what we do for the wall, not the list of what we sell. The list belongs in the menu, the catalogue and search titles.
 - Oujda is a fact, never a slogan: say it where it changes something for the client (who comes to hang the piece, the
@@ -58,8 +58,10 @@ Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails 
 
 - The home h1 is the one larger title: `clamp(3.5rem, min(11.5vw, 22svh), 10rem)`, two lines. The footer's closing line is
   `clamp(2.75rem, 7.6vw, 7rem)`.
-- **Display: Bodoni Moda**, one static weight (500), latin subset, preloaded. Titles in **sentence case**, tracked
-  -0.01em: capitals only where French or English need them (first word, proper nouns: Oujda, Interya). Uppercase
+- **Display: Urbanist**, light: 300 for h1 and h2, 400 for h3 and small titles, latin subset cut to 300 to 500, preloaded
+  (CON-448; the owner likes the thin, wide look of kedubois.ma, so a relative of its face, not the same one). The logo keeps
+  Bodoni Moda as a drawing (`components/brand/Wordmark.tsx`). Titles in **sentence case**, tracked
+  -0.03em: capitals only where French or English need them (first word, proper nouns: Oujda, Interya). Uppercase
   display titles read as shouting and as a template (CON-372); `pages.mjs` fails on an uppercase h1 or h2.
   Size clamp: h1 `clamp(2.75rem, 7vw, 5.5rem)`, section titles (`h2.title-h`) `clamp(1.875rem, 3.4vw, 3rem)`, h3 `1.5rem`.
 - **No coloured word in a title.** Brass is kept for prices and the main action.
@@ -76,6 +78,12 @@ Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails 
 12 columns, gutter `clamp(16px, 4vw, 56px)`, max width 1440. Section padding `--section: clamp(96px, 11vw, 168px)`.
 Square corners (radius 0) everywhere except the arch and pebble photo shapes, which belong to the atelier only:
 the atelier page's photo and the home atelier section. Every other photo is a plain rectangle (CON-373).
+
+**No text on the left with a picture on the right on the home page** (owner's decision 2026-12-24, CON-448). Each section has its own
+composition: a wall with a sheet laid over it, two photographs edge to edge, a row of four, one centred word, a list of names,
+words between two pictures. Product and studio pages keep the picture beside the choices: that is a tool, not a layout.
+
+**The action is where the wish is** (CON-448). A price request or an order starts and ends in its section, without the 3D studio.
 
 **No template blocks** (owner's decision 2026-12-20, CON-373): no scrolling word band, no row of big figures
 ("2 ans / 2 h / 7 jours"). A promise is said in a plain sentence where it helps. "Made to order" is said once on

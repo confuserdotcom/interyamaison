@@ -12,7 +12,7 @@ const fr = {
   order: "Commander cette pièce",
   whatsapp: "En parler sur WhatsApp",
   type: "Type de pièce",
-  types: { mirror: "Miroir", neon: "Néon", art: "Tableau", wood: "Bois mural", wallpaper: "Papier peint" },
+  types: { mirror: "Miroir", neon: "Néon", art: "Tableau", wood: "Boiserie", wallpaper: "Papier peint" },
 };
 
 export type StudioWords = typeof fr;

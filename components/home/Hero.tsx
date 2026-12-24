@@ -1,4 +1,3 @@
-import Link from "@/components/site/Link";
 import type { CSSProperties } from "react";
 import { mainImgProps } from "@/lib/arrivalPhoto";
 import { HERO_ALT, HERO_TALL, HERO_WIDE, type HeroFilm as Film, type HeroFilmPair } from "@/lib/heroFilm";
@@ -32,8 +31,8 @@ export function Hero({ lang, from, film: { wide, tall } }: { lang: Locale; from:
           <p className="hero-p">{c.p}</p>
           <p className="hero-fact">{c.fact(from).map((f, i) => <span key={i}>{f}</span>)}</p>
           <div className="hero-cta">
-            <Link href={`/${lang}/catalogue`} className="hero-link" data-magnetic>{c.shop}<span aria-hidden="true">→</span></Link>
-            <Link href={`/${lang}/creer`} className="hero-link hero-link--quiet">{c.create}</Link>
+            <a href="#entree" className="hero-link" data-magnetic>{c.shop}<span aria-hidden="true">↓</span></a>
+            <a href="#miroirs" className="hero-link hero-link--quiet">{c.create}</a>
           </div>
         </div>
       </div>

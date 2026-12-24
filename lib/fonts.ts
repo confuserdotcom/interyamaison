@@ -2,10 +2,10 @@ import localFont from "next/font/local";
 
 // Latin-only files kept in app/fonts: one @font-face per face instead of one per
 // Google character set (CSS budget). French and English need nothing more.
-// display: one static weight, so the page preloads a single display file (perf budget, docs/DESIGN.md)
+// display: Urbanist, light and wide; the variable file cut to 300 to 500 (docs/DESIGN.md, Type)
 export const display = localFont({
-  src: "../app/fonts/bodoni-moda-500-latin.woff2", weight: "500", style: "normal",
-  variable: "--font-display", display: "swap", adjustFontFallback: "Times New Roman",
+  src: "../app/fonts/urbanist-latin.woff2", weight: "300 500", style: "normal",
+  variable: "--font-display", display: "swap", adjustFontFallback: "Arial",
 });
 // text: the variable file cut to the weights the site uses, 400 to 700 (45 KB down to 34 KB, CON-380)
 export const text = localFont({
