@@ -196,6 +196,8 @@ jobs:
           npm run e2e:checkout
           # Back and Forward come from the browser's memory on every public page (CON-380)
           npm run e2e:bfcache
+          # an ambiance picture waits for approval, then comes after the atelier's own, at both sizes (CON-453)
+          npm run e2e:ambiance
       - name: Price, quote, request, web-to-atelier and payment checks
         if: matrix.part == 'quotes'
         run: |

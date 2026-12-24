@@ -60,7 +60,7 @@ One folder per batch, holding the pictures (PNG or JPEG) and one `batch.json`:
 | `slug` | A product in the database the keys point at, active or not. |
 | `shot` | `packshot`, `angle`, `macro`, `room`, `profile` or `scale`. |
 | `shows` | `{ group: value }` the product offers: `size` (its size ids), `finish` (its finish ids), or one of its option groups. Empty `{}` when the picture shows no particular choice. |
-| `source` | `render` when left out; `ai`, `photo` or `standin` otherwise. `render` and `ai` pictures are labelled as illustrations on the site. |
+| `source` | `render` when left out; `ai`, `photo`, `standin` or `ambiance` otherwise. `ambiance`: the real piece imagined in a room from its own photo; 4:5 for every shot, at least 1000 px wide, always placed after the atelier's photos, captioned « Images d'ambiance ». `render` and `ai` pictures are labelled as illustrations on the site. |
 | `w`, `h` | The file's real size. At least twice the shot's minimum width (`lib/ai/shotPlan.ts` `MIN`). 4:5 portrait, 16:9 for `room` and `scale`, within 1 %. |
 | `sha256` | The SHA-256 of the file, lowercase hex. |
 | `inputs` | Optional. The pipeline's own cache key; not kept. |

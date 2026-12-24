@@ -42,6 +42,11 @@ describe("checkBatch", () => {
     expect(one({ h: W }, { h: W })).toMatch(/is 16:9/);
     expect(one({ shows: { finish: "teak" } })).toMatch(/finish = teak/);
   });
+  it("takes a portrait ambiance room of 1000 px, and no other room that size (CON-453)", () => {
+    const f = files({ w: 1000, h: 1250 }), x = { w: 1000, h: 1250 };
+    expect(checkBatch(batch([item({ ...x, source: "ambiance" })]), products, f).errors).toEqual([]);
+    expect(checkBatch(batch([item(x)]), products, f).errors).toHaveLength(2);
+  });
   it("refuses two items of the same shot and choices", () => {
     const f = new Map([...files(), ["r2.png", { sha256: SHA, bytes: 1000, w: W, h: H, format: "png" }]]);
     expect(checkBatch(batch([item(), item({ file: "r2.png" })]), products, f).errors.join(" ")).toMatch(/same room/);

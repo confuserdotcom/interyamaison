@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkImages } from "@/lib/shop/images";
+import { checkImages, galleryFor } from "@/lib/shop/images";
+import type { Configuration } from "@/lib/shop/rules";
 import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { approvedImage, isOwnPhotoUrl, isShot, withApproved } from "./photoApprove";
 
@@ -44,6 +45,17 @@ describe("photo approval", () => {
     const twice = withApproved(once, b);
     expect(twice.filter((i) => i.shot === "packshot")).toHaveLength(1);
     expect(twice[0].src).toBe("u2");
+  });
+  it("keeps ambiance pictures last and apart from the atelier's of the same shot (CON-453)", () => {
+    const amb = (src: string) => approvedImage(p, src, 1, 1, "packshot", {}, { source: "ambiance" });
+    const own = approvedImage(p, "own", 1, 1, "packshot", {}, { source: "photo" });
+    const r = withApproved(withApproved([own], amb("a1")), approvedImage(p, "room", 1, 1, "room", {}, { source: "photo" }));
+    expect(r.map((i) => i.src)).toEqual(["own", "room", "a1"]);
+    expect(withApproved(r, amb("a2")).map((i) => i.src)).toEqual(["own", "room", "a2"]);
+    expect(checkImages({ ...p, images: r })).toEqual([]);
+    expect(galleryFor(r, { size: p.variants[0].id, choices: {} } as Configuration).images.map((i) => i.src)).toEqual(["own", "room", "a1"]);
+    expect(amb("a").alt.fr).toMatch(/\(image d’ambiance\)$/);
+    expect(amb("a").alt.en).toMatch(/\(ambiance picture\)$/);
   });
   it("adds other shots at the end", () => {
     const r = withApproved(p.images, approvedImage(p, "room", 1, 1, "room"));

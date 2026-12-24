@@ -258,7 +258,7 @@ export function readImages(rows: ImageRow[], name: string, fault: Fault): Img[] 
       if (p.k in shows) fault(`${path}.shows`, fr("Un même choix ne peut être nommé qu’une fois : une photo montre une seule valeur par choix."));
       else shows[p.k] = p.v;
     }
-    if (r.source && !IMG_SOURCES.includes(r.source as ImgSource)) fault(path, fr("Origine inconnue (photo, standin, ai, render)."));
+    if (r.source && !IMG_SOURCES.includes(r.source as ImgSource)) fault(path, fr("Origine inconnue (photo, standin, ai, render, ambiance)."));
     const alt = r.fr.trim() || name.trim();
     return {
       src, w: r.w > 0 ? r.w : 1200, h: r.h > 0 ? r.h : 1500, alt: { fr: alt, en: r.en.trim() || alt },

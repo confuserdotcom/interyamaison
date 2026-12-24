@@ -36,9 +36,13 @@ export function checkBatch(batch, products, files) {
     if (f.sha256 !== v.sha256) errors.push(`${at}: sha256 does not match the file`);
     if (f.w !== v.w || f.h !== v.h) errors.push(`${at}: the file is ${f.w}×${f.h}, batch.json says ${v.w}×${v.h}`);
     if (!["png", "jpeg"].includes(f.format)) errors.push(`${at}: ${f.format} file, PNG or JPEG only`);
-    if (v.w < 2 * MIN[v.shot]) errors.push(`${at}: ${v.w} px wide, a ${v.shot} needs at least ${2 * MIN[v.shot]}`);
-    const ratio = WIDE.has(v.shot) ? 16 / 9 : 4 / 5;
-    if (Math.abs(v.w / v.h - ratio) / ratio > 0.01) errors.push(`${at}: a ${v.shot} is ${WIDE.has(v.shot) ? "16:9" : "4:5"}, this one is ${v.w}×${v.h}`);
+    // an ambiance picture stands beside the atelier's portrait photos: 4:5, and no wider than its tool draws (CON-453)
+    const ambiance = v.source === "ambiance";
+    const least = ambiance ? MIN[v.shot] : 2 * MIN[v.shot];
+    if (v.w < least) errors.push(`${at}: ${v.w} px wide, a ${v.shot} needs at least ${least}`);
+    const wide = WIDE.has(v.shot) && !ambiance;
+    const ratio = wide ? 16 / 9 : 4 / 5;
+    if (Math.abs(v.w / v.h - ratio) / ratio > 0.01) errors.push(`${at}: a ${v.shot} is ${wide ? "16:9" : "4:5"}, this one is ${v.w}×${v.h}`);
     errors.push(...showsErrors(p, v.shows, at));
     const key = `${it.slug}|${v.shot}|${JSON.stringify(Object.entries(v.shows).sort())}`;
     if (seen.has(key)) errors.push(`${at}: another item is the same ${v.shot} of the same choices`);

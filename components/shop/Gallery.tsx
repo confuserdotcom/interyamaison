@@ -156,7 +156,7 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
         <p className="gal-caption" role="status" hidden={exact || undefined}>
           {!exact && <>{t.noExactPhoto}{config.studio && <> <Link className="link" href={`/${lang}/configurateur?${config.studio}`}>{t.view3d}</Link></>}</>}
         </p>
-        {label && <p className="gal-caption" data-label={label}>{label === "ai" ? t.aiLabel : t.renderLabel}</p>}
+        {label && <p className="gal-caption" data-label={label}>{{ ai: t.aiLabel, ambiance: t.ambianceLabel, illustration: t.renderLabel }[label]}</p>}
       </div>
       <Lightbox
         images={images}

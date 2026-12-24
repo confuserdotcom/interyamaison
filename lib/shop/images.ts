@@ -6,7 +6,7 @@
 import type { Img, ImgSource, Product, ProposedImg } from "./catalog";
 import type { Configuration } from "./rules";
 
-export const IMG_SOURCES: readonly ImgSource[] = ["photo", "standin", "ai", "render"];
+export const IMG_SOURCES: readonly ImgSource[] = ["photo", "standin", "ai", "render", "ambiance"];
 /** the shots a picture may name (lib/ai/shotPlan.ts), plus "photo" for a picture uploaded by hand */
 export const SHOTS = ["packshot", "angle", "macro", "room", "profile", "scale"] as const;
 export const SHA256 = /^[0-9a-f]{64}$/;
@@ -35,17 +35,26 @@ export function imgShows(img: Pick<Img, "shows" | "finish">): Record<string, str
 /** where a picture comes from; an old record without `source` is guessed from `shot` (generated pictures carry one) */
 export const imgSource = (img: Pick<Img, "source" | "shot">): ImgSource => img.source ?? (img.shot ? "ai" : "photo");
 
+/**
+ * The place a picture takes among its product's shots. An ambiance picture (CON-453) has its own, so it
+ * never replaces, hides or opens before the atelier's picture of the same shot.
+ */
+export const slotOf = (img: Pick<Img, "source" | "shot">) => (img.shot && img.source === "ambiance" ? `ambiance-${img.shot}` : img.shot);
+
 /** pictures the gallery labels as illustrations, not photographs of the piece */
-export const isIllustration = (img: Pick<Img, "source" | "shot">) => ["ai", "render"].includes(imgSource(img));
+export const isIllustration = (img: Pick<Img, "source" | "shot">) => ["ai", "render", "ambiance"].includes(imgSource(img));
 
 /**
  * What the gallery caption says (CON-405). One AI picture makes it say "AI-generated" in so many
  * words: the FLUX licence (ADR 0033) allows commercial use only when outputs are marked as AI-made,
- * and "illustrative" does not say AI. A Blender render alone keeps the illustrative wording.
+ * and "illustrative" does not say AI. A Blender render alone keeps the illustrative wording. An
+ * ambiance picture (CON-453, made with tools whose terms ask for no such mark) says what it is: ambiance,
+ * not a photograph of a delivered job.
  */
-export function galleryLabel(images: Pick<Img, "source" | "shot">[]): "ai" | "illustration" | null {
+export function galleryLabel(images: Pick<Img, "source" | "shot">[]): "ai" | "ambiance" | "illustration" | null {
   const sources = images.map(imgSource);
   if (sources.includes("ai")) return "ai";
+  if (sources.includes("ambiance")) return "ambiance";
   return sources.includes("render") ? "illustration" : null;
 }
 
@@ -84,14 +93,16 @@ export function imageProblems(p: Offer & Pick<Product, "images">): { at: number;
     const say = (text: string) => out.push({ at: i, text });
     const shows = imgShows(img);
     showsErrors(p, shows, where).forEach(say);
-    if (img.source && !IMG_SOURCES.includes(img.source)) say(`${where} : origine « ${img.source} » inconnue (photo, standin, ai, render).`);
-    if (isIllustration(img) && img.source && !(/illustration/i.test(img.alt.fr) && /illustration/i.test(img.alt.en)))
+    if (img.source && !IMG_SOURCES.includes(img.source)) say(`${where} : origine « ${img.source} » inconnue (photo, standin, ai, render, ambiance).`);
+    if (img.source === "ambiance") {
+      if (!(/ambiance/i.test(img.alt.fr) && /ambiance/i.test(img.alt.en))) say(`${where} : une image d’ambiance doit dire « ambiance » dans son texte, en français et en anglais.`);
+    } else if (isIllustration(img) && img.source && !(/illustration/i.test(img.alt.fr) && /illustration/i.test(img.alt.en)))
       say(`${where} : une image ${img.source} doit dire « illustration » dans son texte, en français et en anglais.`);
     if (img.sha256 !== undefined && !SHA256.test(img.sha256)) say(`${where} : empreinte sha256 mal formée.`);
     if (img.bytes !== undefined && !(Number.isInteger(img.bytes) && img.bytes > 0)) say(`${where} : taille en octets mal formée.`);
     if (img.bg !== undefined && !BG.test(img.bg)) say(`${where} : couleur de fond « ${img.bg} » mal formée (#rrggbb).`);
     if (img.shot) {
-      const k = key(img.shot, shows);
+      const k = key(slotOf(img)!, shows);
       if (seen.has(k)) say(`${where} : une autre photo « ${img.shot} » montre déjà exactement les mêmes choix.`);
       seen.add(k);
     }
@@ -129,7 +140,7 @@ export function readProposal(x: unknown): { ok: true; value: Proposal } | { ok: 
   if (typeof o.shot !== "string" || !(SHOTS as readonly string[]).includes(o.shot)) return { ok: false, error: `shot inconnu : ${String(o.shot)}` };
   if (typeof shows !== "object" || Array.isArray(shows) || Object.entries(shows).some(([k, v]) => !SLUG.test(k) || typeof v !== "string" || !/^[a-z0-9][a-z0-9-]{0,39}$/i.test(v)))
     return { ok: false, error: "shows doit être un objet { groupe: valeur }" };
-  if (!IMG_SOURCES.includes(o.source as ImgSource)) return { ok: false, error: `source : photo, standin, ai ou render, pas ${String(o.source)}` };
+  if (!IMG_SOURCES.includes(o.source as ImgSource)) return { ok: false, error: `source : photo, standin, ai, render ou ambiance, pas ${String(o.source)}` };
   if (typeof o.sha256 !== "string" || !SHA256.test(o.sha256)) return { ok: false, error: "sha256 : 64 caractères hexadécimaux" };
   for (const k of ["bytes", "w", "h"] as const) if (!(Number.isInteger(o[k]) && (o[k] as number) > 0)) return { ok: false, error: `${k} : entier positif` };
   if (o.from !== undefined && (typeof o.from !== "string" || o.from.length > 200)) return { ok: false, error: "from : texte court" };
@@ -163,15 +174,16 @@ const specific = (img: Pick<Img, "shows" | "finish">) => Object.keys(imgShows(im
  * the page then says a photo of this exact choice is still to come. The list can be empty
  * (every picture shows another choice); the gallery then shows its placeholder.
  */
-export function galleryFor<I extends Pick<Img, "shot" | "shows" | "finish">>(images: I[], c: Configuration): { images: I[]; exact: boolean } {
+export function galleryFor<I extends Pick<Img, "shot" | "shows" | "finish" | "source">>(images: I[], c: Configuration): { images: I[]; exact: boolean } {
   const matching = images.filter((im) => matchesConfiguration(im, c));
   const best = new Map<string, I>();
   for (const im of matching) {
-    if (!im.shot) continue;
-    const was = best.get(im.shot);
-    if (!was || Object.keys(imgShows(im)).length > Object.keys(imgShows(was)).length) best.set(im.shot, im);
+    const slot = slotOf(im);
+    if (!slot) continue;
+    const was = best.get(slot);
+    if (!was || Object.keys(imgShows(im)).length > Object.keys(imgShows(was)).length) best.set(slot, im);
   }
-  const kept = matching.filter((im) => !im.shot || best.get(im.shot) === im);
+  const kept = matching.filter((im) => !im.shot || best.get(slotOf(im)!) === im);
   const lead = best.get("packshot");
   const out = lead ? [lead, ...kept.filter((im) => im !== lead)] : kept;
   return { images: out, exact: !images.some(specific) || out.some(specific) };
