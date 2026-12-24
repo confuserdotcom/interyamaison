@@ -33,7 +33,7 @@ const config: NextConfig = {
   // for a stylesheet round trip. Measured on Lighthouse mobile: LCP 2.0–2.2 s -> 1.7–1.9 s on home,
   // catalogue and product. The cost: a first load's HTML is ~50 KB gzip larger (the styles also ride
   // in the React payload) and is not cached apart; see docs/perf/2026-12-20-con-352.md.
-  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" }, inlineCss: true },
+  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" }, inlineCss: process.env.TRIAL_INLINE_CSS !== "0" },
   // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
   serverExternalPackages: ["@react-pdf/renderer", "web-push"],
   // the AR mirror files (CON-386) wear the studio's wood and brass scans

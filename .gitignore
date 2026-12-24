@@ -40,3 +40,8 @@ nul
 
 # npm run test:coverage
 /coverage/
+
+# Cloudflare trial (CON-444)
+/.open-next/
+/.wrangler/
+/.dev.vars
