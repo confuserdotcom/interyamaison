@@ -79,8 +79,13 @@ check(await b.wait(`${q(".looks-style")}.dataset.showing.includes("style-geo")`,
 await sleep(800); await shot("style", ".looks-style");
 await b.click(".looks-style + .looks-bar .btn");
 check(await b.wait(`${q(".ws")}.dataset.panel === "geo"`, 8000), `${tag}: the style goes to the wall`);
-await b.click('input[name="ba-room"][value="chambre"]');
-check(await b.wait(`/chambre-avant/.test(${q('.ba img[data-side="before"]')}.src)`), `${tag}: another room, before and after`);
+const rooms = await b.ev(`[...document.querySelectorAll('input[name="ba-room"]')].map((i) => i.value)`);
+check(rooms.length === 7, `${tag}: seven rooms, before and after (${rooms.join(", ")})`);
+for (const room of rooms.slice(1)) {
+  await b.click(`input[name="ba-room"][value="${room}"]`);
+  check(await b.wait(`["before", "after"].every((side) => { const i = document.querySelector('.ba img[data-side="' + side + '"]'); return i.src.includes("${room}-" + (side === "before" ? "avant" : "apres")) && i.complete && i.naturalWidth > 0; })`, 10000), `${tag}: ${room}, both pictures drawn`);
+  await sleep(300); await shot(`ba-${room}`, ".ba");
+}
 check(await b.ev(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('img')].every((i) => i.hasAttribute("alt"))`), `${tag}: nothing widens the woodwork page`);
 b.close();
 process.exit(done() ? 1 : 0);
