@@ -16,6 +16,7 @@ const get = async (path) => {
 };
 const attr = (html, re) => html.match(re)?.[1];
 const local = (url) => new URL(url).pathname;
+const own = new Set([new URL(base).origin]); // plus the address the build gives itself, read from the sitemap
 
 const robots = await get("/robots.txt");
 if (robots.status !== 200) fail(`robots.txt ${robots.status}`);
@@ -34,6 +35,7 @@ const sm = await get("/sitemap.xml");
 if (sm.status !== 200 || !sm.type.includes("xml")) fail(`sitemap.xml ${sm.status} ${sm.type}`);
 const locs = [...sm.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 if (locs.length === 0) fail("sitemap is empty");
+else own.add(new URL(locs[0]).origin);
 const hreflangs = [...sm.body.matchAll(/hreflang="([^"]+)"/g)].length;
 if (hreflangs !== locs.length * 2) fail(`sitemap has ${hreflangs} hreflang links for ${locs.length} urls (want 2 each)`);
 
@@ -58,7 +60,8 @@ for (const url of locs) {
   const img = attr(h, /<meta property="og:image" content="([^"]+)"/);
   if (!img) fail(`${path} has no og:image`);
   else {
-    const r = await fetch(base + local(img));
+    // a photo uploaded in the admin lives on Supabase's address, not ours
+    const r = await fetch(own.has(new URL(img).origin) ? base + local(img) : img);
     if (r.status !== 200 || !(r.headers.get("content-type") ?? "").startsWith("image/")) fail(`${path} og:image ${img} answered ${r.status}`);
   }
   if (!attr(h, /<meta property="og:image:alt" content="([^"]+)"/)) fail(`${path} og:image has no alt`);
