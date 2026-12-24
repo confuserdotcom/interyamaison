@@ -130,7 +130,7 @@ function InviteForm() {
   const v = state.values ?? { name: "", email: "", role: "staff" };
   const message = state.link ? `Bonjour ${state.name}, voici votre accès à l'admin Interya (valable 24 h) : ${state.link}` : "";
   return (
-    <FormSection title={t("Inviter quelqu'un")} hint={t("Vous recevez un lien à lui envoyer par WhatsApp. Il choisit son mot de passe en l'ouvrant.")}>
+    <FormSection title={t("Inviter quelqu'un")} hint={t("Son lien part par e-mail, et s'affiche ici pour l'envoyer aussi par WhatsApp. Il choisit son mot de passe en l'ouvrant.")}>
       {/* keyed by the answer number: React empties a form after its action, so it is rebuilt from what was typed */}
       <form key={state.seq} action={action} className="flex flex-col gap-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -158,7 +158,13 @@ function InviteForm() {
       </form>
       {state.link && (
         <div className="flex flex-col gap-2" data-invite-ready>
-          <Alert kind="ok">{state.ok} {t("Envoyez-lui ce lien, valable 24 heures et une seule fois.")}</Alert>
+          <Alert kind="ok">
+            {state.ok}{" "}
+            {state.mailed
+              ? t("Rien reçu ? Envoyez-lui ce même lien, valable 24 heures et une seule fois.")
+              : t("Envoyez-lui ce lien, valable 24 heures et une seule fois.")}
+          </Alert>
+          {state.mailed === false && <Alert kind="bad">{t("L'e-mail n'est pas parti.")}</Alert>}
           <input
             readOnly
             value={state.link}
