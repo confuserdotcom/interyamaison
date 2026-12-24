@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/site";
 // a not-found page gets no params: the language comes from the address, French when it holds none
 const language = async (): Promise<Locale> => ((await rootLang()) === "en" ? "en" : "fr");
 
+// used when a page's own generateMetadata calls notFound(); one that returns {} leaves the home page's title
 export async function generateMetadata(): Promise<Metadata> {
   return { title: `${pages[await language()].notFound.title} — Interya`, robots: { index: false } };
 }

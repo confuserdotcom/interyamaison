@@ -16,7 +16,7 @@ export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  if (!locales.includes(lang as Locale)) return {};
+  if (!locales.includes(lang as Locale)) notFound();
   return seoMeta({
     lang: lang as Locale,
     path: "/journal",

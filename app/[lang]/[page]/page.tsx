@@ -20,7 +20,7 @@ const known = (lang: string, page: string) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, page } = await params;
-  if (!known(lang, page)) return {};
+  if (!known(lang, page)) notFound();
   return seoMeta({ lang: lang as Locale, path: `/${page}`, ...pageSeo[page as PageId][lang as Locale] });
 }
 

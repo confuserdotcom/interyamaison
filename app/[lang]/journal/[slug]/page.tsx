@@ -23,7 +23,7 @@ const find = async (lang: string, slug: string) =>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params;
   const a = await find(lang, slug);
-  if (!a) return {};
+  if (!a) notFound();
   const l = lang as Locale;
   return seoMeta({
     lang: l,

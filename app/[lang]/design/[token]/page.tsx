@@ -9,7 +9,11 @@ import { OpenSaved } from "./OpenSaved";
 type Props = { params: Promise<{ lang: string; token: string }> };
 
 // a private link: never indexed, never cached between visitors
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang, token } = await params;
+  if (!isLocale(lang) || !TOKEN_RE.test(token)) notFound();
+  return { robots: { index: false, follow: false } };
+}
 export const dynamic = "force-dynamic";
 
 /**

@@ -14,7 +14,8 @@ export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  const m = pages[(locales.includes(lang as Locale) ? lang : "fr") as Locale].maintenance;
+  if (!locales.includes(lang as Locale)) notFound();
+  const m = pages[lang as Locale].maintenance;
   return { title: `${m.title} — Interya`, robots: { index: false } };
 }
 

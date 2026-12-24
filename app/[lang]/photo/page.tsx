@@ -13,7 +13,8 @@ type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  const l = isLocale(lang) ? lang : "fr";
+  if (!isLocale(lang)) notFound();
+  const l = lang;
   return seoMeta({ lang: l, path: "/photo", title: photoSeo[l].title, description: photoSeo[l].description });
 }
 

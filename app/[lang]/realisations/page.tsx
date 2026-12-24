@@ -19,7 +19,7 @@ export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  if (!locales.includes(lang as Locale)) return {};
+  if (!locales.includes(lang as Locale)) notFound();
   const items = await getGallery();
   // an empty page stays out of search engines until the first photo is up
   return seoMeta({ lang: lang as Locale, path: "/realisations", ...pageSeo.realisations[lang as Locale], noindex: items.length === 0 });
