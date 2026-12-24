@@ -83,6 +83,9 @@ the atelier page's photo and the home atelier section. Every other photo is a pl
 composition: a wall with a sheet laid over it, two photographs edge to edge, a row of four, one centred word, a list of names,
 words between two pictures. Product and studio pages keep the picture beside the choices: that is a tool, not a layout.
 
+**Finishes are shown, not described** (CON-450). One scene, same framing, one finish fading into another (`components/looks/Fade.tsx`). The new picture appears only once downloaded.
+Never offer a combination that has no picture: that is why frame and light are picked on two mirrors.
+
 **The action is where the wish is** (CON-448). A price request or an order starts and ends in its section, without the 3D studio.
 
 **No template blocks** (owner's decision 2026-12-20, CON-373): no scrolling word band, no row of big figures

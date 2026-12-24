@@ -6,10 +6,13 @@ import { More } from "@/components/home/More";
 import { NeonBand } from "@/components/home/NeonBand";
 import { Reviews } from "@/components/home/Reviews";
 import { WoodPair } from "@/components/home/WoodPair";
+import { MirrorLooks } from "@/components/looks/MirrorLooks";
+import { WoodLooks } from "@/components/looks/WoodLooks";
 import { Title } from "@/components/site/Title";
 import { getHeroFilm } from "@/lib/heroChoice";
 import { getOwnReviews } from "@/lib/publicReviews";
 import { HERO_FILMS } from "@/lib/heroFilm";
+import { studioLooks } from "@/lib/studioLooks";
 import { minPrice } from "@/lib/shop/catalog";
 import { getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
 import { shopCopy } from "@/lib/shop/copy";
@@ -17,7 +20,7 @@ import { mad } from "@/lib/shop/money";
 import type { Locale } from "@/lib/site";
 import "./home/home.css";
 
-/** The home page: hero, the wood wall composed on the spot, mirrors bought on the spot, neon, the atelier, the rest, reviews; the footer closes it (CON-448). The rest slides up over the pinned hero like a curtain. */
+/** The home page: hero, the woods in pictures, the wood wall composed on the spot, mirrors bought on the spot with their frames and lights in pictures, neon, the atelier, the rest, reviews; the footer closes it (CON-448). The rest slides up over the pinned hero like a curtain. */
 export async function Home({ lang }: { lang: Locale }) {
   const [products, reviews, settings, own, film] = await Promise.all([getProducts(), getReviews(), getShopSettings(), getOwnReviews(), getHeroFilm()]);
   const from = mad(Math.min(...products.map(minPrice)), lang);
@@ -27,12 +30,14 @@ export async function Home({ lang }: { lang: Locale }) {
     <>
       <Hero lang={lang} from={from} film={HERO_FILMS[film]} />
       <div className="curtain">
+        <WoodLooks lang={lang} />
         <WoodWall lang={lang} />
         <WoodPair lang={lang} products={products} />
         {mirrors.length > 0 && (
           <section className="home-mirrors" id="miroirs" aria-labelledby="mir-h">
             <div className="wrap home-head"><Title id="mir-h" lines={[c.mirrors.h2]} align="center" /></div>
             <MirrorShelf mirrors={mirrors} lang={lang} words={c.mirrors.shelf} />
+            <MirrorLooks lang={lang} studio={studioLooks(lang)} />
           </section>
         )}
         <NeonBand lang={lang} words={c.neon} />

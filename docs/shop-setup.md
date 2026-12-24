@@ -55,7 +55,7 @@ Then, in **Admin › Produits**, click **Importer le catalogue de test** to get 
 
 ## Stand-in photographs (catalogue)
 
-The neon, wood and wallpaper products use licensed stand-in photographs from Wikimedia Commons (neon) or AI-generated images (wood, wallpaper) until the owner shoots their own. To replace each one with the owner's photo: Admin › Studio photo. The footer carries one line crediting them ("Photos d'illustration : Wikimedia Commons et images générées par IA"); remove it once every stand-in is replaced.
+The neon, wood and wallpaper products use licensed stand-in photographs from Wikimedia Commons (neon) or AI-generated images (wood, wallpaper) until the owner shoots their own. To replace each one with the owner's photo: Admin › Studio photo. The footer carries one line ("Images d’ambiance. Photos de néon : Wikimedia Commons."): the neon photos' licences require the credit, so keep it until both are replaced.
 
 | File (`public/catalog/`) | Used for | Photographer | Licence | Source |
 |---|---|---|---|---|
@@ -67,6 +67,10 @@ The neon, wood and wallpaper products use licensed stand-in photographs from Wik
 | `pp-standin-2.jpg` | Wallpaper "Zellige" | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
 
 Each one: to replace with the owner's photo through Admin › Studio photo. Image alt texts still describe the intended product, not the stand-in.
+
+## Ambiance pictures (`public/ambiance/`)
+
+AI illustrations (Google Gemini and ChatGPT, 2026-12-24; the neutral and cool lights are recoloured from the warm one), shown on the home page and the woodwork page (`lib/looks.ts`). Every finish of a scene has the same framing. The page and the footer say « Images d’ambiance » (owner's wording, 2026-12-24). Never present one as a client's photo or a delivered job, and never put one on « Réalisations » or in a review. Replace them with photographs of real pieces when there are some, and remove any finish the atelier does not make.
 
 ## Photo studio prompts (Admin › Produits › Studio photo)
 

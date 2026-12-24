@@ -78,6 +78,8 @@ jobs:
              node scripts/neon-metrics.mjs --check
              node scripts/e2e/wood-wall.mjs $U 1440 900 fr
              node scripts/e2e/wood-wall.mjs $U 390 844 en
+             node scripts/e2e/looks.mjs $U 1440 900 fr
+             node scripts/e2e/looks.mjs $U 390 844 en
              node scripts/e2e/hero-film.mjs $U 1440 900 fr
              node scripts/e2e/hero-film.mjs $U 390 844 en
              node scripts/e2e/studio-link.mjs $U 390 844

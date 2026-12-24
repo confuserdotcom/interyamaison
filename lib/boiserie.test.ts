@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { START, WIDTHS, dressUrl, readShape, shapeOf, wallText, withWork, works } from "./boiserie";
+import { START, WIDTHS, dressUrl, readShape, readWood, shapeOf, wallText, withWork, works } from "./boiserie";
 
 describe("a wood wall composed on the page", () => {
   it("says the whole wall in one sentence", () => {
@@ -31,5 +31,6 @@ describe("a wood wall composed on the page", () => {
     expect(dressUrl("fr", "arch")).toBe("/fr?miroir=arch#entree");
     expect(readShape("arch")).toBe("arch");
     expect(readShape("<script>")).toBeNull();
+    expect([readWood("oak"), readWood("pine")]).toEqual(["oak", null]);
   });
 });
