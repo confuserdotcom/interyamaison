@@ -43,7 +43,7 @@ html[data-framed] .studio { min-height: 100svh; }
 .studio-flat figcaption { max-width: 52ch; }
 .studio .studio-view .studio-retry { position: absolute; left: var(--gutter); top: 96px; z-index: 1; }
 .studio-panel { display: grid; gap: 20px; align-content: start; padding: 32px clamp(20px, 2.4vw, 36px) 56px; background: var(--bg); border-left: 1px solid var(--line); }
-.studio-panel h1 { font: 400 clamp(2rem, 2.6vw, 2.75rem)/1.05 var(--font-display), Georgia, serif; letter-spacing: -0.015em; text-transform: none; margin-bottom: 4px; }
+.studio-panel h1 { font: 400 clamp(2rem, 2.6vw, 2.75rem)/1.05 var(--font-display), system-ui, sans-serif; letter-spacing: -0.015em; text-transform: none; margin-bottom: 4px; }
 .studio-panel legend { padding: 0; margin-bottom: 10px; font-size: 0.9375rem; color: var(--muted); }
 .studio-panel .tag { color: var(--muted); }
 .kind-switch legend { margin-bottom: 10px; }
@@ -96,7 +96,7 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .tab-panel { display: grid; gap: 20px; padding-top: 12px; }
 .tab-panel[hidden] { display: none; }
 .group { border-top: 1px solid var(--line); }
-.group summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; font: 400 1.375rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); }
+.group summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; font: 400 1.375rem/1.2 var(--font-display), system-ui, sans-serif; color: var(--ink); }
 .group summary::-webkit-details-marker { display: none; }
 /* a thin plus drawn in lines, not the font's 300 weight (CON-380) */
 .group summary::after { content: ""; flex: none; width: 1.5rem; height: 1.5rem; background: linear-gradient(currentColor, currentColor) center / 0.75rem 1.75px no-repeat, linear-gradient(currentColor, currentColor) center / 1.75px 0.75rem no-repeat; color: var(--muted); transition: transform 0.3s var(--ease); }
@@ -153,7 +153,7 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .pos-distances { font-variant-numeric: tabular-nums; }
 .text-field { display: grid; gap: 6px; }
 .text-field span { font-size: 0.9375rem; color: var(--muted); }
-.text-field textarea { font: 400 1.5rem/1.25 var(--font-display), Georgia, serif; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); resize: vertical; }
+.text-field textarea { font: 400 1.5rem/1.25 var(--font-display), system-ui, sans-serif; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); resize: vertical; }
 .text-field small, .studio-note { font-size: 1rem; color: var(--muted); }
 .studio-sheet { display: grid; gap: 16px; padding: 20px 22px; background: var(--surface); }
 .studio-sheet dl { margin: 0; }
@@ -163,10 +163,10 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .sheet-rows dd { margin: 0; color: var(--ink); font-weight: 500; }
 .sheet-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(7em, 1fr)); gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .sheet-figures dt { font-size: 0.875rem; color: var(--muted); }
-.sheet-figures dd { margin: 0; font: 400 1.5rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sheet-figures dd { margin: 0; font: 400 1.5rem/1.2 var(--font-display), system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
 .studio-price { display: grid; gap: 8px; padding: 24px; border: 1px solid var(--ink); }
 .studio-price p { margin: 0; }
-.studio-amount { font: 400 clamp(2.5rem, 3.4vw, 3.25rem)/1 var(--font-display), Georgia, serif; letter-spacing: -0.01em; color: var(--ink); }
+.studio-amount { font: 400 clamp(2.5rem, 3.4vw, 3.25rem)/1 var(--font-display), system-ui, sans-serif; letter-spacing: -0.01em; color: var(--ink); }
 .studio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .studio-actions .btn { width: auto; }
 .studio-actions .link { display: inline-flex; align-items: center; min-height: 44px; }
@@ -240,7 +240,7 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
   /* what scrolls or is focused into view stops above the price bar, never under it */
   .studio-panel { padding-bottom: 0; scroll-padding-bottom: 88px; }
   .studio-bar { display: flex; position: sticky; bottom: 0; z-index: 3; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-  .studio-bar span { font: 400 1.5rem/1 var(--font-display), Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .studio-bar span { font: 400 1.5rem/1 var(--font-display), system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
   .studio-bar .btn { width: auto; padding-inline: 18px; white-space: nowrap; }
   .studio-bar .price, .studio-bar > span { white-space: nowrap; font-size: 1.25rem; }
 }

@@ -1,29 +1,42 @@
 import { Atelier } from "@/components/home/Atelier";
-import { BestSellers } from "@/components/home/BestSellers";
-import { Families } from "@/components/home/Families";
+import { WoodWall } from "@/components/boiserie/WoodWall";
 import { Hero } from "@/components/home/Hero";
+import { MirrorShelf } from "@/components/home/MirrorShelf";
+import { More } from "@/components/home/More";
+import { NeonBand } from "@/components/home/NeonBand";
 import { Reviews } from "@/components/home/Reviews";
-import { WallStory } from "@/components/home/WallStory";
+import { WoodPair } from "@/components/home/WoodPair";
+import { Title } from "@/components/site/Title";
 import { getHeroFilm } from "@/lib/heroChoice";
 import { getOwnReviews } from "@/lib/publicReviews";
 import { HERO_FILMS } from "@/lib/heroFilm";
 import { minPrice } from "@/lib/shop/catalog";
 import { getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
+import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/money";
 import type { Locale } from "@/lib/site";
 import "./home/home.css";
 
-/** The home page (decision 3A): hero, families, studio teaser, best sellers, atelier, reviews; the footer closes it. The rest slides up over the pinned hero like a curtain. */
+/** The home page: hero, the wood wall composed on the spot, mirrors bought on the spot, neon, the atelier, the rest, reviews; the footer closes it (CON-448). The rest slides up over the pinned hero like a curtain. */
 export async function Home({ lang }: { lang: Locale }) {
   const [products, reviews, settings, own, film] = await Promise.all([getProducts(), getReviews(), getShopSettings(), getOwnReviews(), getHeroFilm()]);
   const from = mad(Math.min(...products.map(minPrice)), lang);
+  const c = shopCopy[lang].home;
+  const mirrors = products.filter((p) => p.category === "miroirs").slice(0, 4);
   return (
     <>
       <Hero lang={lang} from={from} film={HERO_FILMS[film]} />
       <div className="curtain">
-        <Families lang={lang} products={products} />
-        <WallStory lang={lang} />
-        <BestSellers lang={lang} products={products} />
+        <WoodWall lang={lang} />
+        <WoodPair lang={lang} products={products} />
+        {mirrors.length > 0 && (
+          <section className="home-mirrors" id="miroirs" aria-labelledby="mir-h">
+            <div className="wrap home-head"><Title id="mir-h" lines={[c.mirrors.h2]} align="center" /></div>
+            <MirrorShelf mirrors={mirrors} lang={lang} words={c.mirrors.shelf} />
+          </section>
+        )}
+        <NeonBand lang={lang} words={c.neon} />
+        <More lang={lang} label={c.more} />
         <Atelier lang={lang} promise={settings.promise} />
         <Reviews lang={lang} reviews={reviews} own={own} />
       </div>

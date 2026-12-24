@@ -5,13 +5,12 @@ import { cursor } from "./cursor";
 import { magnetic } from "./magnetic";
 import { parallax } from "./parallax";
 import { ripple } from "./ripple";
-import { scenes } from "./scenes";
 
 gsap.registerPlugin(ScrollTrigger);
 
 /**
  * Starts the desktop layer: weighted scrolling (Lenis on the GSAP clock), the pinned
- * home scenes, the cursor, magnetic buttons and the image ripple.
+ * the cursor, magnetic buttons and the image ripple.
  * Returns one cleanup that removes every listener, ticker, trigger and canvas.
  * The cleanup is built stage by stage: if a stage throws, what already started is torn down.
  */
@@ -37,7 +36,6 @@ export function start(): () => void {
     gsap.ticker.lagSmoothing(0);
     stops.push(() => { gsap.ticker.remove(tick); gsap.ticker.lagSmoothing(500, 33); });
 
-    stops.push(scenes());
     stops.push(parallax());
     stops.push(cursor());
     stops.push(magnetic());

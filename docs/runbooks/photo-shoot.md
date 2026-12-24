@@ -43,7 +43,7 @@ Chaque nom en gras est une « Vue » que vous choisirez dans l'admin à l'envoi 
 |---|---|
 | **Miroirs** | **Fond uni, de face**, puis **De biais** : le téléphone à 30–45° du mur, sur la gauche. **Détail** : un coin du cadre, la finition de près. **En situation** : sur un mur meublé du showroom. **Avec repère d'échelle** : le tabouret à côté. Miroirs avec LED : la face **allumée le soir** en plus. |
 | **Néons LED** | **Fond uni, de face**, allumé, le soir, pièce éteinte. **De biais**, allumé. Puis **éteint, de jour**, de face, pour montrer le tube et le support transparent. **Détail** : le câble et le variateur. **En situation**, allumé. |
-| **Bois mural, claustras** | **Fond uni, de face**. **De biais** avec la lumière de la fenêtre qui rase le bois : elle montre le relief. **Détail** : le motif de près. **En situation**. |
+| **Boiserie, claustras** | **Fond uni, de face**. **De biais** avec la lumière de la fenêtre qui rase le bois : elle montre le relief. **Détail** : le motif de près. **En situation**. |
 | **Papier peint** | Posé sur un pan de mur entier : **Fond uni, de face**. **Détail** : la matière et le raccord entre deux lés. **En situation**, avec un meuble devant. **Avec repère d'échelle**. |
 | **Tableaux** | **Fond uni, de face**, bien droit, sans reflet de la fenêtre sur la toile (décalez-vous un peu si besoin). **De biais**. **Détail** : la matière, le relief, la signature. **En situation**. |
 

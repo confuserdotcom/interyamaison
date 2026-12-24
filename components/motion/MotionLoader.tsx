@@ -16,7 +16,7 @@ async function settled() {
   for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
 }
 
-/** what the layer styles or moves (desktop/parallax.ts, magnetic.ts, scenes.ts): React must have it first */
+/** what the layer styles or moves (desktop/parallax.ts, magnetic.ts): React must have it first */
 const TARGETS = "[data-parallax], [data-parallax] img, [data-magnetic], [data-scene]";
 
 /**

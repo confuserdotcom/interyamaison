@@ -19,6 +19,8 @@ import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
+import { DressIt } from "@/components/boiserie/DressIt";
+import { shapeOf } from "@/lib/boiserie";
 import { ArButton } from "@/components/shop/ArButton";
 import { flyToCart } from "@/components/motion/flyToCart";
 import { usePriceCount } from "@/components/motion/usePriceCount";
@@ -214,6 +216,8 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
           {added ? <><Check aria-hidden="true" strokeWidth={1.5} /> {t.added}</> : t.add}
         </Btn>
       </div>
+
+      {p.category === "miroirs" && <DressIt lang={lang} shape={shapeOf(p)} />}
 
       <div className="buy-links">
         {studio && (
