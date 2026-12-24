@@ -17,9 +17,15 @@ keeps a copy on the developer's machine, and `node scripts/rooms/publish.mjs --y
 again (`assets.md`). Copying them every night would use more egress than the free plan gives in a
 month (CON-259).
 
-Both go into one file, `interya-backup-<date>.tar.gz.gpg`, encrypted with AES-256 and
-`BACKUP_PASSPHRASE`, kept as an artifact of the **backup** workflow (GitHub, Actions tab, backup,
-a run, "Artifacts"). Nothing unencrypted is uploaded.
+Both go into one file, `interya-backup-<date>-<time>.tar.gz.gpg`, encrypted with AES-256 and
+`BACKUP_PASSPHRASE`, kept 30 days as a release of the **private** repository
+`confuserdotcom/interya-backups` (`scripts/backup/store.sh`, which refuses a public repository, reads
+the stored copy back, and always keeps the newest seven). Nothing unencrypted is uploaded.
+
+**This repository is public** (since 2026-12-24): anyone can read its logs and summaries and download
+its artifacts. Until the fifth secret, `BACKUP_REPO_TOKEN`, is set, the encrypted file still goes to an
+artifact here, with a warning. The artifacts of 23 and 24 December 2026 were left in place and expire
+on 22 and 23 January 2027.
 
 Every night the same job restores the dump into a blank Supabase on the runner and checks that every
 table has exactly as many rows as the dump. Then it puts every file back into that blank Supabase
@@ -28,9 +34,10 @@ table has exactly as many rows as the dump. Then it puts every file back into th
 `request_files` and `invoices` find their file (CON-392). A row whose file was already missing on
 live is a warning, not a failure: the restore cannot bring back what was never there.
 
-The run's summary shows the encrypted size, the restore time, the rows of `orders`, `payments` and
-`shop_orders`, the files per bucket, and per bucket the files in the backup, restored and matched. A
-failed backup, a failed restore or one file missing or different turns the run red, and GitHub
+The restore time, the rows of `orders`, `payments` and `shop_orders`, and per bucket the files in the
+backup, restored and matched are in the private release's notes, and in `notes.txt` inside the backup.
+The public run says only that it passed. When a check fails, its log names the tables or files at
+fault, without counts for tables. A failed backup, a failed upload, a failed restore or one file missing or different turns the run red, and GitHub
 e-mails about a failed scheduled run.
 
 **Testing the alarm:** run the workflow by hand (Actions, backup, Run workflow) with "Test the alarm"
@@ -43,7 +50,7 @@ on the runner, never live, so it costs nothing on the free plan.
 
 ## Setting it up (once)
 
-The job needs four repository secrets. Until all four are set, each run does nothing and shows a
+The job needs four repository secrets, and a fifth for where the copy goes (step 5). Until the first four are set, each run does nothing and shows a
 warning. Never paste these into a file, a commit or a chat: `gh secret set` asks for the value
 without showing it.
 
@@ -76,18 +83,30 @@ without showing it.
 4. Run it once by hand: `gh workflow run backup`, then `gh run watch` (or Actions, backup, "Run
    workflow"). Check the summary, then write the first live drill into "Drills" below.
 
+5. **The key to the private repository.** The owner makes it on GitHub: Settings, Developer settings,
+   Personal access tokens, Fine-grained tokens, "Generate new token". Repository access: "Only select
+   repositories", `interya-backups`. Permissions: Repository permissions, Contents, "Read and write".
+   Nothing else. Then, in this repository's folder, paste it when asked (it does not show):
+   ```bash
+   gh secret set BACKUP_REPO_TOKEN
+   ```
+   It expires on the date chosen there (a year at most is wise). From that night on the run is red and
+   no copy is kept until a new one is set the same way: note the date.
+
 If the database password is ever changed, update `SUPABASE_DB_URL` the same way.
 
 ## Opening a backup
 
 ```bash
-gh run list --workflow backup --limit 5                     # pick a run
-gh run download <run id> --dir ~/interya-restore            # the .tar.gz.gpg
-cd ~/interya-restore/interya-backup-*/
+gh release list --repo confuserdotcom/interya-backups       # pick a night
+gh release download <its tag> --repo confuserdotcom/interya-backups --dir ~/interya-restore
+cd ~/interya-restore
 gpg --decrypt interya-backup-*.tar.gz.gpg | tar -xzf -      # asks for the passphrase
 ```
 
-You now have `db/` (roles.sql, schema.sql, data.sql, counts.txt) and `files/` (one folder per
+(A copy kept as an artifact: `gh run list --workflow backup`, then `gh run download <run id>`.)
+
+You now have `notes.txt`, `db/` (roles.sql, schema.sql, data.sql, counts.txt) and `files/` (one folder per
 bucket, files.txt, manifest.tsv). This is client data: keep it on an encrypted disk and delete it
 when done.
 

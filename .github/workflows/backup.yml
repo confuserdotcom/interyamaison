@@ -4,10 +4,15 @@
 # 2. restores the dump into a blank Supabase on the runner and checks every table's row count,
 #    then puts the Storage files back into it and reads each one back (size and sha256), so each
 #    night proves the backup can be restored, not only that it was taken (CON-392);
-# 3. encrypts all of it with BACKUP_PASSPHRASE and keeps it 30 days as an artifact.
+# 3. encrypts all of it with BACKUP_PASSPHRASE and keeps it 30 days as a release of the private
+#    repository BACKUP_REPO, with the row and file counts in that release's notes.
+# This repository is public: its logs, summaries and artifacts can be read by anyone. The steps write
+# their counts to notes.txt, never to the log (CON-449).
 # Needs four repository secrets: SUPABASE_DB_URL (session pooler URI, with the database password),
 # BACKUP_SUPABASE_URL, BACKUP_SERVICE_ROLE_KEY (the live project's), BACKUP_PASSPHRASE.
 # Until they are all set it does nothing and says so. Nothing unencrypted leaves the runner.
+# A fifth, BACKUP_REPO_TOKEN, writes to the private repository. Until it is set the encrypted file is
+# kept as an artifact here, with a warning, so that no night goes without a backup.
 name: backup
 
 on:
@@ -36,9 +41,12 @@ jobs:
       BACKUP_SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
       BACKUP_SERVICE_ROLE_KEY: ${{ secrets.BACKUP_SERVICE_ROLE_KEY }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BACKUP_REPO: confuserdotcom/interya-backups
     steps:
       - name: Check it is set up
         id: ready
+        env:
+          STORE_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
         run: |
           missing=""
           for v in SUPABASE_DB_URL BACKUP_SUPABASE_URL BACKUP_SERVICE_ROLE_KEY BACKUP_PASSPHRASE; do
@@ -49,6 +57,10 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$STORE_TOKEN" ]; then echo "store=true" >> "$GITHUB_OUTPUT"; else
+            echo "store=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::BACKUP_REPO_TOKEN is not set: the encrypted backup stays an artifact of this public repository. See docs/runbooks/backup-restore.md."
           fi
       - if: steps.ready.outputs.ok == 'true'
         uses: actions/checkout@v4
@@ -61,7 +73,7 @@ jobs:
         run: npm ci
       - name: Dump the database
         if: steps.ready.outputs.ok == 'true'
-        run: scripts/backup/dump.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/backup/db"
+        run: scripts/backup/dump.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/backup/db" >> "$RUNNER_TEMP/notes.txt"
       - name: Copy the Storage files
         if: steps.ready.outputs.ok == 'true'
         env:
@@ -69,11 +81,11 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.BACKUP_SERVICE_ROLE_KEY }}
         # room-sets (3D rooms, 287 MB) is rebuilt from the repo, not backed up: copying it nightly
         # would use more than the free plan's monthly egress (CON-259, docs/runbooks/backup-restore.md)
-        run: node scripts/backup/files.mjs "$RUNNER_TEMP/backup/files" --skip=room-sets
+        run: node scripts/backup/files.mjs "$RUNNER_TEMP/backup/files" --skip=room-sets >> "$RUNNER_TEMP/notes.txt"
       - name: Restore into a blank Supabase and compare every table
         if: steps.ready.outputs.ok == 'true'
-        # bash with pipefail: a failed restore must fail the run, even piped into tee. Without it
-        # the first live run (2026-12-16) was green while the restore had stopped on an error.
+        # bash with pipefail: a failed restore must fail the run. Without it the first live run
+        # (2026-12-16), piped into tee, was green while the restore had stopped on an error.
         shell: bash
         env:
           SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
@@ -90,7 +102,9 @@ jobs:
           # its ports, kept from outgoing connections (ci.yml, "Keep Supabase's ports free")
           sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54330
           npx --prefix "$GITHUB_WORKSPACE" supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
-          "$GITHUB_WORKSPACE/scripts/backup/restore-check.sh" "$RUNNER_TEMP/backup/db" supabase_db_drill | tee "$RUNNER_TEMP/restore.txt"
+          "$GITHUB_WORKSPACE/scripts/backup/restore-check.sh" "$RUNNER_TEMP/backup/db" supabase_db_drill >> "$RUNNER_TEMP/notes.txt" \
+            || { grep -oE '^MISMATCH [^:]+' "$RUNNER_TEMP/notes.txt" || true; echo "::error::the restored database does not match the dump"; exit 1; }
+          echo "every table matches the dump"
       - name: Put the files back into the blank Supabase and read each one back
         if: steps.ready.outputs.ok == 'true'
         shell: bash
@@ -101,35 +115,34 @@ jobs:
           case "$API_URL" in http://127.0.0.1:*) ;; *) echo "refusing: $API_URL is not the drill"; exit 1 ;; esac
           export SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           start=$(date +%s)
-          node "$GITHUB_WORKSPACE/scripts/backup/files-restore.mjs" "$RUNNER_TEMP/backup/files" | tee "$RUNNER_TEMP/files-restore.txt"
-          echo "put back in $(( $(date +%s) - start ))s; files on the runner: $(du -sh "$RUNNER_TEMP/backup/files" | cut -f1)" | tee -a "$RUNNER_TEMP/files-restore.txt"
+          node "$GITHUB_WORKSPACE/scripts/backup/files-restore.mjs" "$RUNNER_TEMP/backup/files" >> "$RUNNER_TEMP/notes.txt"
+          echo "put back in $(( $(date +%s) - start ))s; files on the runner: $(du -sh "$RUNNER_TEMP/backup/files" | cut -f1)" >> "$RUNNER_TEMP/notes.txt"
           if [ "${{ inputs.drop_one }}" = "true" ]; then
             # the alarm test: one restored file goes missing, and the check below must fail the run
             first=$(awk -F'\t' 'NR == 1 { print $1 "/" $2 }' "$RUNNER_TEMP/backup/files/manifest.tsv")
             echo "drop_one: removing $first"
             NODE_PATH="$GITHUB_WORKSPACE/node_modules" node -e 'const [b,...p]=process.argv[1].split("/");require("@supabase/supabase-js").createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY).storage.from(b).remove([p.join("/")]).then(r=>{if(r.error)throw r.error})' "$first"
           fi
-          node "$GITHUB_WORKSPACE/scripts/backup/files-check.mjs" "$RUNNER_TEMP/backup/files" | tee -a "$RUNNER_TEMP/files-restore.txt"
+          node "$GITHUB_WORKSPACE/scripts/backup/files-check.mjs" "$RUNNER_TEMP/backup/files" >> "$RUNNER_TEMP/notes.txt"
       - name: Encrypt
         id: pack
         if: steps.ready.outputs.ok == 'true'
         run: |
-          name="interya-backup-$(date -u +%Y-%m-%d)"
+          name="interya-backup-$(date -u +%Y-%m-%d-%H%M)"
+          cp "$RUNNER_TEMP/notes.txt" "$RUNNER_TEMP/backup/notes.txt" # the counts, also inside the archive
           tar -C "$RUNNER_TEMP/backup" -czf - . \
             | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
                   --passphrase-fd 3 -o "$RUNNER_TEMP/$name.tar.gz.gpg" 3<<<"$BACKUP_PASSPHRASE"
-          # the plain copy goes now; only the encrypted file is kept (the counts hold no client data)
-          cp "$RUNNER_TEMP/backup/files/files.txt" "$RUNNER_TEMP/files.txt"
-          rm -rf "$RUNNER_TEMP/backup/files" "$RUNNER_TEMP/backup/db/"*.sql
+          rm -rf "$RUNNER_TEMP/backup" # the plain copy goes now; only the encrypted file is kept
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          {
-            echo "### $name"
-            echo "Encrypted size: $(du -h "$RUNNER_TEMP/$name.tar.gz.gpg" | cut -f1)"
-            echo; echo '```'; cat "$RUNNER_TEMP/restore.txt"; echo '```'
-            echo; echo "Files per bucket (bucket, files, bytes):"; echo '```'; cat "$RUNNER_TEMP/files.txt"; echo '```'
-            echo; echo "Files put back into the blank Supabase and read back:"; echo '```'; cat "$RUNNER_TEMP/files-restore.txt"; echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-      - if: steps.ready.outputs.ok == 'true'
+          echo "Encrypted, restored and checked: $name" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep it in the private repository
+        if: steps.ready.outputs.ok == 'true' && steps.ready.outputs.store == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: scripts/backup/store.sh "$RUNNER_TEMP/${{ steps.pack.outputs.name }}.tar.gz.gpg" "$RUNNER_TEMP/notes.txt"
+      - name: Keep it here until the private repository is set up
+        if: steps.ready.outputs.ok == 'true' && steps.ready.outputs.store != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.pack.outputs.name }}
