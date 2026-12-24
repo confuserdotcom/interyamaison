@@ -11,6 +11,8 @@ const { check, done } = checker();
 const SW = "document.querySelector('.wall-switch')";
 const glow = "Number(getComputedStyle(document.querySelector('.piece-glow')).opacity)";
 const on = `${SW}.getAttribute('aria-checked') === 'true'`;
+// the light fades over 0.5 s, longer on a slow runner: wait for the end of the fade, not for a fixed time
+const LIT = `${on} && ${glow} === 1`, UNLIT = `!(${on}) && ${glow} === 0`;
 
 for (const reduce of [false, true]) {
   const tag = `${W}px ${lang}${reduce ? ", reduced motion" : ""}`;
@@ -31,19 +33,20 @@ for (const reduce of [false, true]) {
   const size = await b.ev(`(() => { const r = ${SW}.getBoundingClientRect(); return Math.min(r.width, r.height); })()`);
   check(size >= 44 && (await b.ev(`${SW}.getAttribute('role') === 'switch' && !!${SW}.getAttribute('aria-label') && !${SW}.closest('[role=img]')`)), `${tag}: a named switch, ${Math.round(size)} px, reachable by a screen reader`);
   const click = async () => { const p = await b.ev(`(() => { const r = ${SW}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`); for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, ...p, button: "left", clickCount: 1 }); };
-  await click(); await sleep(700);
-  check((await b.ev(on)) && (await b.ev(glow)) === 1, `${tag}: a click lights the wall`);
+  // what the page says at the end of the wait, so a failure tells a missed click from a slow fade
+  const state = () => b.ev(`'switch ' + ${SW}.getAttribute('aria-checked') + ', light ' + ${glow}`);
+  await click();
+  check(await b.wait(LIT), `${tag}: a click lights the wall (${await state()})`);
   await shot("wall-on");
-  await click(); await sleep(400);
-  check(!(await b.ev(on)) && (await b.ev(glow)) === 0, `${tag}: a second click turns it off`);
+  await click();
+  check(await b.wait(UNLIT), `${tag}: a second click turns it off (${await state()})`);
   for (let i = 0; i < 5; i++) await click();
-  await sleep(700);
-  check((await b.ev(on)) && (await b.ev(glow)) === 1, `${tag}: five fast clicks end lit`);
+  check(await b.wait(LIT), `${tag}: five fast clicks end lit (${await state()})`);
   await b.ev(`${SW}.focus({ preventScroll: true }); true`);
-  await b.key(" "); await sleep(400);
-  const off = !(await b.ev(on));
-  await b.key("Enter"); await sleep(700);
-  check(off && (await b.ev(on)), `${tag}: Space and Enter work it too`);
+  await b.key(" ");
+  const off = await b.wait(UNLIT);
+  await b.key("Enter");
+  check(off && (await b.wait(LIT)), `${tag}: Space and Enter work it too (${await state()})`);
   await b.ev("scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }); true"); await sleep(1200);
   await shot("footer");
   check(await b.ev("(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('.site-footer .h2')); return g.getBoundingClientRect().right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()"), `${tag}: the closing line fits`);
