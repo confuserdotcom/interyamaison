@@ -77,6 +77,7 @@ export default async function Page({ params }: Props) {
   const ld = {
     "@context": "https://schema.org", "@type": "Product", name: `${p.name} — ${p.kind[lang]}`, description: p.description[lang],
     image: p.images.map((i) => abs(i.src)), brand: { "@type": "Brand", name: "Interya" }, sku: p.slug,
+    ...(cat ? { category: cat.name[lang] } : {}), material: p.materials.map((m) => m[lang]),
     // the price the buy box shows, promotion included, so Google sees no mismatch (CON-284)
     offers: productOffers(slim, `${home}/produit/${p.slug}`, lang, promotions.length ? { promotions, now: new Date() } : undefined),
     // this product's reviews only, the clients' approved ones and the team's (CON-387)

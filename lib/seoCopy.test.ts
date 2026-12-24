@@ -81,6 +81,13 @@ describe("product pages (CON-283, CON-285)", () => {
     expect(productTitle(long, "fr")).toBe("Tableau Grande composition murale — 60 × 80 cm, Oujda");
   });
 
+  it("keeps an abbreviation's capitals and lowers an ordinary first word (CON-445)", () => {
+    const p = { name: "Lune", kind: { fr: "Miroir", en: "Mirror" }, variants: [] };
+    const finish = (fr: string) => ({ ...p, finishes: [{ label: { fr, en: fr } }] }) as unknown as Parameters<typeof productTitle>[0];
+    expect(productTitle(finish("LED blanc chaud"), "fr")).toContain("— LED blanc chaud");
+    expect(productTitle(finish("Laiton brossé"), "fr")).toContain("— laiton brossé");
+  });
+
   it("adds the from price and lead time to a short text, then where to ask, and cuts a long one on a word", () => {
     const p = { description: { fr: "Court.", en: "Short." }, leadDays: [3, 5] as [number, number] };
     expect(productDescription(p, 1200, "fr")).toBe(`Court. Dès ${mad(1200)}, fabriqué à Oujda en 3 à 5 jours, livré dans tout le Maroc. Une question ? L’atelier vous répond sur WhatsApp.`);

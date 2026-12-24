@@ -3,7 +3,7 @@ import { SEED_ARTICLES } from "./journal";
 import { legalDocIds } from "./legal";
 import { pageIds } from "./pages";
 import { roomSlugs } from "./roomPages";
-import { alternatesFor, indexablePaths, robotsRules, roomSharePhoto, seoMeta, shouldIndex, sitemapEntries, sitemapProducts } from "./seo";
+import { AI_SEARCH_BOTS, alternatesFor, indexablePaths, robotsRules, roomSharePhoto, seoMeta, shouldIndex, sitemapEntries, sitemapProducts } from "./seo";
 import { SEED_PRODUCTS } from "./shop/seed";
 import { locales } from "./site";
 
@@ -115,6 +115,15 @@ describe("robots", () => {
     const r = robotsRules({ NEXT_PUBLIC_SITE_URL: "https://interya.ma", VERCEL_ENV: "production" }, "https://interya.ma");
     expect(r).toMatchObject({ sitemap: "https://interya.ma/sitemap.xml" });
     expect(r.rules[0]).toMatchObject({ userAgent: "*", allow: "/" });
+  });
+
+  it("names the AI search crawlers, with the same private paths as everyone (CON-445)", () => {
+    const { rules } = robotsRules({ NEXT_PUBLIC_SITE_URL: "https://interya.ma", VERCEL_ENV: "production" }, "https://interya.ma");
+    expect(AI_SEARCH_BOTS).toContain("OAI-SearchBot");
+    const [everyone, named] = rules as { userAgent: string | string[]; allow: string; disallow: string[] }[];
+    expect(named).toMatchObject({ userAgent: AI_SEARCH_BOTS, allow: "/" });
+    // a named group replaces the "*" one for that crawler: a path missing here would be open to it
+    expect(named.disallow).toEqual(everyone.disallow);
   });
 
   it("keeps the admin out of search engines on the real domain", () => {

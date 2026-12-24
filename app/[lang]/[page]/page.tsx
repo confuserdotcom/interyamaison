@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPages";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { type PageId, pageIds } from "@/lib/pages";
+import { breadcrumbLd, ldJson } from "@/lib/ld";
+import { type PageId, pageIds, pages } from "@/lib/pages";
 import { seoMeta } from "@/lib/seo";
 import { pageSeo } from "@/lib/seoCopy";
 import { type Locale, dicts, locales } from "@/lib/site";
@@ -28,8 +29,15 @@ export default async function Page({ params }: Props) {
   const l = lang as Locale;
   const t = dicts[l];
 
+  // where the page sits in the site, for search results (CON-445)
+  const crumbs = breadcrumbLd([
+    { name: "Interya", path: `/${l}` },
+    { name: pages[l].pages[page as PageId].title, path: `/${l}/${page}` },
+  ]);
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(crumbs) }} />
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={l} path={`/${page}`} />
       <main id="main" className="content-page">

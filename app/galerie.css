@@ -583,6 +583,8 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .care-list div { padding-top: 20px; border-top: 1px solid var(--ink); }
 .care-list dt { margin-bottom: 8px; font: 400 1.5rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); }
 .care-list dd { margin: 0; color: var(--muted); }
+.care-list + .note { margin-top: clamp(32px, 4vw, 56px); }
+.care-list ~ .note + .note { margin-top: 8px; }
 
 .contact-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(40px, 6vw, 96px); align-items: start; }
 .contact-form { display: grid; gap: 20px; }

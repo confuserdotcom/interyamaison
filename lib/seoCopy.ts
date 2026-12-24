@@ -73,7 +73,7 @@ type CatCopy = {
 const CAT: Record<CategoryId, L<CatCopy>> = {
   miroirs: {
     fr: {
-      title: "Miroirs sur mesure à Oujda, LED et décoratifs | Interya",
+      title: "Miroirs au Maroc : sur mesure, LED, décoratifs | Interya",
       description: "Miroirs coupés, encadrés et posés par notre atelier d’Oujda : organiques, ronds, rétroéclairés LED, à vos mesures. Livrés partout au Maroc.",
       what: "Nos miroirs sont coupés, biseautés et encadrés à l’atelier d’Oujda : formes organiques, ronds, rétroéclairés LED ou en pied.",
       piece: "un miroir sur mesure",
@@ -204,7 +204,8 @@ export function categorySeo(cat: CategoryId, f: CategoryFacts, s: Settings, lang
  */
 export function productTitle(p: Pick<Product, "name" | "kind" | "finishes" | "variants">, lang: Locale): string {
   const first = p.finishes?.[0]?.label[lang] ?? p.variants[0]?.label[lang];
-  const detail = first ? ` — ${first.charAt(0).toLowerCase()}${first.slice(1)}` : "";
+  // "Laiton brossé" reads on in lower case; "LED blanc chaud" is an abbreviation and stays as it is
+  const detail = first ? ` — ${/^\p{Lu}{2}/u.test(first) ? first : first.charAt(0).toLowerCase() + first.slice(1)}` : "";
   const t = `${p.kind[lang]} ${p.name}${detail}`;
   const made = lang === "fr" ? "fait à Oujda" : "made in Oujda";
   const options = [`${t}, Oujda | Interya`, `${t}, ${made} | Interya`, `${t}, Oujda`];
@@ -339,8 +340,8 @@ export const pageSeo: Record<SeoPage, L<{ title: string; description: string }>>
     en: { title: "Mirror and wall decor questions, answered | Interya", description: "Lead times, delivery, fitting, glass, LED, anti-fog, care and payment: answers from the Oujda atelier to the questions we are asked most often." },
   },
   livraison: {
-    fr: { title: "Livraison au Maroc et pose de miroirs à Oujda | Interya", description: "Livraison partout au Maroc et pose à Oujda : comment votre pièce est emballée, quelles fixations pour votre mur, et ce qu’il faut préparer." },
-    en: { title: "Delivery across Morocco, mirror fitting in Oujda | Interya", description: "Delivery anywhere in Morocco and fitting in Oujda: how your piece is packed, which fixings suit your wall, and what to prepare before we arrive." },
+    fr: { title: "Livraison au Maroc et pose de miroirs à Oujda | Interya", description: "Livraison partout au Maroc et pose à Oujda : tarifs et délais par région, emballage du verre, fixations pour votre mur, et ce qu’il faut préparer." },
+    en: { title: "Delivery across Morocco, mirror fitting in Oujda | Interya", description: "Delivery anywhere in Morocco and fitting in Oujda: prices and days by region, how glass is packed, fixings for your wall, and what to prepare." },
   },
   entretien: {
     fr: { title: "Entretenir un miroir, un cadre ou une LED | Interya", description: "Comment nettoyer et entretenir un miroir, un cadre en bois, en laiton ou en métal noir, l’éclairage LED et l’anti-buée : les gestes de l’atelier." },
@@ -351,7 +352,7 @@ export const pageSeo: Record<SeoPage, L<{ title: string; description: string }>>
     en: { title: "Contact and made-to-measure mirror quotes, Oujda | Interya", description: "Contact the Interya atelier in Oujda: phone, email, Instagram, Facebook. Made-to-measure mirror quotes, framed art, CNC cutting, trade projects." },
   },
   "salle-de-bain": {
-    fr: { title: "Miroirs de salle de bain sur mesure, LED, Oujda | Interya", description: "Miroirs de salle de bain sur mesure à Oujda : rétroéclairés LED, anti-buée, ronds, organiques ou rectangulaires. Hauteur de pose et conseils." },
+    fr: { title: "Miroir de salle de bain au Maroc, LED, sur mesure | Interya", description: "Miroirs de salle de bain sur mesure à Oujda : rétroéclairés LED, anti-buée, ronds, organiques ou rectangulaires. Hauteur de pose et conseils." },
     en: { title: "Bathroom mirrors made to measure, LED, in Oujda | Interya", description: "Made-to-measure bathroom mirrors from Oujda: LED backlit, anti-fog, round, organic or rectangular. How high to hang them, and what to choose." },
   },
   entree: {

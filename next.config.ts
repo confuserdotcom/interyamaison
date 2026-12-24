@@ -9,6 +9,9 @@ import { roomsBase } from "./scripts/rooms/base.mjs";
  */
 const maintenance = process.env.MAINTENANCE_MODE === "1";
 
+/** the address of the site before the domain (CON-116) */
+const OLD_HOST = "interyamaison.vercel.app";
+
 const config: NextConfig = {
   // the 3D rooms: public/rooms/ on a laptop, storage on Vercel (CON-442)
   env: { NEXT_PUBLIC_ROOMS_BASE: roomsBase() },
@@ -104,7 +107,15 @@ const config: NextConfig = {
         { source: "/en/:path((?!maintenance).*)", destination: "/en/maintenance", permanent: false },
         { source: "/:path((?!en/|fr/maintenance|admin|payer/|suivi/|api/cmi/|_next/|photos/|favicon|icon|robots|sitemap).*)", destination: "/fr/maintenance", permanent: false },
       ];
-    return [{ source: "/", destination: "/fr", permanent: false }];
+    // the address used before www.interya.ma still answers. Its public pages send people and search engines
+    // to the real one, so links shared earlier count for it (CON-445). The admin, the API (Vercel's cron
+    // does not follow redirects) and the clients' private links stay where they are.
+    const real = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+    const moved = real && process.env.VERCEL_ENV === "production" && !real.includes(OLD_HOST)
+      ? [{ source: "/:lang(fr|en)/:path*", has: [{ type: "host" as const, value: OLD_HOST }], destination: `${real}/:lang/:path*`, permanent: true }]
+      : [];
+    // permanent: French is the home page's address, and "/" passes everything it earns on to it
+    return [...moved, { source: "/", destination: "/fr", permanent: true }];
   },
 };
 

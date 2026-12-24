@@ -8,6 +8,8 @@ import { type PageId, type PagesDict, pages } from "@/lib/pages";
 import { PHOTOS, type Photo } from "@/lib/photos";
 import type { Locale } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
+import { getShopSettings } from "@/lib/shop/data";
+import { mad } from "@/lib/shop/money";
 import { ContactChoice } from "./ContactChoice";
 import { ContactForm } from "./ContactForm";
 import { ProForm } from "./ProForm";
@@ -273,12 +275,29 @@ function Faq({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
-function Delivery({ p, lang }: { p: PagesDict; lang: Locale }) {
+async function Delivery({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.livraison;
+  // the zones, prices and days the checkout charges, never typed in here (CON-445)
+  const s = await getShopSettings();
+  const t = shopCopy[lang];
+  const pct = (n: number) => Math.round(n * 1000) / 10;
   return (
     <>
       <Head h1={c.h1} lede={c.lede} lang={lang} />
       <Cards h2={c.title} items={c.blocks} />
+      <Block h2={c.zonesH}>
+        <dl className="care-list" data-zones>
+          {s.zones.map((z) => (
+            <div key={z.id}>
+              <dt>{z.name[lang]}</dt>
+              {/* the zone outside Morocco already says "quoted" in its name */}
+              <dd>{z.id === "abroad" ? "" : `${z.price ? mad(z.price, lang) : t.cart.free}, `}{c.zoneDays(z.days[0], z.days[1])}</dd>
+            </div>
+          ))}
+        </dl>
+        {s.large.pct > 0 && <p className="note">{t.product.largeRule(s.large.over, pct(s.large.pct), s.large.overMore, pct(s.large.pctMore))}</p>}
+        <p className="note">{c.zoneNote}</p>
+      </Block>
       <Block h2={c.prepH} tint className="prep">
         <ol className="prep-list">
           {c.prep.map((x) => <li key={x}>{x}</li>)}

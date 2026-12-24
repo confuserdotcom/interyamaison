@@ -5,7 +5,8 @@ import { type Article, journalCopy } from "@/lib/journal";
 import { pages } from "@/lib/pages";
 import { PHOTOS, type Photo, roomPhotos } from "@/lib/photos";
 import { roomPages } from "@/lib/roomPages";
-import type { Locale } from "@/lib/site";
+import { BUSINESS_ID } from "@/lib/ld";
+import { type Locale, SITE_URL } from "@/lib/site";
 import { Block, Cta, Head } from "./ContentPages";
 
 const date = (iso: string, lang: Locale) =>
@@ -47,7 +48,9 @@ export function ArticleBody({ a, lang }: { a: Article; lang: Locale }) {
   const ph = cover(a);
   const ld = {
     "@context": "https://schema.org", "@type": "Article", headline: a.title[lang], description: a.description[lang],
-    datePublished: a.date, inLanguage: lang, author: { "@type": "Organization", name: "Interya" },
+    datePublished: a.date, inLanguage: lang, image: `${SITE_URL}${ph.src}`,
+    mainEntityOfPage: `${SITE_URL}/${lang}/journal/${a.slug}`,
+    author: { "@type": "Organization", "@id": BUSINESS_ID, name: "Interya" }, publisher: { "@id": BUSINESS_ID },
   };
   return (
     <>

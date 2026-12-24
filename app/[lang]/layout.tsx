@@ -53,7 +53,7 @@ export default async function Layout({ children, params }: { children: ReactNode
         <script dangerouslySetInnerHTML={{ __html: PIC_FALLBACK }} />
         {/* a tap on a button before React is ready is kept and carried out once it is (CON-429, CON-431) */}
         <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS }} />
-        <BusinessLd lang={(locales.includes(lang as Locale) ? lang : "fr") as Locale} />
+        <BusinessLd />
       </head>
       <body>
         <ArchDefs />

@@ -1,7 +1,7 @@
 import { type Priced, priceFor } from "./shop/pricing";
 import type { Deal } from "./shop/promotions";
 import { openingConfiguration } from "./shop/rules";
-import { type Locale, SITE_URL } from "./site";
+import { type Locale, SITE_URL, locales } from "./site";
 
 /**
  * schema.org data that search engines read to show a page's place in the site
@@ -9,6 +9,22 @@ import { type Locale, SITE_URL } from "./site";
  * the language prefix; SITE_URL is added here.
  */
 export type Crumb = { name: string; path: string };
+
+/** one id for the shop, so the site, the products and the articles all point at the same business (CON-445) */
+export const BUSINESS_ID = `${SITE_URL}/#business`;
+
+/** the site itself: gives search results the name to show next to its pages */
+export function websiteLd(name: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
+    name,
+    url: `${SITE_URL}/`,
+    inLanguage: [...locales],
+    publisher: { "@id": BUSINESS_ID },
+  };
+}
 
 export function breadcrumbLd(crumbs: Crumb[]) {
   return {
@@ -42,7 +58,9 @@ export function productOffers(p: Priced, url: string, lang: Locale, deal?: Deal)
     return {
       "@type": "Offer", name: v.label[lang], price: q.unit, priceCurrency: "MAD",
       ...(ends ? { priceValidUntil: new Date(ends).toISOString().slice(0, 10) } : {}),
-      availability: "https://schema.org/InStock", url: `${SITE_URL}${url}`,
+      // a piece made after the order is not "in stock"
+      availability: `https://schema.org/${p.madeToOrder ? "MadeToOrder" : "InStock"}`,
+      itemCondition: "https://schema.org/NewCondition", seller: { "@id": BUSINESS_ID }, url: `${SITE_URL}${url}`,
     };
   });
 }
