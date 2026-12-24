@@ -1,5 +1,5 @@
 import type { Img, ImgSource, Product } from "@/lib/shop/catalog";
-import { BG, imgShows, isIllustration, showsLabel } from "@/lib/shop/images";
+import { BG, imgShows, isIllustration, showsLabel, slotOf } from "@/lib/shop/images";
 
 const SHOT_ALT: Record<string, { fr: string; en: string }> = {
   packshot: { fr: "de face", en: "front view" },
@@ -43,6 +43,7 @@ export function approvedImage(
     ...(meta.bg && BG.test(meta.bg) ? { bg: meta.bg } : {}),
     alt: source === "ai"
       ? { fr: alt("fr", "illustration générée par IA"), en: alt("en", "AI-generated illustration") }
+      : source === "ambiance" ? { fr: alt("fr", "image d’ambiance"), en: alt("en", "ambiance picture") }
       : { fr: alt("fr", "visuel d’illustration"), en: alt("en", "illustration") },
   };
 }
@@ -50,10 +51,12 @@ export function approvedImage(
 /**
  * The product's images with this one approved: replaces the picture of the same shot showing the
  * same choices if there is one, else adds it. A packshot that shows no choice goes first (the main picture).
+ * Ambiance pictures (CON-453) replace only each other and stay last, after every picture of the atelier's.
  */
 export function withApproved(images: Img[], img: Img): Img[] {
-  const key = (i: Img) => JSON.stringify(Object.entries(imgShows(i)).sort());
-  const same = (i: Img) => i.src === img.src || (!!i.shot && i.shot === img.shot && key(i) === key(img));
-  const rest = images.filter((i) => !same(i));
-  return img.shot === "packshot" && !Object.keys(imgShows(img)).length ? [img, ...rest] : [...rest, img];
+  const key = (i: Img) => JSON.stringify([slotOf(i), Object.entries(imgShows(i)).sort()]);
+  const rest = images.filter((i) => i.src !== img.src && !(i.shot && key(i) === key(img)));
+  const own = rest.filter((i) => i.source !== "ambiance"), ambiance = rest.filter((i) => i.source === "ambiance");
+  if (img.source === "ambiance") return [...own, ...ambiance, img];
+  return img.shot === "packshot" && !Object.keys(imgShows(img)).length ? [img, ...rest] : [...own, img, ...ambiance];
 }

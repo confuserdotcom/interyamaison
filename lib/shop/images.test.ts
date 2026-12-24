@@ -34,6 +34,10 @@ describe("galleryLabel: what the gallery caption says (CON-405)", () => {
   it("keeps the illustrative wording for renders alone: Blender is not AI", () => {
     expect(galleryLabel([pic({ source: "render" }), pic({ source: "standin" })])).toBe("illustration");
   });
+  it("says ambiance for ambiance pictures, and still AI when one is AI (CON-453)", () => {
+    expect(galleryLabel([pic({ source: "photo" }), pic({ source: "ambiance" })])).toBe("ambiance");
+    expect(galleryLabel([pic({ source: "ambiance" }), pic({ source: "ai" })])).toBe("ai");
+  });
   it("says nothing for photographs and stand-ins", () => {
     expect(galleryLabel([pic({ source: "photo" }), pic({ source: "standin" }), pic()])).toBeNull();
     expect(galleryLabel([])).toBeNull();

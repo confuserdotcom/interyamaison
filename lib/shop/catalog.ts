@@ -15,8 +15,8 @@ export const configTypes = ["mirror", "neon", "art", "wood", "wallpaper"] as con
 export type ConfigType = (typeof configTypes)[number];
 
 export type T = { fr: string; en: string };
-/** where a picture comes from: a photograph of the piece, a stand-in of a similar piece, an AI picture, a 3D render */
-export type ImgSource = "photo" | "standin" | "ai" | "render";
+/** where a picture comes from: a photograph of the piece, a stand-in of a similar piece, an AI picture, a 3D render, or an ambiance picture: the real piece imagined in a room (CON-453) */
+export type ImgSource = "photo" | "standin" | "ai" | "render" | "ambiance";
 /**
  * One product picture (ADR 0013). shot: which picture of the shot system (lib/ai/shotPlan.ts) it is.
  * shows: every option group that changes how it looks, with the value it shows ({ size, finish, led... });

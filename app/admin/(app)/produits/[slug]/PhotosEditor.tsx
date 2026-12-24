@@ -84,7 +84,7 @@ export function PhotosEditor({ rows, onChange, error, targets, name }: {
     setUrlError("");
   };
 
-  const source = (s: string) => ({ ai: t("Illustration IA"), render: t("Rendu 3D"), standin: t("Provisoire") })[s];
+  const source = (s: string) => ({ ai: t("Illustration IA"), render: t("Rendu 3D"), standin: t("Provisoire"), ambiance: t("Ambiance") })[s];
   const shotName = useShotName();
 
   return (

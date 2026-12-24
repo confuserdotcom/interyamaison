@@ -42,6 +42,7 @@ const fr = {
   reviews: "Ce que disent nos clients",
   // the gallery caption, picked by galleryLabel (lib/shop/images.ts): AI pictures must say AI (CON-405)
   aiLabel: "Images générées par IA — chaque pièce est faite à la main, de légères variations sont normales.",
+  ambianceLabel: "Images d’ambiance — chaque pièce est faite à la main, de légères variations sont normales.",
   renderLabel: "Visuels d’illustration — chaque pièce est faite à la main, de légères variations sont normales.",
   noExactPhoto: "Pas encore de visuel de ce choix exact.",
   photoSoon: "Photo à venir",
@@ -97,6 +98,7 @@ const en: ProductWords = {
   similar: "In the same spirit",
   reviews: "What our customers say",
   aiLabel: "AI-generated images — every piece is made by hand, slight variations are normal.",
+  ambianceLabel: "Ambiance pictures — every piece is made by hand, slight variations are normal.",
   renderLabel: "Illustrative images — every piece is made by hand, slight variations are normal.",
   noExactPhoto: "No picture of this exact choice yet.",
   photoSoon: "Photo coming soon",
