@@ -16,7 +16,11 @@ import { orderPageAllowed, readOrderForPage } from "@/lib/server/privileged/orde
 
 type Props = { params: Promise<{ lang: string; ref: string }>; searchParams: Promise<{ paye?: string; avant?: string }> };
 
-export const metadata: Metadata = { title: "Commande — Interya", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang, ref } = await params;
+  if (!isLocale(lang) || !ORDER_REF.test(ref)) notFound();
+  return { title: "Commande — Interya", robots: { index: false, follow: false } };
+}
 export const dynamic = "force-dynamic";
 
 // The page holds the order without the client's address, e-mail or phone: the number in the link

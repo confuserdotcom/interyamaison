@@ -11,7 +11,8 @@ type Props = { params: Promise<{ lang: string }> };
 // a list that lives on the visitor's phone: nothing for a search engine to read
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  return { title: `${shopCopy[isLocale(lang) ? lang : "fr"].fav.title} — Interya`, robots: { index: false, follow: true } };
+  if (!isLocale(lang)) notFound();
+  return { title: `${shopCopy[lang].fav.title} — Interya`, robots: { index: false, follow: true } };
 }
 
 /**

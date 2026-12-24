@@ -14,7 +14,8 @@ type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  return { title: `${shopCopy[isLocale(lang) ? lang : "fr"].checkout.title} — Interya`, robots: { index: false, follow: false } };
+  if (!isLocale(lang)) notFound();
+  return { title: `${shopCopy[lang].checkout.title} — Interya`, robots: { index: false, follow: false } };
 }
 
 export default async function Page({ params }: Props) {

@@ -23,7 +23,8 @@ const C = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  const l = isLocale(lang) ? lang : "fr";
+  if (!isLocale(lang)) notFound();
+  const l = lang;
   return seoMeta({ lang: l, path: "/creer", title: createSeo[l].title, description: createSeo[l].description });
 }
 

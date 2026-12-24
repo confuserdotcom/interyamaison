@@ -87,6 +87,7 @@ const fr = {
     h1: "Ce cadre est vide.",
     sub: "La page que vous cherchez n’existe pas, ou plus. Le reste de la maison est toujours là.",
     home: "Retour à l’accueil",
+    shop: "Voir le catalogue",
   },
   pages: {
     atelier: {
@@ -384,6 +385,7 @@ const en: PagesDict = {
     h1: "This frame is empty.",
     sub: "The page you are looking for does not exist, or no longer does. The rest of the house is still here.",
     home: "Back to the home page",
+    shop: "See the catalogue",
   },
   pages: {
     atelier: {

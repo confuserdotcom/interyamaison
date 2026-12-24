@@ -12,7 +12,8 @@ export const revalidate = 600;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  const l = isLocale(lang) ? lang : "fr";
+  if (!isLocale(lang)) notFound();
+  const l = lang;
   return seoMeta({ lang: l, path: "/catalogue", ...pageSeo.catalogue[l] });
 }
 

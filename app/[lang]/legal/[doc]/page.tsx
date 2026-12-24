@@ -10,7 +10,8 @@ import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string; doc: string }> };
 
-export const dynamicParams = false;
+// an unknown name reaches notFound() below, which answers in the page's language (CON-446)
+export const dynamicParams = true;
 export const generateStaticParams = () => locales.flatMap((lang) => legalDocIds.map((doc) => ({ lang, doc })));
 
 const known = (lang: string, doc: string) =>
@@ -18,7 +19,7 @@ const known = (lang: string, doc: string) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, doc } = await params;
-  if (!known(lang, doc)) return {};
+  if (!known(lang, doc)) notFound();
   return seoMeta({ lang: lang as Locale, path: `/legal/${doc}`, ...pageSeo[doc as LegalDocId][lang as Locale] });
 }
 

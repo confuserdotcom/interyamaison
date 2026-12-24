@@ -37,9 +37,10 @@ export const revalidate = 600;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params;
-  const l = isLocale(lang) ? lang : "fr";
+  if (!isLocale(lang)) notFound();
+  const l = lang;
   const p = await getProduct(slug);
-  if (!p) return {};
+  if (!p) notFound();
   const im = p.images[0];
   // what buyers type leads the title; a short text gets the from price and lead time (CON-283)
   const promotions = await getPromotions();

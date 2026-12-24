@@ -74,3 +74,10 @@ h3 { font-size: 1.75rem; line-height: 1.15; }
 .brand svg { width: 22px; height: 29px; }
 .link { margin-top: 8px; font-weight: 600; color: var(--ink); justify-self: start; background: linear-gradient(var(--brass), var(--brass)) no-repeat 0 100% / 100% 1.5px; padding-bottom: 3px; }
 .brand-logo img { display: block; height: 40px; width: auto; }
+
+/* ── a private link that opens nothing (CON-446) ────────── */
+.lost { min-height: 100svh; display: grid; place-items: center; padding: 48px var(--gutter); background: var(--cream); }
+.lost-card { width: min(100%, 480px); display: grid; gap: 20px; padding: clamp(28px, 6vw, 44px); background: var(--paper); border: 1.5px solid var(--linen); border-radius: var(--wobble); }
+.lost-card .brand { font: 600 1.75rem/1 var(--display); color: var(--brass-ink); letter-spacing: 0.02em; }
+.lost-card h1 { font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.1; }
+.lost-card p { margin: 0; }
