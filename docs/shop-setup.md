@@ -68,6 +68,10 @@ The neon, wood and wallpaper products use licensed stand-in photographs from Wik
 
 Each one: to replace with the owner's photo through Admin › Studio photo. Image alt texts still describe the intended product, not the stand-in.
 
+## Ambiance pictures (`public/ambiance/`)
+
+AI illustrations (Google Gemini and ChatGPT, 2026-12-24; the neutral and cool lights are recoloured from the warm one), shown on the home page and the woodwork page (`lib/looks.ts`). Every finish of a scene has the same framing. The page says they are illustrations. Replace them with photographs of real pieces when there are some, and remove any finish the atelier does not make.
+
 ## Photo studio prompts (Admin › Produits › Studio photo)
 
 Without any API key, use these prompts with Gemini, ChatGPT or another image tool, attaching the phone photo each time. With the keys set, the studio writes the prompts for each piece and makes the pictures itself.

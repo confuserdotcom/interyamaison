@@ -79,4 +79,7 @@ export function shapeOf(p: Pick<Product, "config">): MirrorShape {
 export const dressUrl = (lang: Locale, shape: MirrorShape) => `/${lang}?miroir=${shape}#entree`;
 /** the same, when the composer is already on the page */
 export const DRESS_EVENT = "interya:dress";
+/** the wood picked on the pictures above, taken to the composer */
+export const WOOD_EVENT = "interya:wood";
+export const readWood = (v: unknown): Wood | null => ((woods as readonly unknown[]).includes(v) ? (v as Wood) : null);
 export const readShape = (v: unknown): MirrorShape | null => (mirrorShapes as readonly unknown[]).includes(v) ? (v as MirrorShape) : null;

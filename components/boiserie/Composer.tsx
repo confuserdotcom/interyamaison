@@ -4,7 +4,7 @@ import { track } from "@vercel/analytics";
 import { sendLead } from "@/app/[lang]/leads";
 import { useCart } from "@/components/shop/cart";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
-import { DRESS_EVENT, START, WIDTHS, WIDTH_STEP, type Wall, mirrorShapes, panels, readShape, wallText, wallWords, withWork, woods, works } from "@/lib/boiserie";
+import { DRESS_EVENT, WOOD_EVENT, START, WIDTHS, WIDTH_STEP, type Wall, mirrorShapes, panels, readShape, readWood, wallText, wallWords, withWork, woods, works } from "@/lib/boiserie";
 import type { Locale } from "@/lib/site";
 import { ShapeIcon, WallScene } from "./WallScene";
 
@@ -57,8 +57,10 @@ export function Composer({ lang, whatsapp }: { lang: Locale; whatsapp: string | 
     const dress = (shape: unknown) => { const mirror = readShape(shape); if (mirror) setWall((x) => ({ ...withWork(x, "entree"), mirror })); };
     dress(new URLSearchParams(location.search).get("miroir"));
     const on = (e: Event) => dress((e as CustomEvent).detail);
+    const paint = (e: Event) => { const wood = readWood((e as CustomEvent).detail); if (wood) setWall((x) => ({ ...x, wood })); };
     addEventListener(DRESS_EVENT, on);
-    return () => removeEventListener(DRESS_EVENT, on);
+    addEventListener(WOOD_EVENT, paint);
+    return () => { removeEventListener(DRESS_EVENT, on); removeEventListener(WOOD_EVENT, paint); };
   }, []);
 
   const pills = <K extends "work" | "panel" | "wood" | "mirror">(key: K, list: readonly Wall[K][], names: Record<string, string>, look: "text" | "wood" | "shape" = "text") => (

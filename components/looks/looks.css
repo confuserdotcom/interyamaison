@@ -1,0 +1,52 @@
+/* The ambiance pictures (components/looks, CON-450): the same scene in several finishes, one fading into another. */
+.fade { position: relative; overflow: hidden; }
+.fade img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.fade img[data-at="under"] { z-index: 1; opacity: 1; }
+.fade img[data-at="top"] { z-index: 2; opacity: 1; animation: look-in 0.7s var(--ease) both; }
+@keyframes look-in { from { opacity: 0; } }
+
+.looks { padding-top: var(--section); }
+.looks-head { display: grid; justify-items: center; margin-bottom: clamp(32px, 4vw, 56px); text-align: center; }
+.looks-head .title-h { font-size: clamp(2.75rem, 7.4vw, 6.5rem); line-height: 0.98; }
+/* a wide picture and a square one, side by side at one height */
+.looks-walls { display: grid; grid-template-columns: 1344fr 756fr; gap: 2px; }
+.looks-entree { aspect-ratio: 1344 / 756; }
+.looks-tv { min-height: 100%; }
+.looks-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 20px clamp(28px, 4vw, 64px); margin-top: 28px; }
+.looks-note { flex-basis: 100%; margin: 0; font-size: 1rem; color: var(--muted); text-align: center; }
+
+.looks-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; margin-top: var(--section); }
+.look-card .fade { aspect-ratio: 1; }
+.look-card .fade img { object-position: 50% 34%; }
+.look-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 36px; padding: 28px var(--gutter) 0; }
+.look-bar h3 { flex-basis: 100%; margin: 0; font-size: clamp(2rem, 4.4vw, 4rem); font-weight: 300; line-height: 1; letter-spacing: -0.03em; }
+.look-bar .link { font-size: 1rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.cp-pick i[data-frame] { display: block; width: 100%; height: 100%; min-height: 44px; border-radius: inherit; background-size: 90px; }
+/* the metal and the woods as on the pieces; the lights as their LED looks */
+i[data-frame="brass"] { background: linear-gradient(135deg, var(--brass-light), var(--brass)); }
+i[data-frame="oak"] { background-image: linear-gradient(#f3e3c8, #f3e3c8), url("/materials/oak-color.webp"); background-blend-mode: multiply; }
+i[data-frame="walnut"] { background-image: linear-gradient(#a57f5e, #a57f5e), url("/materials/walnut-color.webp"); background-blend-mode: multiply; }
+i[data-frame="black"] { background: linear-gradient(160deg, #3a3633, #211e1c); }
+.cp-pick--tone span { width: 46px; min-height: 46px; box-shadow: inset 0 0 0 4px var(--bg); }
+.cp-pick [data-tone="warm"] { background: #ffd59a; }
+.cp-pick [data-tone="neutral"] { background: #fff4e2; }
+.cp-pick [data-tone="cool"] { background: #dcebff; }
+.cp-pick--tone input:checked + span { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+
+.looks-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-top: var(--section); }
+
+@media (max-width: 699px) {
+  .looks-walls, .looks-pair { grid-template-columns: 1fr; }
+  /* the wood is on the right of the wide picture: a narrower crop keeps the whole mirror and its console */
+  .looks-entree { aspect-ratio: 4 / 3; }
+  .looks-entree img { object-position: 92% 50%; }
+  .looks-tv { aspect-ratio: 4 / 3; min-height: 0; }
+  .looks-tv img { object-position: 50% 62%; }
+  .looks-bar { display: grid; justify-items: start; }
+  .looks-bar .btn { width: 100%; }
+  .looks-note { text-align: start; }
+  .looks-pair { gap: 56px; }
+  .looks-trio { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .looks-trio .pic { flex: 0 0 78vw; scroll-snap-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .fade img[data-at="top"] { animation: none; } }

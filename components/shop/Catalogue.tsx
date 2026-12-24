@@ -1,4 +1,6 @@
 import { WoodWall } from "@/components/boiserie/WoodWall";
+import { WoodLooks } from "@/components/looks/WoodLooks";
+import { WoodTrio } from "@/components/looks/WoodTrio";
 import { Title } from "@/components/site/Title";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
@@ -60,7 +62,7 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
         />
 
         {/* the wall composed on the page; after the list, so a phone still shows pieces first (CON-370) */}
-        {cat === "bois" && <WoodWall lang={lang} />}
+        {cat === "bois" && <><WoodLooks lang={lang} /><WoodWall lang={lang} /><WoodTrio lang={lang} /></>}
 
         <RecentlySeen lang={lang} />
 
