@@ -13,6 +13,7 @@ import { MAX_PEOPLE, PERSON, PRESETS } from "@/lib/visibility";
 import type { Aim } from "./CameraRig";
 import type { CameraView } from "@/lib/camera";
 import { ROOMS } from "@/lib/rooms";
+import { doorShut } from "@/lib/door";
 import { LAST_KEY, bareAddress, keep, readKept } from "@/lib/design/last";
 
 // the link's query: nothing on the server (the page is built once for everyone), the real one in the browser
@@ -387,6 +388,8 @@ export function useStudioState() {
       written = href;
       window.history.replaceState(null, "", href);
       // kept in this browser too, so coming back to the studio finds it (CON-125)
+      // (not from the home page's window before the visitor comes in: it would replace their own design, CON-454)
+      if (doorShut()) return;
       try { localStorage.setItem(LAST_KEY, keep(href, Date.now())); } catch { /* private mode: the link still holds it */ }
     }, 120);
     return () => window.clearTimeout(t);

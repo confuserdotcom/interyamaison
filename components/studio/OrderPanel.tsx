@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { inDoor, leaveTo } from "@/lib/door";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { capture } from "@/lib/analytics/send";
 import { requestCopy } from "@/lib/requestCopy";
@@ -154,7 +155,8 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   // every piece on the wall goes in, each as its own line (CON-32)
   const addToOrder = (go: boolean) => {
     for (const l of lines) addLine(l);
-    if (go) router.push(`/${lang}/commande`);
+    if (!go) return;
+    if (inDoor()) leaveTo(`/${lang}/commande`); else router.push(`/${lang}/commande`);
   };
 
   // a price asked for what is on the wall: the request goes to the atelier's inbox, the design with it (CON-21).
@@ -185,7 +187,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       const contact = [`${r.name} : ${who.name}`, who.phone && `${r.phone} : ${who.phone}`, who.email && `${r.email} : ${who.email}`, who.city && `${r.city} : ${who.city}`].filter(Boolean);
       const said = lines.map((l) => [itemName(l.item, lang), ...(l.piece ? pieceRows(l.piece, lang) : mirrorRows(l.mirror)).map(([k, v]) => `${k} : ${v}`)].join("\n")).join("\n\n");
       const body = `${said}\n\n${window.location.href}\n\n${contact.join("\n")}${message ? `\n\n${message}` : ""}`;
-      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(r.studioSubject)}&body=${encodeURIComponent(body)}`;
+      leaveTo(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(r.studioSubject)}&body=${encodeURIComponent(body)}`);
     };
     // saved and unchanged since: the request points at that same saved design
     let saved: string | null = null;
@@ -200,7 +202,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       ? `${lang === "fr" ? `Bonjour, j’ai composé ce mur de ${lines.length} pièces :` : `Hello, I designed this wall of ${lines.length} pieces:`}\n${lines.map((l) => `- ${itemName(l.item, lang)} — ${l.quote.estimate ? "≈ " : ""}${mad(l.quote.total, lang)}`).join("\n")}\n${lang === "fr" ? "Total :" : "Total:"} ${approx}${mad(shown.price, lang)}\n${window.location.href}`
       : `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${handRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(shown.price, lang)}${quote.was ? (lang === "fr" ? ` (promotion, au lieu de ${mad(quote.was * quote.qty, lang)})` : ` (on promotion, instead of ${mad(quote.was * quote.qty, lang)})`) : ""}\n${window.location.href}`;
     track("whatsapp_click", { from: "/configurateur" });
-    window.location.assign(`https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`);
+    leaveTo(`https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`);
   };
 
   return (

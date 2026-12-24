@@ -1,35 +1,37 @@
 "use client";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { sendLead } from "@/app/[lang]/leads";
 import { useCart } from "@/components/shop/cart";
 import Link from "@/components/site/Link";
+import { Pic } from "@/components/site/Pic";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
 import {
-  DRESS_EVENT, STEP, WALL_EVENT, WOOD_EVENT, WORKS, type Key, type Wall, type WallOff,
+  DRESS_EVENT, STEP, WALL_EVENT, WOOD_EVENT, WORKS, type Family, type Key, type Panel, type Wall, type WallOff, type Work,
   choose, families, familyOf, finishPaint, finishes, fittings, lights, mirrorShapes, movedWords, offered, opens, readPick, readShape, readWood, startWall, studioUrl, wallText, wallWords, why, whyWords,
 } from "@/lib/boiserie";
 import { layout } from "@/lib/boiserie/layout";
+import { styleLook, workLook } from "@/lib/looks";
 import type { Locale } from "@/lib/site";
 import { ShapeIcon, WallScene } from "./WallScene";
 
-const tabs = ["work", "style", "material", "storage", "size"] as const;
+const tabs = ["work", "style", "material", "storage", "size", "price"] as const;
 type Tab = (typeof tabs)[number];
 
 const T = {
   fr: {
-    tabs: { work: "Ouvrage", style: "Style", material: "Matière", storage: "Rangements", size: "Mesures et lumière" }, choices: "Votre projet en cinq étapes",
+    tabs: { work: "Ouvrage", style: "Style", material: "Matière", storage: "Rangements", size: "Mesures", price: "Mon prix" }, choices: "Votre projet en six étapes", finishes: "Finitions", nothing: "Aucun", later: "Demander mon prix",
     work: "Ouvrage", room: "Pièce", panel: "Style", material: "Matière", wood: "Finition", core: "Cœur du panneau", storage: "Rangements", opening: "Ouverture", mirror: "Miroir", width: "Largeur", height: "Hauteur", led: "LED",
-    light: "Lumière du mur", all: "Tout ouvrir", none: "Tout fermer", next: "Ensuite : ", studio: "Voir ce panneau en 3D",
+    light: "Lumière du mur", all: "Tout ouvrir", none: "Tout fermer", next: "Suivant : ", studio: "Voir en 3D",
     name: "Nom", phone: "Téléphone", send: "Recevoir mon prix", sending: "Envoi…", wa: "Ou sur WhatsApp",
     ok: "C’est reçu, avec votre projet tel que vous l’avez dessiné. L’atelier vous rappelle avec le prix.",
     bad: "Vérifiez votre nom et votre téléphone.", rate: "Trop de demandes d’un coup. Réessayez dans un moment, ou écrivez-nous sur WhatsApp.",
     note: "Sans engagement. L’atelier confirme la teinte, les mesures et le prix avant de commencer.", again: "Changer mon projet", picture: "Votre projet : ",
   },
   en: {
-    tabs: { work: "Piece", style: "Style", material: "Material", storage: "Storage", size: "Size and light" }, choices: "Your project in five steps",
+    tabs: { work: "Piece", style: "Style", material: "Material", storage: "Storage", size: "Size", price: "My price" }, choices: "Your project in six steps", finishes: "Finishes", nothing: "None", later: "Ask for my price",
     work: "Piece", room: "Room", panel: "Style", material: "Material", wood: "Finish", core: "Panel core", storage: "Storage", opening: "Opening", mirror: "Mirror", width: "Width", height: "Height", led: "LED",
-    light: "Wall light", all: "Open everything", none: "Close everything", next: "Next: ", studio: "See this panel in 3D",
+    light: "Wall light", all: "Open everything", none: "Close everything", next: "Next: ", studio: "See it in 3D",
     name: "Name", phone: "Phone", send: "Get my price", sending: "Sending…", wa: "Or on WhatsApp",
     ok: "We have it, with your project just as you designed it. The atelier will call you back with the price.",
     bad: "Please check your name and phone number.", rate: "Too many requests at once. Try again in a moment, or write to us on WhatsApp.",
@@ -42,7 +44,8 @@ const calm = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)
 /**
  * A wall or a piece of furniture in wood, composed on the page: tap, and the drawing changes; tap a door,
  * and it opens. Then a name and a phone number, no account, no other page. The request reaches the atelier
- * in words (lib/boiserie/text.ts). What cannot be made is greyed with its reason (lib/boiserie/rules.ts).
+ * in words (lib/boiserie/text.ts). One question at a time: each step shows its main choice, the finer ones
+ * wait in a line that says the current answer and opens on a tap; the name and the phone come last (CON-454). What cannot be made is greyed with its reason (lib/boiserie/rules.ts).
  * Sent lit. When the wall is still off screen its light goes off, and comes on as the visitor
  * arrives; from then on the switch on the wall decides.
  */
@@ -53,6 +56,8 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
   useEarlyTaps(root);
   const [{ wall, moved }, setChosen] = useState<{ wall: Wall; moved: Key[] }>(() => ({ wall: startWall(off), moved: [] }));
   const [tab, setTab] = useState<Tab>("work");
+  // the family of finishes on show; null: the one of the finish picked
+  const [shownFamily, setShownFamily] = useState<Family | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [lit, setLit] = useState(true);
   const [state, setState] = useState<"idle" | "busy" | "ok" | "bad" | "rate">("idle");
@@ -64,6 +69,7 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
     setChosen((x) => choose(x.wall, part, off));
     // other doors than before: they start closed
     if ("work" in part || "storage" in part || "unit" in part) setOpen(new Set());
+    if ("material" in part) setShownFamily(null);
     if (state !== "busy") setState("idle");
   };
 
@@ -78,7 +84,7 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
 
   // a mirror chosen in the shop arrives with its shape: from another page in the address, from this one as an event
   useEffect(() => {
-    const take = (part: Partial<Wall>) => setChosen((x) => ({ wall: choose(x.wall, part, off).wall, moved: [] }));
+    const take = (part: Partial<Wall>) => { setChosen((x) => ({ wall: choose(x.wall, part, off).wall, moved: [] })); setShownFamily(null); };
     const dress = (shape: unknown) => { const mirror = readShape(shape); if (mirror) take({ work: "entree", mirror }); };
     dress(new URLSearchParams(location.search).get("miroir"));
     const on = (e: Event) => dress((e as CustomEvent).detail);
@@ -91,23 +97,23 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
   }, [off]);
 
   /** one choice among several; `many` for those that add up */
-  const pick = <K extends Key>(key: K, list: readonly (Wall[K] extends readonly (infer V)[] ? V : Wall[K])[], names: Record<string, string>, { look = "text", many = false, legend = true }: { look?: "text" | "wood" | "shape"; many?: boolean; legend?: boolean } = {}) => {
+  const pick = <K extends Key>(key: K, list: readonly (Wall[K] extends readonly (infer V)[] ? V : Wall[K])[], names: Record<string, string>, { look = "text", many = false, legend = true }: { look?: "text" | "wood" | "shape" | "tile"; many?: boolean; legend?: boolean } = {}) => {
     const now = wall[key] as string | readonly string[];
     const has = (v: string) => (many ? now.includes(v) : now === v);
     const items = (list as readonly string[]).map((v) => ({ v, no: why(wall, key, v as never) }));
     const reasons = [...new Set(items.flatMap((x) => (x.no ? [whyWords(x.no, lang)] : [])))];
     return (
       <fieldset className={`cp-group cp-group--${key}`}>
-        <legend className={legend ? undefined : "sr-only"}>{t[key as keyof typeof T.fr] as string}{look !== "text" && <b>{names[now as string]}</b>}</legend>
-        <div className="cp-row">
+        <legend className={legend ? undefined : "sr-only"}>{t[key as keyof typeof T.fr] as string}{look === "shape" && <b>{names[now as string]}</b>}</legend>
+        <div className={look === "tile" ? "cp-row cp-row--tile" : "cp-row"}>
           {items.map(({ v, no }) => (
-            <label key={v} className={`cp-pick cp-pick--${look}`} data-no={no ? "" : undefined} title={no ? whyWords(no, lang) : look === "text" ? undefined : names[v]}>
+            <label key={v} className={`cp-pick cp-pick--${look}`} data-no={no ? "" : undefined} title={no ? whyWords(no, lang) : look === "text" || look === "tile" ? undefined : names[v]}>
               <input
                 type={many ? "checkbox" : "radio"} name={`cp-${key}`} value={v} checked={has(v)} disabled={!!no && !has(v)} aria-label={names[v]}
                 onChange={() => set({ [key]: many ? (has(v) ? (now as string[]).filter((x) => x !== v) : [...now, v]) : v } as Partial<Wall>)}
               />
               <span style={look === "wood" ? ({ background: finishPaint(v as Wall["wood"], true), backgroundSize: "cover" } as CSSProperties) : undefined}>
-                {look === "shape" ? <ShapeIcon shape={v as Wall["mirror"]} /> : look === "text" ? names[v] : null}
+                {look === "shape" ? <ShapeIcon shape={v as Wall["mirror"]} /> : look === "tile" ? <><Pic src={key === "work" ? workLook(v as Work) : styleLook(v as Panel)} alt="" w={300} h={200} sizes="(min-width:700px) 180px, 124px" /><i>{names[v]}</i></> : look === "text" ? names[v] : null}
               </span>
             </label>
           ))}
@@ -126,7 +132,21 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
     );
   };
 
+  /** a finer choice, folded in one line that says the answer */
+  const fold = (key: string, name: string, value: string, body: ReactNode) => (
+    <details key={`${tab}-${key}`} className="cp-fold" data-fold={key}><summary><span>{name}</span><b>{value}</b></summary>{body}</details>
+  );
+
   const colours = finishes(wall, off);
+  const groups = families.filter((f) => colours.some((id) => familyOf(id) === f));
+  const family = shownFamily && groups.includes(shownFamily) ? shownFamily : familyOf(wall.wood);
+  const held = wall.storage.map((x) => w.storage[x]).join(", ");
+  const unitName = wall.unit ? w.unit[wall.work] : undefined;
+  const glow = wall.light.map((x) => w.lights[x]).join(", ") || t.nothing;
+  const recap: [Tab, string][] = [
+    ["work", `${w.works[wall.work]}, ${w.rooms[wall.room].toLocaleLowerCase(lang)}`], ["style", w.panels[wall.panel]], ["material", `${w.woods[wall.wood]}, ${w.materials[wall.material].toLocaleLowerCase(lang)}`],
+    ["storage", [unitName, held].filter(Boolean).join(", ") || t.nothing], ["size", `${wall.width} × ${wall.height} cm`],
+  ];
   const next = tabs[tabs.indexOf(tab) + 1];
   const said = movedWords(wall, moved, lang);
   const anyOpen = open.size > 0;
@@ -143,6 +163,11 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
       if (hidden > 0) scrollBy({ top: -hidden - 8, behavior: calm() });
     });
   };
+  // a row of pictures that runs off a phone's screen opens on the one picked
+  useEffect(() => {
+    const row = root.current?.querySelector<HTMLElement>(".cp-row--tile"), on = row?.querySelector("input:checked")?.closest<HTMLElement>(".cp-pick");
+    if (row && on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.offsetWidth) / 2;
+  }, [tab, wall.work, wall.panel]);
 
   return (
     <div className="cp" ref={root} data-early="">
@@ -153,9 +178,10 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
         <button type="button" className="wall-switch" role="switch" aria-checked={lit} aria-label={t.light} onClick={() => setLit((on) => !on)}>
           <span className="wall-switch-key" aria-hidden="true" />
         </button>
-        {plan.fronts.length > 0 && (
-          <button type="button" className="cp-openall" onClick={() => setOpen(anyOpen ? new Set() : new Set(plan.fronts.map((f) => f.id)))}>{anyOpen ? t.none : t.all}</button>
-        )}
+        <div className="cp-acts">
+          {plan.fronts.length > 0 && <button type="button" className="cp-openall" onClick={() => setOpen(anyOpen ? new Set() : new Set(plan.fronts.map((f) => f.id)))}>{anyOpen ? t.none : t.all}</button>}
+          {studio && <Link className="cp-3d" href={studio} prefetch={false} onClick={() => track("wood_wall_3d", { panel: wall.panel })}>{t.studio}</Link>}
+        </div>
       </div>
       <div className="cp-dock">
         <div className="cp-tabs" role="tablist" aria-label={t.choices}
@@ -168,47 +194,62 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
           ))}
         </div>
         <div className="cp-picks" role="tabpanel" id="cp-panel" aria-labelledby={`cp-tab-${tab}`}>
-          {tab === "work" && <>{pick("work", offered("work", off), w.works)}{pick("room", WORKS[wall.work].rooms, w.rooms)}</>}
-          {tab === "style" && pick("panel", offered("panel", off), w.panels)}
+          {tab === "work" && <>{pick("work", offered("work", off), w.works, { look: "tile", legend: false })}{fold("room", t.room, w.rooms[wall.room], pick("room", WORKS[wall.work].rooms, w.rooms, { legend: false }))}</>}
+          {tab === "style" && pick("panel", offered("panel", off), w.panels, { look: "tile", legend: false })}
           {tab === "material" && (
             <>
-              {pick("material", offered("material", off), w.materials)}
+              {pick("material", offered("material", off), w.materials, { legend: false })}
               <div className="cp-finishes">
                 <p className="cp-legend">{t.wood}<b>{w.woods[wall.wood]}</b></p>
-                {families.filter((f) => colours.some((id) => familyOf(id) === f)).map((f) => (
-                  <div key={f} className="cp-family"><p>{w.families[f]}</p>{pick("wood", colours.filter((id) => familyOf(id) === f), w.woods, { look: "wood", legend: false })}</div>
-                ))}
+                {groups.length > 1 && (
+                  <div className="cp-families" role="group" aria-label={t.finishes}>
+                    {groups.map((f) => <button key={f} type="button" data-family={f} aria-pressed={f === family} onClick={() => setShownFamily(f)}>{w.families[f]}</button>)}
+                  </div>
+                )}
+                {/* every family stays in the page, one on show */}
+                {groups.map((f) => <div key={f} className="cp-family" hidden={f !== family}>{pick("wood", colours.filter((id) => familyOf(id) === f), w.woods, { look: "wood", legend: false })}</div>)}
               </div>
-              {wall.material !== "fabric" && wall.material !== "solid" && pick("core", offered("core", off), w.cores)}
+              {wall.material !== "fabric" && wall.material !== "solid" && fold("core", t.core, w.cores[wall.core], pick("core", offered("core", off), w.cores, { legend: false }))}
             </>
           )}
           {tab === "storage" && (
             <>
               {w.unit[wall.work] && <label className="cp-check"><input type="checkbox" checked={wall.unit} onChange={(e) => set({ unit: e.target.checked, ...(e.target.checked ? { storage: WORKS[wall.work].start } : {}) })} /><span>{w.unit[wall.work]}</span></label>}
-              {pick("storage", fittings(wall, off), w.storage, { many: true })}
-              {opens(wall) && pick("opening", offered("opening", off), w.openings)}
+              {pick("storage", fittings(wall, off), w.storage, { many: true, legend: false })}
+              {opens(wall) && fold("opening", t.opening, w.openings[wall.opening], pick("opening", offered("opening", off), w.openings, { legend: false }))}
             </>
           )}
           {tab === "size" && (
             <>
-              {slider("width")}{slider("height")}
+              <div className="cp-sizes">{slider("width")}{slider("height")}</div>
               {(wall.work === "entree" || wall.work === "vasque") && pick("mirror", mirrorShapes, w.mirrors, { look: "shape" })}
-              <fieldset className="cp-group cp-group--light">
-                <legend>{t.led}</legend>
-                <div className="cp-row">
-                  {lights.filter((l) => !why(wall, "light", l)).map((l) => (
-                    <label key={l} className="cp-pick cp-pick--text"><input type="checkbox" name="cp-light" value={l} checked={wall.light.includes(l)} onChange={(e) => set({ light: e.target.checked ? [...wall.light, l] : wall.light.filter((x) => x !== l) })} /><span>{w.lights[l]}</span></label>
-                  ))}
-                </div>
-              </fieldset>
+              {fold("light", t.led, glow, (
+                <fieldset className="cp-group cp-group--light">
+                  <legend className="sr-only">{t.led}</legend>
+                  <div className="cp-row">
+                    {lights.filter((l) => !why(wall, "light", l)).map((l) => (
+                      <label key={l} className="cp-pick cp-pick--text"><input type="checkbox" name="cp-light" value={l} checked={wall.light.includes(l)} onChange={(e) => set({ light: e.target.checked ? [...wall.light, l] : wall.light.filter((x) => x !== l) })} /><span>{w.lights[l]}</span></label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
             </>
           )}
+          {tab === "price" && (
+            <ul className="cp-recap">
+              {recap.map(([k, v]) => <li key={k}><button type="button" onClick={() => go(k)}><span>{t.tabs[k]}</span><b>{v}</b></button></li>)}
+            </ul>
+          )}
         </div>
-        <div className="cp-steps">
-          <p className="cp-said" role="status">{said}</p>
-          {studio && <Link className="link link--tap" href={studio} prefetch={false} onClick={() => track("wood_wall_3d", { panel: wall.panel })}>{t.studio}</Link>}
-          {next && <button type="button" className="link link--tap cp-next" onClick={() => go(next)}>{t.next}{t.tabs[next].charAt(0).toLocaleLowerCase(lang) + t.tabs[next].slice(1)} →</button>}
-        </div>
+        {next && (
+          <div className="cp-steps">
+            <p className="cp-said" role="status">{said}</p>
+            {next !== "price" && <button type="button" className="link link--tap cp-later" onClick={() => go("price")}>{t.later}</button>}
+            <button type="button" className="btn btn--primary cp-next" onClick={() => go(next)}>{t.next}{t.tabs[next].charAt(0).toLocaleLowerCase(lang) + t.tabs[next].slice(1)}</button>
+          </div>
+        )}
+        {/* the form stays in the page, so what was typed is kept when the visitor goes back to a choice */}
+        <div className="cp-ask" hidden={tab !== "price"}>
         {state === "ok" ? (
           <div className="cp-done" role="status"><p>{t.ok}</p><button type="button" className="link link--tap" onClick={() => setState("idle")}>{t.again}</button></div>
         ) : (
@@ -228,6 +269,7 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
             <p className="cp-note">{t.note} {whatsapp && <a className="link" href={`${whatsapp}${encodeURIComponent(text)}`} onClick={() => track("wood_wall_whatsapp", { work: wall.work })}>{t.wa}</a>}</p>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

@@ -29,6 +29,7 @@ import { ModelIcon, PositionIcon, ViewIcon, WallIcon } from "./icons";
 import type { Capture } from "./exportImage";
 import { fieldStats } from "./fieldStats";
 import { until } from "@/lib/until";
+import { DOOR_KIND, inDoor } from "@/lib/door";
 import { type Box, type Guide, align, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
 import "./studio.css";
 
@@ -160,6 +161,16 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
       el.removeEventListener("contextmenu", menuKey);
       el.removeEventListener("pointerdown", touched);
     };
+  }, []);
+
+  // from the home page's window: the kind of piece the visitor pressed before coming in (lib/door.ts)
+  const kindRef = useRef<(k: string) => void>(() => {});
+  useLayoutEffect(() => { kindRef.current = (k) => { const next = KINDS.find((x) => x === k); if (next && next !== kind) pickKind(next); }; });
+  useEffect(() => {
+    if (!inDoor()) return;
+    const on = (e: Event) => kindRef.current((e as CustomEvent<string>).detail);
+    addEventListener(DOOR_KIND, on);
+    return () => removeEventListener(DOOR_KIND, on);
   }, []);
 
   // Ctrl/Cmd + Z undoes, with Shift (or Ctrl + Y) redoes; a text field keeps its own undo

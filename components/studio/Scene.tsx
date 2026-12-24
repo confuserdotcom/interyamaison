@@ -2,7 +2,7 @@
 
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Component, type ComponentType, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, type ComponentType, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { posed } from "@/lib/scenePose";
@@ -21,7 +21,8 @@ import { type Network, REFINE_AFTER_MS, roomSetUrl, setSteps } from "@/lib/roomS
 import { readDevice, startTier } from "@/lib/deviceTier";
 import { FrameRate } from "@/lib/frameRate";
 import { type RoomId, roomBox, wallHex } from "@/lib/rooms";
-import { type Aim, CameraRig, ViewMove } from "./CameraRig";
+import { doorState, inDoor, onDoor } from "@/lib/door";
+import { type Aim, CameraRig, Drift, ViewMove } from "./CameraRig";
 import type { Capture } from "./exportImage";
 import type { PostProps } from "./Post";
 import type { Look } from "./postLook";
@@ -611,6 +612,9 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   // the graphics context can be taken away (memory pressure, a GPU reset, a tab long in the background):
   // show the flat drawing, and a button that starts a fresh view
   const [lost, setLost] = useState(false);
+  // in the home page's window the view is drawn slower on purpose until the visitor comes in: no measure of the device
+  const door = useSyncExternalStore(onDoor, doorState);
+  const shut = door !== null && door !== "open";
   const [life, setLife] = useState(0);
   useEffect(() => { if (tier !== null) fieldStats.tier(tier); }, [tier]);
   useEffect(() => { if (setShown) fieldStats.set(); }, [setShown]);
@@ -650,7 +654,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
         <color attach="background" args={[outside ? facadeSky(day) : wallHex(spec.wall)]} />
         {!holding && (<>
-        {!pinned && <StepMonitor tier={step} paused={high} onStep={setTier} />}
+        {!pinned && <StepMonitor tier={step} paused={high || shut} onStep={setTier} />}
         <Lens />
         {/* a bare room, or a room without a baked set, has no set to wait for */}
         <DrawnMark set={outside || setShown || spec.decor === "bare" || (setLod !== null && !setUrl)} />
@@ -708,13 +712,14 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         </SignsOff.Provider>
         </LightCtx.Provider>
         </Straight.Provider>
+        {inDoor() && <Drift />}
         <ViewMove aim={aim} box={focus} home={home} side={sideClear(spec.room)} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
         <Budget tier={step} />
         <FieldProbe high={high} />
         {label && <Described label={label} />}
         {/* the close-up is about the finish: the plan marks would only cut across it */}
-        {view.dims && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall lift={lift} /> : <Dimensions b={mirrorBox(spec)} onWall={spec.mount === "wall"} lift={lift} />)}
+        {view.dims && !shut && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall lift={lift} /> : <Dimensions b={mirrorBox(spec)} onWall={spec.mount === "wall"} lift={lift} />)}
         {hand.moving && focus && <HeldOutline b={focus} rot={piece ? rot : 0} lift={lift} />}
         <TapAway hand={hand} />
         <Steer turn={turn} />

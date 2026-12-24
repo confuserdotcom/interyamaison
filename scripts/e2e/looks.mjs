@@ -56,7 +56,7 @@ await shot("trio", ".looks-trio");
 check(b.errors.filter((e) => !/_vercel/.test(e)).length === 0, `${tag}: no script errors ${b.errors[0] ?? ""}`);
 // the way into the 3D studio, and before/after, on the home page (CON-452)
 await b.go(`${base}/${lang}`, { wait: 1800 });
-check(await b.ev(`[...document.querySelectorAll(".s3d-type")].map((a) => new URL(a.href).searchParams.get("type")).join() === "mirror,neon,art,wallpaper,wood" && document.querySelectorAll("canvas").length === 0`), `${tag}: five buttons open the 3D studio, no 3D is loaded here`);
+check(await b.ev(`[...document.querySelectorAll(".s3d-type")].map((a) => new URL(a.href).searchParams.get("type")).join() === "mirror,neon,art,wallpaper,wood" && document.querySelectorAll("canvas").length === 0`), `${tag}: five buttons open the 3D studio, no 3D is loaded with the page`);
 const cut = `getComputedStyle(${q('.ba img[data-side="before"]')}).clipPath`;
 await b.ev(`${q(".ba-stage")}.scrollIntoView({ block: "center", behavior: "instant" }); true`);
 check(await b.wait(`[...document.querySelectorAll(".ba-stage img")].every((i) => i.complete && i.naturalWidth > 0)`, 15000), `${tag}: before and after are both there`);

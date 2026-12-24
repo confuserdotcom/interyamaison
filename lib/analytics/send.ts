@@ -1,5 +1,6 @@
 // Sends one event to PostHog (EU) when this deployment has a project key; otherwise nothing.
 // Browser only. No cookie, no localStorage: the id lives in memory for this page load.
+import { doorShut } from "@/lib/door";
 import type { Event } from "./events";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -13,7 +14,7 @@ let id: string | null = null;
 export const analyticsOn = () => !!KEY;
 
 export function capture(e: Event | null) {
-  if (!KEY || !e || typeof window === "undefined") return;
+  if (!KEY || !e || typeof window === "undefined" || doorShut()) return;
   id ??= crypto.randomUUID();
   const body = JSON.stringify({
     api_key: KEY,

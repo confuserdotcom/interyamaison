@@ -8,6 +8,21 @@
 /* inside the admin's "Régler en 3D" sheet (components/studio/Framed.tsx): the studio alone */
 html[data-framed] :is(.site-header, .site-footer, .promo-banner, .skip, .studio-bar) { display: none; }
 html[data-framed] .studio { min-height: 100svh; }
+/* the home page's window onto the studio (lib/door.ts): the view alone until the visitor comes in, then the panel slides beside it */
+html[data-door], html[data-door] body { overflow-x: clip; }
+html[data-door] .studio-view { margin-top: 0; }
+html[data-door]:not([data-door="open"]) { overflow: hidden; }
+html[data-door]:not([data-door="open"]) :is(.studio-foot, .studio-tools, .studio-refine, .studio-back, .studio-panel) { visibility: hidden; }
+@media (min-width: 901px) {
+  html[data-door] .studio { transition: grid-template-columns 0.7s var(--ease-out-expo); }
+  html[data-door]:not([data-door="open"]) .studio { grid-template-columns: minmax(0, 1fr) 0px; }
+  html[data-door] .studio-panel { box-sizing: border-box; width: clamp(360px, 31vw, 460px); }
+}
+@media (max-width: 900px) {
+  html[data-door] .studio { height: 100svh; }
+  html[data-door]:not([data-door="open"]) .studio { --sheet: 0%; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-door] .studio { transition: none; } }
 .studio { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 460px); min-height: calc(100svh - 72px); }
 .studio-view { position: sticky; top: 0; height: 100svh; margin-top: -72px; background: var(--surface); touch-action: none; }
 .studio-view canvas { cursor: grab; }

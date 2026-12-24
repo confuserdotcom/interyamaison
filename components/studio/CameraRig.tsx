@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { FLY, type Shot, ease } from "@/lib/closeup";
 import { type CameraView, type Pose as ViewPose, cameraPose } from "@/lib/camera";
 import type { Box } from "@/lib/placement";
+import { type Door, doorState, onDoor } from "@/lib/door";
 import { useRoomSize } from "./rooms";
 
 type Controls = { enabled: boolean; target: THREE.Vector3; update: () => void };
@@ -156,6 +157,63 @@ export function ViewMove({ aim, box, home, side }: { aim: Aim | null; box: Box |
       controls.enabled = true;
       controls.update();
     }
+  });
+
+  return null;
+}
+
+/** the slow turn of the view in the home page's window, in radians and seconds, how much further back it stands, and the way home when the visitor comes in */
+const DRIFT = { angle: 0.3, period: 26, back: 0.18, home: 1.7 };
+
+/**
+ * In the home page's window onto the studio (lib/door.ts) the view turns slowly round the piece while it
+ * is on screen, so it reads as a room and not as a photo. When the visitor comes in, the camera swings
+ * home while the window grows, and the orbit takes over from there. Off screen, or under reduced motion, it is still.
+ */
+export function Drift() {
+  const get = useThree((s) => s.get);
+  const move = useRef<{ base: Pose; t: number; k: number } | null>(null);
+  const timer = useRef(0);
+  // the first time a picture still covers the view; later it eases out from where the visitor left it
+  const been = useRef(false);
+
+  useEffect(() => {
+    const wake = () => get().invalidate();
+    wake();
+    const off = onDoor(wake);
+    return () => { off(); clearTimeout(timer.current); };
+  }, [get]);
+
+  useFrame((state, dt) => {
+    const door: Door | null = doorState();
+    const controls = state.controls as unknown as Controls | null;
+    if (!door || door === "away") return;
+    if (!controls) { state.invalidate(); return; }
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shut = door === "shut";
+    if (!move.current) {
+      if (!shut || reduce) return;
+      move.current = { base: { position: state.camera.position.clone(), target: controls.target.clone() }, t: 0, k: been.current ? 0 : 1 };
+      been.current = true;
+      state.camera.userData.held = true;
+      controls.enabled = false;
+    }
+    const m = move.current, step = Math.min(dt, 0.1);
+    if (shut) { m.t += step; m.k = Math.min(1, m.k + step / (2 * DRIFT.home)); } else m.k = Math.max(0, m.k - step / DRIFT.home);
+    const away = ease(m.k), turn = DRIFT.angle * Math.cos((m.t / DRIFT.period) * Math.PI * 2) * away;
+    const arm = m.base.position.clone().sub(m.base.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).multiplyScalar(1 + DRIFT.back * away);
+    state.camera.position.copy(m.base.target).add(arm);
+    controls.target.copy(m.base.target);
+    state.camera.lookAt(m.base.target);
+    if (shut || m.k > 0) {
+      // shut, about 30 pictures a second are enough and leave the page free to scroll
+      if (shut) { clearTimeout(timer.current); timer.current = window.setTimeout(() => get().invalidate(), 30); } else state.invalidate();
+      return;
+    }
+    move.current = null;
+    state.camera.userData.held = false;
+    controls.enabled = true;
+    controls.update();
   });
 
   return null;
