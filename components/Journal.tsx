@@ -26,7 +26,7 @@ export function JournalIndex({ lang, articles }: { lang: Locale; articles: Artic
             const ph = cover(a);
             return (
               <li key={a.slug}>
-                <Link className="pcard" href={`/${lang}/journal/${a.slug}`} data-cursor="view">
+                <Link className="pcard" href={`/${lang}/journal/${a.slug}`}>
                   <Pic src={ph.src} alt={ph.alt[lang]} w={ph.w} h={ph.h} sizes="(min-width:901px) 45vw, 100vw" />
                   <time className="tag" dateTime={a.date}>{date(a.date, lang)}</time>
                   <h2 className="pcard-name">{a.title[lang]}</h2>

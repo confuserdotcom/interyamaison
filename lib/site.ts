@@ -187,7 +187,8 @@ const fr = {
     view3d: (room: string, shape: string, size: string) => `Aperçu 3D : miroir ${shape.toLowerCase()} de ${size}, dans la pièce ${room.toLowerCase()}`,
     view3dPiece: (room: string, piece: string) => `Aperçu 3D : ${piece.toLowerCase()}, dans la pièce ${room.toLowerCase()}`,
     refining: "Affinage de la pièce",
-    noWebgl: "L’aperçu 3D ne peut pas s’afficher sur cet appareil. Vos choix restent pris en compte dans la demande de devis.",
+    noWebgl: "Votre navigateur n’affiche pas la 3D : voici votre mur dessiné à l’échelle. Vos choix et le prix restent les mêmes.",
+    noWebglHelp: { title: "Activer la 3D", text: "Dans les réglages du navigateur, à la rubrique « Système », activez l’accélération graphique, puis fermez et rouvrez le navigateur. Si rien ne change, ouvrez cette page avec Chrome ou Edge à jour, ou sur votre téléphone." },
   },
   rooms: {
     h2: "Une pièce pour chaque pièce",
@@ -378,7 +379,8 @@ const en: typeof fr = {
     view3d: (room: string, shape: string, size: string) => `3D preview: ${shape.toLowerCase()} mirror, ${size}, in the ${room.toLowerCase()}`,
     view3dPiece: (room: string, piece: string) => `3D preview: ${piece.toLowerCase()}, in the ${room.toLowerCase()}`,
     refining: "Refining the room",
-    noWebgl: "The 3D preview cannot be shown on this device. Your choices are still included in the quote request.",
+    noWebgl: "Your browser is not showing the 3D view: here is your wall, drawn to scale. Your choices and the price stay the same.",
+    noWebglHelp: { title: "Turn on 3D", text: "In the browser’s settings, under “System”, turn on graphics acceleration, then close the browser and open it again. If nothing changes, open this page in an up-to-date Chrome or Edge, or on your phone." },
   },
   rooms: {
     h2: "A piece for every room",
@@ -397,7 +399,7 @@ const en: typeof fr = {
     pay: "Pay by card, by bank transfer or on delivery.",
   },
   footer: { place: "Oujda, Morocco", rights: "All rights reserved.", lang: "Language", photos: "Ambiance pictures.",
-    talk: "Shall we light up your wall?", write: "Write to us", shop: "Shop", help: "Help", legal: "Legal" },
+    talk: "Shall we light up your wall?", write: "Write to us", shop: "Catalogue", help: "Help", legal: "Legal" },
 };
 
 export type Dict = typeof fr;

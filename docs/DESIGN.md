@@ -107,7 +107,6 @@ Primitives (all rest under `prefers-reduced-motion`; content readable from the f
 | `data-reveal="lines"` | each `.t-line` rises out of its mask, 90 ms stagger | every section title (via `<Title>`) |
 | `data-reveal="clip"` | image wipes top→bottom, scale 1.08→1 | every section image |
 | `data-reveal` (bare) | arch opens | arch photos (existing) |
-| `data-parallax="0.15"` | image drifts with scroll (desktop only, GSAP) | images only, never text |
 | `.curtain` | the next panel slides over the pinned hero | home |
 | route change | 300 ms cross-fade (React `<ViewTransition>`) | all routes |
 

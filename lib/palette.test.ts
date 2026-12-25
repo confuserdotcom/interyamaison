@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 // changed there is checked here: every pair of text and ground the site uses reaches WCAG AA.
 const css = readFileSync(new URL("../app/galerie.css", import.meta.url), "utf8");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
-const token = (name: string) => {
-  const m = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(root);
+const night = css.slice(css.indexOf("@media (prefers-color-scheme: dark)"));
+const dark = night.slice(0, night.indexOf("}"));
+const token = (name: string, from = root) => {
+  const m = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(from);
   if (!m) throw new Error(`--${name} is not a #rrggbb colour in galerie.css`);
   return m[1];
 };
@@ -29,5 +31,15 @@ describe("the public palette reaches WCAG AA (CON-374)", () => {
     ["ok", "ok-bg", 4.5, "success text"],
   ] as const)("%s on %s: %s", (fg, bg, min, _what) => {
     expect(ratio(token(fg), token(bg))).toBeGreaterThanOrEqual(min);
+  });
+
+  // dark mode changes what lies on the page's ground; the dark bands keep the pairs above
+  it.each([
+    ["ink", "bg", 4.5, "body text"], ["ink", "paper", 4.5, "text on a raised panel"], ["ink", "surface", 4.5, "text on a card"],
+    ["muted", "bg", 4.5, "secondary text"], ["muted", "paper", 4.5, "secondary text on a raised panel"], ["muted", "surface", 4.5, "secondary text on a card"],
+    ["brass", "bg", 4.5, "brass"], ["zellige", "bg", 4.5, "the green"], ["paper", "zellige", 4.5, "a badge"], ["bg", "ink", 4.5, "the main button"],
+    ["error", "bg", 4.5, "error text"], ["error", "paper", 4.5, "error text on a panel"], ["ok", "ok-bg", 4.5, "success text"],
+  ] as const)("dark: %s on %s: %s", (fg, bg, min, _what) => {
+    expect(ratio(token(fg, dark), token(bg, dark))).toBeGreaterThanOrEqual(min);
   });
 });

@@ -23,7 +23,7 @@ export function RoomIndex({ lang }: { lang: Locale }) {
           const ph = roomPhotos[slug][0];
           return (
             <li key={slug}>
-              <Link href={`/${lang}/pieces/${slug}`} data-cursor="view">
+              <Link href={`/${lang}/pieces/${slug}`}>
                 <Pic src={ph.src} alt="" w={ph.w} h={ph.h} sizes="(min-width:1025px) 34vw, (min-width:601px) 50vw, 100vw" />
                 <span className="room-index-text"><h2>{names[slug].h1}</h2><span className="link-more">{r.index.open}</span></span>
               </Link>

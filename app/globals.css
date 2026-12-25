@@ -17,7 +17,4 @@ h3 { font-size: 1.75rem; line-height: 1.15; }
 
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-/* Lenis (desktop smooth scroll) */
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-stopped { overflow: hidden; }
+

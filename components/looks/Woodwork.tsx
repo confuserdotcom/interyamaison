@@ -6,18 +6,16 @@ import type { Locale } from "@/lib/site";
 import { BeforeAfter } from "./BeforeAfter";
 import { PieceLooks } from "./PieceLooks";
 import { StyleLooks } from "./StyleLooks";
-import { WoodLooks } from "./WoodLooks";
 import { WoodTrio } from "./WoodTrio";
 
-/** What the woodwork page adds under its list: the pieces, the styles and the woods in pictures, the wall to compose, before and after. */
+/** What the woodwork page adds under its list: the wall to compose first, then the pieces and the styles in pictures, before and after. The woods in pictures are on the home page only: the wall shows them too. */
 export async function Woodwork({ lang }: { lang: Locale }) {
   const off = wallOff((await getShopSettings()).off);
   return (
     <>
-      <PieceLooks lang={lang} works={offered("work", off)} />
       <WoodWall lang={lang} />
+      <PieceLooks lang={lang} works={offered("work", off)} />
       <StyleLooks lang={lang} styles={offered("panel", off)} />
-      <WoodLooks lang={lang} />
       <BeforeAfter lang={lang} pairs={["salon", "tv", "entree", "chambre", "dressing", "bain", "bureau", "commerce"]} />
       <WoodTrio lang={lang} />
     </>

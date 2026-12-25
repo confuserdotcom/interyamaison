@@ -23,6 +23,11 @@ const WEAK = [
   /adreno[^\d]*([3-5]\d\d|6[0-1]\d)\b/i,
   /powervr/i,
   /intel.*\b(hd graphics|uhd graphics)\b(?!.*xe)/i,
+  /intel.*\biris\b(?!.*xe)/i,
+  // the graphics built into AMD processors: "Radeon(TM) Graphics", Vega, R2 to R7
+  /radeon(\(tm\))? (graphics|vega|r[2-7]\b)/i,
+  /geforce (gt |mx1|9\d\dm|8\d\dm|7\d\dm|6\d\dm)/i,
+  /microsoft basic render/i,
   /apple a(9|10|11|12)\b/i,
 ];
 
@@ -31,8 +36,9 @@ const STRONG = [/nvidia|geforce|rtx|quadro/i, /radeon (rx|pro)|radeon\(tm\) rx/i
 
 export function startTier({ gpu, cores, memory, touch }: Device): 0 | 1 | 2 {
   if (WEAK.some((r) => r.test(gpu))) return 0;
-  if (memory > 0 && memory <= 3) return 0;
-  if (touch && cores > 0 && cores <= 4) return 0;
+  if (memory > 0 && memory <= (touch ? 3 : 4)) return 0;
+  // Macs aside ("Apple"), a computer with four threads or fewer is an old or a cheap one
+  if (cores > 0 && cores <= 4 && (touch || !/apple/i.test(gpu))) return 0;
   // a phone or tablet never starts on the top step: battery and heat
   if (touch) return 1;
   if (STRONG.some((r) => r.test(gpu))) return 2;

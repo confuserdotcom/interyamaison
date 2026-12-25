@@ -23,18 +23,18 @@ describe("hydrated", () => {
   });
 
   it("does not wait when React's fiber key is not where it expects (another React version)", async () => {
-    document.body.innerHTML = `<figure data-parallax><img alt=""></figure>`;
+    document.body.innerHTML = `<figure data-reveal><img alt=""></figure>`;
     const t = performance.now();
-    await hydrated("[data-parallax], [data-parallax] img, [data-magnetic]", 5000);
+    await hydrated("[data-reveal], [data-reveal] img", 5000);
     expect(performance.now() - t).toBeLessThan(500);
   });
 
   it("waits until every picture the layer moves is claimed", async () => {
     claim(document.body);
-    document.body.innerHTML = `<figure data-parallax><img alt=""></figure>`;
+    document.body.innerHTML = `<figure data-reveal><img alt=""></figure>`;
     const fig = document.querySelector("figure")!, img = document.querySelector("img")!;
     let done = false;
-    const wait = hydrated("[data-parallax], [data-parallax] img", 5000).then(() => (done = true));
+    const wait = hydrated("[data-reveal], [data-reveal] img", 5000).then(() => (done = true));
     await new Promise((r) => setTimeout(r, 250));
     expect(done).toBe(false);
     claim(fig); claim(img);
@@ -44,9 +44,9 @@ describe("hydrated", () => {
 
   it("starts anyway after the limit", async () => {
     claim(document.body);
-    document.body.innerHTML = `<div data-magnetic></div>`;
+    document.body.innerHTML = `<div data-reveal></div>`;
     const t = performance.now();
-    await hydrated("[data-magnetic]", 300);
+    await hydrated("[data-reveal]", 300);
     expect(performance.now() - t).toBeGreaterThanOrEqual(290);
   });
 });

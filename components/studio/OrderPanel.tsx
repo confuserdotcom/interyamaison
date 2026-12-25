@@ -107,6 +107,11 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     return pieceRows(piece, lang);
   };
 
+  /** a mirror's line in the order: "clear" and "warm" say what they are about, an option not taken and the quantity (the line has its own) are left out */
+  const mirrorDetail = (r: [string, string][], m: MirrorSpec) => r
+    .filter(([k]) => k !== s.qty && !(k === t.config.led && m.led === "none"))
+    .map(([k, v]) => (k === t.config.glass || k === t.config.led ? `${k}${lang === "fr" ? " " : ""}: ${v.toLocaleLowerCase(lang)}` : v));
+
   const handRows = () => rowsOf(piece, spec);
 
   const download = async () => {
@@ -155,7 +160,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       kind: "custom", design, ...(prod && q.changed ? { slug: prod.slug } : {}), config: { type: k, query: l.piece ? pieceToQuery(l.piece) : toQuery({ ...l.mirror, qty: 1 }) },
       upload: l.active ? upload ?? own : own,
       title: prod && q.changed ? `${prod.name}, ${lang === "fr" ? "modifié" : "changed"} — ${sc.types[k]}` : `${sc.types[k]} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
-      detail: rowsOf(l.piece, l.mirror).map(([, v]) => v).join(", ").slice(0, 380),
+      detail: (l.piece ? rowsOf(l.piece, l.mirror).map(([, v]) => v) : mirrorDetail(rowsOf(null, l.mirror), l.mirror)).join(", ").slice(0, 380),
       image: shown && !shown.startsWith("data:") ? shown : undefined, qty: q.qty, unit: q.unit, ...promo,
       estimate: q.estimate, madeToOrder: true, fragile: k === "mirror",
     });

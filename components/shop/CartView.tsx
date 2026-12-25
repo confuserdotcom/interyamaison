@@ -1,5 +1,6 @@
 "use client";
 import { X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Btn } from "@/components/site/Btn";
@@ -67,6 +68,14 @@ export function EmptyOrder({ lang }: { lang: Locale }) {
   );
 }
 
+/** the drawing of a piece made in the studio (it has no photograph), fetched only when an order holds one */
+const LinePic = dynamic(() => import("./LinePic"), { loading: () => <span className="line-ph" aria-hidden="true" /> });
+
+function Picture({ l }: { l: LiveLine }) {
+  if (l.image) return <Pic className="line-pic" src={l.image} alt="" w={96} h={120} sizes="96px" />;
+  return l.config || l.design ? <LinePic line={l} /> : <span className="line-ph" aria-hidden="true" />;
+}
+
 /** how long "Undo" stays after a line is taken out */
 const UNDO_MS = 8000;
 
@@ -84,7 +93,7 @@ export function LineList({ lines, lang, editable = true, priced = true, link3d =
       {lines.map((l) => l.gone ? (
         // no longer sold as chosen: no price and no quantity, only which piece it is and a way to remove it
         <li key={l.id} className="line" data-gone="">
-          {l.image ? <Pic className="line-pic" src={l.image} alt="" w={96} h={120} sizes="96px" /> : <span className="line-ph" aria-hidden="true" />}
+          <Picture l={l} />
           <div className="line-text">
             <p className="line-title">{l.title}</p>
             <p className="line-detail">{l.detail}</p>
@@ -94,7 +103,7 @@ export function LineList({ lines, lang, editable = true, priced = true, link3d =
         </li>
       ) : (
         <li key={l.id} className="line">
-          {l.image ? <Pic className="line-pic" src={l.image} alt="" w={96} h={120} sizes="96px" /> : <span className="line-ph" aria-hidden="true" />}
+          <Picture l={l} />
           <div className="line-text">
             <p className="line-title">{l.title}</p>
             <p className="line-detail">{l.detail}</p>

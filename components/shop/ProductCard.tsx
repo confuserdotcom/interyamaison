@@ -23,8 +23,8 @@ export function ProductCard({ p, lang, priority = false, index = 0 }: { p: Produ
   const sizes = "(min-width:1025px) 30vw, 50vw";
   return (
     <div className="pcard-cell">
-      <Link className="pcard" href={productUrl(lang, p.slug)} data-cursor="view" data-arrive={arriveAttr(productPhoto(p))} style={{ "--i": index % 4 } as CSSProperties}>
-        <span className="pcard-img" data-ripple data-reveal="clip">
+      <Link className="pcard" href={productUrl(lang, p.slug)} data-arrive={arriveAttr(productPhoto(p))} style={{ "--i": index % 4 } as CSSProperties}>
+        <span className="pcard-img" data-reveal="clip">
           {/* no picture flies to the product page: shop pages cross-fade like every other page */}
           <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} bg={a.bg} />
           {b && <Pic className="pcard-b" src={b.src} alt="" w={b.w} h={b.h} sizes={sizes} bg={b.bg} />}

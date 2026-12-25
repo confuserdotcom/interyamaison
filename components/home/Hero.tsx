@@ -31,7 +31,7 @@ export function Hero({ lang, from, film: { wide, tall } }: { lang: Locale; from:
           <p className="hero-p">{c.p}</p>
           <p className="hero-fact">{c.fact(from).map((f, i) => <span key={i}>{f}</span>)}</p>
           <div className="hero-cta">
-            <a href="#entree" className="hero-link" data-magnetic>{c.shop}<span aria-hidden="true">↓</span></a>
+            <a href="#entree" className="hero-link">{c.shop}<span aria-hidden="true">↓</span></a>
             <a href="#miroirs" className="hero-link hero-link--quiet">{c.create}</a>
           </div>
         </div>

@@ -4,14 +4,13 @@ import { CartLink } from "@/components/shop/CartLink";
 import { FavLink } from "@/components/shop/FavLink";
 import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
-import { category as categoryName } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { type Locale, dicts } from "@/lib/site";
 import { HeaderScroll } from "./HeaderScroll";
 import { LangSwitch } from "./LangSwitch";
 import { MobileMenu } from "./MobileMenu";
 
-/** The site header: wordmark, five links (wood and mirrors first), language, order. Hides on scroll down, returns on scroll up. */
+/** The site header: wordmark, three links (every family of pieces is a filter of the one catalogue), language, order. Hides on scroll down, returns on scroll up. */
 export async function Header({ lang, path = "", tone = "plain" }: { lang: Locale; path?: string; tone?: "over-photo" | "plain" }) {
   const home = `/${lang}`;
   const c = shopCopy[lang].nav;
@@ -21,15 +20,13 @@ export async function Header({ lang, path = "", tone = "plain" }: { lang: Locale
   const at = `${home}${path}`;
   const current = (href: string) => {
     if (at === href) return true;
-    if (href.endsWith("/catalogue")) return (at.startsWith(`${home}/catalogue`) && !/\/(bois|miroirs)$/.test(at)) || at.startsWith(`${home}/produit`);
+    if (href.endsWith("/catalogue")) return at.startsWith(`${home}/catalogue`) || at.startsWith(`${home}/produit`);
     if (href.endsWith("/creer")) return at.startsWith(`${home}/creer`) || at.startsWith(`${home}/configurateur`);
     return at.startsWith(`${href}/`);
   };
   const items = [
-    { href: `${home}/catalogue/bois`, label: categoryName("bois")!.name[lang] },
-    { href: `${home}/catalogue/miroirs`, label: categoryName("miroirs")!.name[lang] },
     { href: `${home}/catalogue`, label: c.shop },
-    { href: `${home}/creer`, label: t.nav.design3d },
+    { href: `${home}/creer`, label: c.create },
     { href: `${home}/atelier`, label: c.atelier },
   ].map((i) => ({ ...i, current: current(i.href) }));
   return (

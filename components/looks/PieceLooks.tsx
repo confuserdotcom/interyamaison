@@ -7,8 +7,8 @@ import { WallLink } from "./WallLink";
 import "./looks.css";
 
 const T = {
-  fr: { h2: "Quelle pièce, chez vous ?", note: "Images d’ambiance. Touchez une pièce : elle s’ouvre plus bas, à vos mesures." },
-  en: { h2: "Which piece, at your place?", note: "Ambiance pictures. Tap a piece: it opens below, at your size." },
+  fr: { h2: "Quelle pièce, chez vous ?", note: "Images d’ambiance. Touchez une pièce : elle s’ouvre sur le mur à composer, à vos mesures." },
+  en: { h2: "Which piece, at your place?", note: "Ambiance pictures. Tap a piece: it opens on the wall to compose, at your size." },
 };
 
 /** Every piece of woodwork in a picture, each opening the composer on it. `works`: without those the owner hides. */

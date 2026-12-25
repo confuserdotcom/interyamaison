@@ -121,7 +121,7 @@ export default async function Page({ params }: Props) {
 
       {room && (
         <section className="pdp-room" aria-label={t.product.atHome}>
-          <span className="pdp-room-pic" data-reveal="clip" data-parallax="0.15">
+          <span className="pdp-room-pic" data-reveal="clip">
             <Pic src={room.src} alt={room.alt[lang]} w={room.w} h={room.h} sizes="100vw" bg={room.bg} />
           </span>
         </section>

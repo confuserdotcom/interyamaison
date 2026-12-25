@@ -11,7 +11,7 @@ export function CatOpening() {
   const cover = coverPhoto();
   return (
     <div className="cat-opening">
-      <span className="cat-hero-pic" data-parallax="0.15">
+      <span className="cat-hero-pic">
         <Pic src={cover.src} alt="" w={cover.w} h={cover.h} sizes={cover.sizes} priority />
         <CatFilm />
       </span>

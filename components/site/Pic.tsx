@@ -14,7 +14,6 @@ type Props = {
   reveal?: boolean;
   /** above the fold: preload and fetch with high priority (next/image `preload` since Next 16) */
   priority?: boolean;
-  ripple?: boolean;
   className?: string;
   /** the picture's average colour (#rrggbb, set at import): painted under it while it loads, so a swap never flashes.
    *  Pictures shipped in public/ get theirs from lib/photoColours.json (scripts/photos/colours.mjs, CON-365). */
@@ -22,7 +21,7 @@ type Props = {
 };
 
 /** The one image: next/image with a reserved box (aspect-ratio from w/h), so nothing jumps. */
-export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, ripple, className = "", bg }: Props) {
+export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, className = "", bg }: Props) {
   bg ??= (COLOURS as Record<string, string>)[src];
   const cls = ["pic", shape !== "rect" && `shape-${shape}`, className].filter(Boolean).join(" ");
   return (
@@ -30,7 +29,6 @@ export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, r
       className={cls}
       style={{ "--r": `${w} / ${h}`, ...(bg ? { backgroundColor: bg } : {}) } as React.CSSProperties}
       data-reveal={reveal ? "" : undefined}
-      data-ripple={ripple ? "" : undefined}
     >
       {priority ? <MainImg src={src} alt={alt} w={w} h={h} sizes={sizes} /> : <Image
         src={src}
