@@ -71,8 +71,8 @@ await shot("avant", ".ba-stage");
 
 // the woodwork page: pieces and styles in pictures, each opening the wall on it
 await b.go(`${base}/${lang}/catalogue/bois`, { wait: 1800 });
-check(await b.ev(`document.querySelectorAll(".look-piece").length === 9 && document.querySelectorAll('input[name="look-style"]').length === 9`), `${tag}: nine pieces and nine styles`);
-await b.click('.look-piece:nth-child(3)');
+check(await b.ev(`document.querySelectorAll(".look-piece").length === 12 && document.querySelectorAll('input[name="look-style"]').length === 9`), `${tag}: twelve pieces and nine styles`);
+await b.click('.look-piece:has(img[src*="piece-dressing"])');
 check(await b.wait(`${q(".ws")}.dataset.work === "dressing" && ${q(".cp-stage")}.getBoundingClientRect().top < innerHeight`, 8000), `${tag}: a piece opens the wall on it`);
 await b.click('input[name="look-style"][value="geo"]');
 check(await b.wait(`${q(".looks-style")}.dataset.showing.includes("style-geo")`, 15000), `${tag}: a style fades in`);

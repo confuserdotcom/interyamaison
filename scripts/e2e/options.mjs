@@ -57,7 +57,7 @@ try {
   const m = await login(team.manager);
   await m.go(`${base}/admin/boutique`);
   await m.wait("!!document.querySelector('[data-options]')");
-  check(await m.ev("document.querySelectorAll('[data-options] input[type=checkbox]').length") === 9 + 5 + 3 + 3, `${tag} admin: one switch per shape, frame, glass and light`);
+  check(await m.ev("document.querySelectorAll('[data-options] input[type=checkbox]').length") === 12 + 5 + 3 + 4, `${tag} admin: one switch per shape, frame, glass and light`);
   check(await m.ev("[...document.querySelectorAll('[data-options] input[type=checkbox]')].every((i) => i.checked)"), `${tag} admin: everything starts on`);
   await screen(m, "admin options", "[data-options]");
 
@@ -90,7 +90,7 @@ try {
   await studio(b, "");
   const frames = await chips(b, "frame"), shapes = await chips(b, "shape");
   check(!frames.some((x) => /Laiton/.test(x)) && frames.length === 4, `${tag} studio: the brass frame is not offered (${frames})`);
-  check(!shapes.some((x) => /Arche/.test(x)) && shapes.length === 8, `${tag} studio: the arch is not offered (${shapes})`);
+  check(!shapes.some((x) => /Arche/.test(x)) && shapes.length === 11, `${tag} studio: the arch is not offered (${shapes})`);
   check(frames.includes("*Chêne clair") && shapes.includes("*Ronde"), `${tag} studio: the defaults move to the first choice on (${frames.find((x) => x[0] === "*")}, ${shapes.find((x) => x[0] === "*")})`);
 
   // the wood section, on the home and woodwork pages: what is off is nowhere, and the wall opens on something else
@@ -103,7 +103,7 @@ try {
       await go("style"); out.panel = ids("panel"); await go("material"); out.wood = ids("wood");
       return { ...out, on: { panel: out.on.panel, wood: out.on.wood } };
     })()`);
-    check(!wall.work.includes("cuisine") && wall.work.length === 10 && !wall.panel.includes("slats") && wall.panel.length === 8 && !wall.wood.includes("walnut") && wall.wood.length > 5, `${tag} ${path}: hidden wood choices are not offered (${wall.work.length} pieces, ${wall.panel.length} styles)`);
+    check(!wall.work.includes("cuisine") && wall.work.length === 11 && !wall.panel.includes("slats") && wall.panel.length === 8 && !wall.wood.includes("walnut") && wall.wood.length > 5, `${tag} ${path}: hidden wood choices are not offered (${wall.work.length} pieces, ${wall.panel.length} styles)`);
     check(wall.on.panel !== "slats" && wall.on.wood !== "walnut", `${tag} ${path}: the wall opens on a choice still on (${wall.on.panel}, ${wall.on.wood})`);
   }
 
