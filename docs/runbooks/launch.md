@@ -12,7 +12,7 @@ Tracked in Linear as CON-324. Tick a step there when it is done.
 
 | What | State |
 |---|---|
-| Public site | Live at https://interyamaison.vercel.app. `/fr` and `/fr/catalogue` answer 200. No maintenance redirect (`MAINTENANCE_MODE` is not set). |
+| Public site | Live at https://www.interya.ma since 2026-12-24 (CON-116); `interya.ma` redirects there, and https://interyamaison.vercel.app still answers so that older links keep working. `/fr` and `/fr/catalogue` answer 200. No maintenance redirect (`MAINTENANCE_MODE` is not set). |
 | Live database | Every migration in `main` is applied. `supabase db push --dry-run` says "Remote database is up to date". |
 | Keys already in Vercel Production | Supabase (3), `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`, Sentry (4), `NEXT_PUBLIC_POSTHOG_KEY`, VAPID (2) |
 | Keys missing in Vercel Production | `RESEND_API_KEY`, `EMAIL_FROM`, `ANTHROPIC_API_KEY`, CMI (3), `POSTHOG_PERSONAL_KEY`, `POSTHOG_PROJECT_ID` |

@@ -2,7 +2,7 @@
 
 ## What to tell the owner
 
-1. **What it is.** A private back office at https://interyamaison.vercel.app/admin.
+1. **What it is.** A private back office at https://www.interya.ma/admin.
    Every request from the website lands there, and the atelier runs the whole job
    from it: request, quote, order, production, delivery, payment, stock.
 2. **Who can get in.** Only people the manager invites. Nobody can sign up alone.
