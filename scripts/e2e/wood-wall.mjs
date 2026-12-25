@@ -43,6 +43,11 @@ await b.ev(`${q(".wall-switch")}.focus({ preventScroll: true }); true`);
 await b.key(" ");
 check(await b.wait(LIT), `${tag}: the keyboard turns it on`);
 
+// a step wider than the phone makes it zoom out, and every press lands beside its choice
+const wide = [];
+for (const t of ["work", "style", "material", "storage", "size", "price"]) { await tab(t); const w = await b.ev("Math.max(innerWidth, document.documentElement.scrollWidth)"); if (w > +W) wide.push(`${t} ${w}`); }
+check(!wide.length, `${tag}: no step is wider than the screen (${wide.join(", ") || W})`);
+
 await pick("wood", "oak"); await pick("mirror", "arch"); await pick("panel", "frames");
 const m = await b.ev(message);
 check(lang === "fr" ? /Entrée ; entrée, couloir ; 200 × 240 cm ; moulures ; placage bois naturel ; chêne naturel ; .*miroir arche ; console suspendue ; .*LED : /.test(m) : /Entrance; hallway; 200 × 240 cm; mouldings; natural wood veneer; natural oak; .*arch mirror; floating console; .*LED: /.test(m), `${tag}: the message says the wall on screen (${m})`);
