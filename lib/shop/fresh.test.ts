@@ -30,6 +30,8 @@ describe("the catalogue's pictures", () => {
         const g = galleryFor(p.images, { ...opening, finish }), name = `${PIECES}${p.slug}${finish ? `-${finish}` : ""}`;
         expect(g.exact, name).toBe(true);
         expect(g.images.slice(0, 3).map((i) => i.src), name).toEqual(["", "-cote", "-detail"].map((v) => `${name}${v}.jpg`));
+        // a phone fetches the same view of the other colours ahead by its shot, and the card's hover picture is not its cover
+        expect(g.images.slice(0, 3).map((i) => i.shot), name).toEqual(["packshot", "angle", "macro"]);
         for (const i of g.images) expect(i.shows?.finish, `${i.src} on ${finish}`).toBe(finish);
         expect(new Set(g.images.map((i) => i.alt.fr)).size, name).toBe(g.images.length);
         // after the three views, only the atelier's own photo of this piece

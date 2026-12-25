@@ -43,7 +43,7 @@ describe("photo approval", () => {
     const once = withApproved(p.images, a);
     expect(once[0].src).toBe("u1");
     const twice = withApproved(once, b);
-    expect(twice.filter((i) => i.shot === "packshot")).toHaveLength(1);
+    expect(twice.filter((i) => i.shot === "packshot" && i.source !== "ambiance")).toHaveLength(1);
     expect(twice[0].src).toBe("u2");
   });
   it("keeps ambiance pictures last and apart from the atelier's of the same shot (CON-453)", () => {

@@ -18,12 +18,16 @@ type Texts = { whole: Words; side: Words; close: Words };
 /** the first pictures were saved a little smaller than the ones that followed */
 const SMALL = new Set(["miroir-rond-led-warm", "miroir-capsule-led", "miroir-ondule-sur-pied-black", "neon-logo-warm"]);
 
-/** an ambiance picture says so in its text, or the admin refuses to save its product (images.ts) */
-const pic = (name: string, [fr, en]: Words, finish?: string): Img => {
+/**
+ * An ambiance picture says so in its text, or the admin refuses to save its product (images.ts). Its shot lets
+ * a phone fetch the same view of the other colours ahead (Gallery.tsx) and the admin see what is covered; an
+ * ambiance shot has its own place, so it never replaces the atelier's own (slotOf).
+ */
+const pic = (name: string, shot: "packshot" | "angle" | "macro", [fr, en]: Words, finish?: string): Img => {
   const w = SMALL.has(name) ? 920 : 1120;
-  return { src: `/catalog/pieces/${name}.jpg`, w, h: (w / 4) * 5, alt: { fr: `${fr} (image d’ambiance)`, en: `${en} (ambiance picture)` }, source: "ambiance", ...(finish ? { shows: { finish } } : {}) };
+  return { src: `/catalog/pieces/${name}.jpg`, w, h: (w / 4) * 5, alt: { fr: `${fr} (image d’ambiance)`, en: `${en} (ambiance picture)` }, shot, source: "ambiance", ...(finish ? { shows: { finish } } : {}) };
 };
-const three = (name: string, t: Texts, finish?: string): Img[] => [pic(name, t.whole, finish), pic(`${name}-cote`, t.side, finish), pic(`${name}-detail`, t.close, finish)];
+const three = (name: string, t: Texts, finish?: string): Img[] => [pic(name, "packshot", t.whole, finish), pic(`${name}-cote`, "angle", t.side, finish), pic(`${name}-detail`, "macro", t.close, finish)];
 const own = (p: Photo, finish?: string): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt, ...(finish ? { shows: { finish } } : {}) });
 /** a product with colours: its three views in each, in the order the product lists them */
 const colours = <C extends string>(slug: string, names: Record<C, Words>, texts: (c: Words) => Texts): Img[] =>
