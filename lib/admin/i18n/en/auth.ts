@@ -1,6 +1,6 @@
 /** Sign-in, forgotten password, new password and the security code. */
 export const AUTH: Record<string, string> = {
-  "Si cette adresse a accès à l'admin, un lien vient de partir. Il est valable une heure.": "If this address has access to the admin, a link is on its way. It works for one hour.",
+  "Si cette adresse a accès à l'admin, un lien vient de partir. Il est valable une heure. Rien reçu ? Regardez dans les indésirables, puis réessayez dans une heure.": "If this address has access to the admin, a link is on its way. It works for one hour. Nothing received? Look in your spam folder, then try again in an hour.",
   "Mot de passe oublié": "Forgot password",
   "Retour à la connexion": "Back to sign-in",
   "Entrez l'e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.": "Enter your account e-mail. You will get a link to choose a new password.",
@@ -35,6 +35,7 @@ export const AUTH: Record<string, string> = {
   "Activer le code": "Turn on the code",
   "Au moins 12 caractères.": "At least 12 characters.",
   "Les deux mots de passe ne sont pas identiques.": "The two passwords do not match.",
+  "C'est déjà votre mot de passe. Choisissez-en un autre.": "This is already your password. Choose another one.",
   "Ce mot de passe n'a pas été accepté. Essayez-en un autre.": "This password was not accepted. Try another one.",
   "Au moins 12 caractères. Une phrase courte que vous retenez facilement fait un bon mot de passe.": "At least 12 characters. A short sentence you remember easily makes a good password.",
   "Choisir un mot de passe": "Choose a password",

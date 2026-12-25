@@ -28,7 +28,7 @@ Create two projects in the EU region: `interya-test` and `interya-live`. In each
 - Authentication, Multi-factor: enable TOTP.
 - Authentication, Policies: minimum password length 10.
 - Authentication, URL configuration: Site URL = the site's address for that project (the preview address for test, the live domain for live). Add `<site>/admin/auth/confirm` to the redirect URLs.
-- Authentication, Emails, Templates: paste `supabase/templates/invite.html` and `recovery.html`.
+- Authentication, Emails, Templates: paste `supabase/templates/invite.html` and `recovery.html`. Optional: the "forgotten password" link also works with Supabase's standard e-mail (`/admin/auth/reset`, CON-459); ours is in French and survives mail scanners that open links.
 - Authentication, Emails, SMTP: use Resend's SMTP once the domain is verified. It carries the "forgotten password" e-mail only; Supabase's own sender only reaches the project's team. Invitations do not use it: the site sends them itself with `RESEND_API_KEY` and `EMAIL_FROM`, and always shows the link to copy.
 - Apply migrations: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 - Upgrade the live project to Pro before launch (no pausing, daily backups).

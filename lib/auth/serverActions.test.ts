@@ -1,6 +1,6 @@
 // Every server action is a public HTTP endpoint: anyone can call it with any arguments, whatever
 // the page shows (CON-98). This test reads every "use server" file under app/ and checks that each
-// exported function goes through the one gate, `requireCan` or `requireSignedIn` (lib/auth/session.ts),
+// exported function goes through a gate, `requireCan`, `requireSignedIn` or `requirePasswordChange` (lib/auth/session.ts),
 // in its first statement, directly or through a helper in the same file. Admin route handlers
 // (app/admin/**/route.ts: PDFs, CSV exports) are checked the same way.
 //
@@ -14,7 +14,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "../..");
-const GATES = new Set(["requireCan", "requireSignedIn"]);
+const GATES = new Set(["requireCan", "requireSignedIn", "requirePasswordChange"]);
 
 /** open on purpose: file -> action -> what protects it instead */
 const OPEN: Record<string, Record<string, string>> = {
@@ -54,6 +54,7 @@ const OPEN: Record<string, Record<string, string>> = {
   "app/admin/forgot/actions.ts": { sendReset: "password reset request: says the same thing whether the address exists or not" },
   "app/admin/(app)/signout/actions.ts": { signOut: "signing out needs no right" },
   "app/admin/auth/confirm/actions.ts": { openLink: "the button behind an invitation or new-password link, which opens a session: Supabase checks its one-time token" },
+  "app/admin/auth/reset/actions.ts": { openReset: "opens the session a reset link carries: Supabase checks its signature and dates, and it gives nothing its holder did not already have" },
 };
 
 function files(dir: string): string[] {
@@ -146,6 +147,6 @@ describe("server actions", () => {
 
   it("no admin action is open, except signing in, out and the password reset", () => {
     const openAdmin = Object.entries(OPEN).flatMap(([file, names]) => (file.startsWith("app/admin/") ? Object.keys(names) : []));
-    expect(openAdmin.sort()).toEqual(["openLink", "sendReset", "signIn", "signOut"]);
+    expect(openAdmin.sort()).toEqual(["openLink", "openReset", "sendReset", "signIn", "signOut"]);
   });
 });

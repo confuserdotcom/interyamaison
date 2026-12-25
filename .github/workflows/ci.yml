@@ -242,6 +242,8 @@ jobs:
           # Today, Orders, one order, Quotes and Settings at both sizes: an admin page broken by a pull
           # request fails here, not in the nightly run the next morning (CON-214). About a minute.
           npm run e2e:admin-smoke
+          # a forgotten password, from the link in Supabase's standard e-mail to signing in again (CON-459)
+          npm run e2e:password-reset
           # the manager's dashboard at both sizes: six figures, four tabs, a day of its own, the CSV, and
           # staff kept out. It failed 23 checks with nothing to report it while it ran only by hand (CON-256).
           npm run e2e:dashboard

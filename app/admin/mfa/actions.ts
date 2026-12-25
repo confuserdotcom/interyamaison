@@ -1,6 +1,7 @@
 "use server";
 import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/auth/access";
 import { requireSignedIn, type FormState } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -31,5 +32,5 @@ export async function verifyCode(_: FormState, form: FormData): Promise<FormStat
     if (error.status === 429) return { error: t("Trop d'essais. Attendez une minute avant de réessayer.") };
     return { error: t("Code incorrect ou expiré. Entrez le code affiché maintenant dans l'application.") };
   }
-  redirect("/admin");
+  redirect(safeNext(String(form.get("next") ?? "")));
 }
