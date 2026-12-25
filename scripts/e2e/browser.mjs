@@ -94,7 +94,12 @@ export async function open(w, h, { reduce = false, noWebgl = false, keep } = {})
   /** opens the studio's drop-down that holds what `expr` finds, as a visitor must before reaching it (CON-457) */
   const unfold = async (expr) => {
     const shut = await ev(`(()=>{const e=${expr};const d=e?.closest('details.fold:not([open])');if(!d||e.closest('summary'))return false;d.querySelector('summary').click();return true})()`);
-    if (shut) await sleep(700);
+    if (!shut) return;
+    // 300 ms after opening it scrolls to the top of its panel, smoothly, for longer on a slow runner, and a
+    // click aimed meanwhile lands beside: wait until what is inside is in the same place twice, 150 ms apart
+    const place = `(()=>{const r=(${expr})?.getBoundingClientRect();return r?Math.round(r.x)+","+Math.round(r.y):""})()`;
+    await sleep(700);
+    for (let t = 0, was = null; t < 5000; t += 150) { const now = await ev(place); if (now === was) break; was = now; await sleep(150); }
   };
   return {
     send, ev, errors,
