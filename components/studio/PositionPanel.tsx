@@ -4,7 +4,7 @@ import { LIMITS, heightRange, mountIds, slideRange } from "@/lib/mirror";
 import { mountKey } from "@/lib/rooms";
 import { type Locale, dicts } from "@/lib/site";
 import { type AlignMode, align, alignModes, arrangements, distances, furnitureOf, wallOf } from "@/lib/placement";
-import { Choice, Slider, Toggle } from "./controls";
+import { Choice, Fold, Slider, Toggle } from "./controls";
 import { PL } from "./studioCopy";
 import { ROT_MAX, type StudioState } from "./useStudioState";
 
@@ -27,22 +27,19 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   return (
     <>
       {!piece && (
-        <fieldset>
-          <legend>{s.mount}</legend>
+        <Fold step="position" id="mount" title={s.mount} value={s.mounts[mountKey(spec.mount, spec.room)]}>
           <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[mountKey(id, spec.room)]} onPick={(mount) => set({ mount })} />
-        </fieldset>
+        </Fold>
       )}
       {!piece && spec.qty > 1 && (
-        <fieldset className="set-layout">
-          <legend>{p.arr}</legend>
+        <Fold step="position" id="layout" title={p.arr} value={spec.mount === "wall" ? p.arrs[spec.arr] : `${spec.gap} cm`}>
           {spec.mount === "wall" && (
             <Choice name="arr" ids={arrangements} value={spec.arr} label={(id) => p.arrs[id]} onPick={(arr) => set({ arr })} />
           )}
           <Slider typed label={p.gap} value={spec.gap} min={LIMITS.gap[0]} max={LIMITS.gap[1]} step={LIMITS.step} onChange={(gap) => set({ gap })} />
-        </fieldset>
+        </Fold>
       )}
-      <fieldset>
-        <legend>{p.align}</legend>
+      <Fold step="position" id="align" title={p.align} value="" open>
         <div className="chips align-chips">
           {modes.map((m: AlignMode) => (
             <button key={m} type="button" className="chip" data-align={m} onClick={() => moveTo(align(box, m, furniture, WALL))}>
@@ -50,9 +47,8 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
             </button>
           ))}
         </div>
-      </fieldset>
-      <fieldset>
-        <legend>{s.where}</legend>
+      </Fold>
+      <Fold step="position" id="where" title={s.where} value={`${x === 0 ? PL[lang].art.centred : `${x} cm`} · ${y} cm`}>
         <Slider typed label={p.x} value={x} min={Math.round(xMin + off)} max={Math.round(xMax + off)} onChange={(n) => moveTo({ ...box, x: n })} />
         {piece && <Slider typed label={p.tilt} unit="°" value={rot} min={-ROT_MAX} max={ROT_MAX} onChange={setRot} />}
         {upright && <Slider typed label={p.y} value={y} min={Math.round(yMin)} max={Math.round(yMax)} onChange={(n) => moveTo({ ...box, y: n })} />}
@@ -61,7 +57,7 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
         </p>
         <Toggle on={snapOn} label={p.snap} onChange={setSnapOn} />
         <p className="studio-note">{p.keys}</p>
-      </fieldset>
+      </Fold>
     </>
   );
 }

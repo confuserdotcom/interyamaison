@@ -1,23 +1,25 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 
 export const SWATCH: Record<string, string> = {
-  brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)", none: "transparent",
+  brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", white: "#f2eee6", black: "var(--ink)", none: "transparent",
   clear: "var(--sky)", bronze: "#E6CBAA", smoked: "#BDB7B2",
   warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff",
 };
 
-export function Choice<T extends string>({ name, ids, value, label, swatch, icon, face, onPick }: {
+export function Choice<T extends string>({ name, ids, value, label, swatch, icon, face, tiles, onPick }: {
   name: string; ids: readonly T[]; value: T; label: (id: T) => string; swatch?: (id: T) => string;
   /** a small picture before the label, e.g. a frame's outline (decorative: the label names it) */
   icon?: (id: T) => ReactNode;
   /** writes the label in the look it names, e.g. a lettering in its own hand */
   face?: (id: T) => CSSProperties;
+  /** a grid of small pictures with their names under them, instead of a row of words */
+  tiles?: boolean;
   onPick: (id: T) => void;
 }) {
   return (
-    <div className="chips">
+    <div className={tiles ? "chips tiles" : "chips"}>
       {ids.map((id) => (
         <label key={id} className="chip">
           <input type="radio" name={name} checked={value === id} onChange={() => onPick(id)} />
@@ -85,26 +87,52 @@ function CmInput({ label, value, min, max, unit, onChange }: { label: string; va
   );
 }
 
+/** a family of choices: a small title, then its drop-downs one under the other */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="opts" aria-label={title}>
+      <p className="tag" aria-hidden="true">{title}</p>
+      {children}
+    </section>
+  );
+}
+
 /**
- * A panel group. A `zoom` group (frame and glass, lighting) asks for the
- * close-up when it opens or when something in it is picked; it is let go
- * when no zoom group is left open. Opening any other group asks for the room.
+ * Another drop-down closing above moves the one just opened up: it is brought back into view once both have
+ * settled. On a phone the panel scrolls inside its sheet, and only it: the page under it stays where it is.
  */
-export function Group({ title, open = false, zoom = false, onZoom, children }: {
-  title: string; open?: boolean; zoom?: boolean; onZoom?: (on: boolean) => void; children: ReactNode;
+function bringUp(d: HTMLDetailsElement) {
+  const title = d.querySelector("summary")!, sheet = d.closest<HTMLElement>(".studio-panel");
+  if (!sheet || getComputedStyle(sheet).overflowY !== "auto") { title.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+  const steps = sheet.querySelector(".tab-list")?.getBoundingClientRect().bottom ?? sheet.getBoundingClientRect().top;
+  sheet.scrollBy({ top: title.getBoundingClientRect().top - steps, behavior: "smooth" });
+}
+
+/**
+ * One choice as a drop-down: its name, what is chosen now, and the ways to change it once open.
+ * Closed, the panel reads as the piece's own description. The drop-downs of a step share a `name`, so
+ * the browser closes one when another opens. A `zoom` one (frame, glass, light) asks for the close-up
+ * when it opens or when something in it is picked; the room comes back when none is left open.
+ */
+export function Fold({ id, step = "piece", title, value, swatch, open = false, zoom = false, onZoom, children }: {
+  id: string; step?: string; title: string; value: ReactNode; swatch?: string; open?: boolean; zoom?: boolean; onZoom?: (on: boolean) => void; children: ReactNode;
 }) {
+  const ref = useRef<HTMLDetailsElement>(null);
   return (
     <details
-      className="group" open={open} data-zoom={zoom || undefined}
+      ref={ref} className="fold" name={`fold-${step}`} open={open} data-fold={id} data-zoom={zoom || undefined}
       onChangeCapture={zoom ? () => onZoom?.(true) : undefined}
       onToggle={(e) => {
         const d = e.currentTarget as HTMLDetailsElement;
-        if (zoom) onZoom?.(!!d.parentElement?.querySelector("details[data-zoom][open]"));
+        if (zoom) onZoom?.(!!d.closest(".tab-panel")?.querySelector("details[data-zoom][open]"));
         else if (d.open) onZoom?.(false);
       }}
     >
-      <summary>{title}</summary>
-      <div className="group-body">{children}</div>
+      <summary onClick={() => window.setTimeout(() => { if (ref.current?.open) bringUp(ref.current); }, 300)}>
+        <span className="fold-t">{title}</span>
+        <span className="fold-v">{swatch && <b style={{ background: swatch }} />}<span>{value}</span></span>
+      </summary>
+      <div className="fold-body">{children}</div>
     </details>
   );
 }

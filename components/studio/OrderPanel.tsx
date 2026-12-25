@@ -220,7 +220,10 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   return (
     <form ref={formRef} className="studio-panel" onSubmit={submit} noValidate>
       {children}
-        <div className="studio-sheet">
+        {/* the drop-downs above already say it all; the whole list is one tap away */}
+        <details className="fold studio-sheet">
+          <summary><span className="fold-t">{pl.groups.summary}</span></summary>
+          <div className="fold-body">
           <dl className="sheet-rows">
             {handRows().map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
@@ -233,7 +236,8 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
               {spec.qty > 1 && <div><dt>{s.weightAll}</dt><dd>≈ {nf.format(totalKg)} kg</dd></div>}
             </dl>
           )}
-        </div>
+          </div>
+        </details>
 
         <div className="studio-price">
           <p className="tag">{many ? pl.many.total(lines.length) : quote.estimate ? sc.estimate : sc.catalogPrice}</p>

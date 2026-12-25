@@ -5,7 +5,7 @@
 // - the page's HTML already holds the heading and every control (nothing waits for three.js)
 // - a shared link fills the panel, and the address keeps that mirror (not the default one)
 // - keyboard only: arrow keys change the shape, Space flips a toggle, an arrow moves a slider,
-//   Enter opens a closed group; each change shows in the summary and in the address
+//   Enter opens a closed drop-down; each change shows in the summary and in the address
 // - reloading the address brings back the same mirror
 // - switching language keeps the design: the query rides along to the other language (CON-125)
 // - no console errors (a mismatch between the built page and the browser would show here)
@@ -35,7 +35,7 @@ check((await checked("room")) === "Hair salon", `the link's room is picked (${aw
 check((await checked("shape")) === "Round", `the link's shape is picked (${await checked("shape")})`);
 check((await param("s")) === "round" && (await param("f")) === "oak" && (await param("g")) === "bronze" && (await param("b")) === "1" && (await param("q")) === "2",
   `the address keeps the shared mirror (${await q("location.search")})`);
-check(await q(`document.querySelector('details.group input[type=checkbox]:checked') !== null`), "the bevel from the link is ticked");
+check(await q(`document.querySelector('[data-fold=glass] input[type=checkbox]:checked') !== null`), "the bevel from the link is ticked");
 
 // 3. keyboard only
 async function tabTo(selector, max = 80) {
@@ -56,6 +56,10 @@ const shapeLabel = await checked("shape");
 const summary = await rows();
 check(summary?.includes(shapeLabel), `the summary says so (${shapeLabel} in ${JSON.stringify(summary)})`);
 
+check(await tabTo("[data-fold=size] > summary"), "Tab reaches the closed sizes");
+await b.key("Enter");
+await sleep(500);
+check(await q(`document.querySelector('[data-fold=size]').open && !document.querySelector('[data-fold=shape]').open`), "Enter opens them, and closes the shapes");
 check(await tabTo(".slider input[type=range]"), "Tab reaches the first slider");
 const w0 = +(await q("document.activeElement.value"));
 await b.key("ArrowUp");
@@ -64,15 +68,14 @@ const w1 = +(await q("document.activeElement.value"));
 for (let i = 0; i < 20 && +(await param("w")) !== w1; i++) await sleep(200);
 check(w1 > w0 && +(await param("w")) === w1, `an arrow key moves the slider and the address follows (${w0} → ${w1})`);
 
-// the finish group starts closed: Enter on its title opens it
-const closed = await q(`[...document.querySelectorAll('details.group')].findIndex(d=>!d.open)`);
-check(closed >= 0, "a group starts closed");
-check(await tabTo(`details.group:nth-of-type(${closed + 1}) > summary`), "Tab reaches the closed group's title");
+// the glass starts closed: Enter on its title opens it
+check(await q(`!document.querySelector('[data-fold=glass]').open`), "the glass starts closed");
+check(await tabTo("[data-fold=glass] > summary"), "Tab reaches its title");
 await b.key("Enter");
-await sleep(400);
-check(await q(`document.querySelectorAll('details.group')[${closed}].open`), "Enter opens it");
+await sleep(500);
+check(await q(`document.querySelector('[data-fold=glass]').open`), "Enter opens it");
 
-check(await tabTo("details.group[open] input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
+check(await tabTo("[data-fold=glass][open] input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
 await b.key(" ");
 // the address is written a moment after the change; on a slow runner (CI, 3D view starting) that moment is longer
 for (let i = 0; i < 20 && (await param("b")) !== null; i++) await sleep(200);

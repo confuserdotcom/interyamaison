@@ -7,21 +7,8 @@ import { photoWords } from "@/lib/shop/copy/photo";
 import { studioWords } from "@/lib/shop/copy/studio";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
+import { UPLOAD_KEY, shrink, toDataUrl } from "@/lib/uploads/shrink";
 import { LeadForm } from "./LeadForm";
-
-export const UPLOAD_KEY = "interya-upload";
-
-/** shrinks a picture in the browser: faster to send, and small enough to keep for the 3D view */
-async function shrink(file: File, max: number, quality = 0.86): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error("blob"))), "image/jpeg", quality));
-}
-
-const toDataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
 
 type Result = { upload: string | null; reading: Reading | null; query?: string; off?: boolean; error?: string };
 
@@ -38,8 +25,8 @@ export function PhotoTool({ lang, whatsapp }: { lang: Locale; whatsapp: string |
     if (!file || !file.type.startsWith("image/")) return;
     setState("busy"); setRes(null);
     try {
-      const big = await shrink(file, 1600);
-      const small = await shrink(file, 1100, 0.8);
+      const { blob: big } = await shrink(file, 1600);
+      const { blob: small } = await shrink(file, 1100, 0.8);
       const url = await toDataUrl(small);
       setPreview(url);
       try { sessionStorage.setItem(UPLOAD_KEY, url); } catch { /* too big for this browser: the 3D view shows a placeholder */ }

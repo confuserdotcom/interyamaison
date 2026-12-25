@@ -16,7 +16,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const b = await open(w, h);
 
 const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
-const field = (label) => `[...document.querySelectorAll('.wall-size .slider')].find(l=>l.textContent.includes(${JSON.stringify(label)}))?.querySelector('.cm-input input')`;
+const field = (label) => `[...document.querySelectorAll('[data-fold=wall-size] .slider')].find(l=>l.textContent.includes(${JSON.stringify(label)}))?.querySelector('.cm-input input')`;
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
 const canvasBox = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
 

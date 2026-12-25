@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { DAY_HOUR } from "@/lib/daylight";
 import { type MirrorSpec, fromQuery, normalize, splitSet } from "@/lib/mirror";
 import { type DesignItem, type MirrorPiece, ROT_MAX, canHold, clampRot, fromAddress, itemBox, mirrorDocument, mirrorSpecOf, mirrorsOn, pieceDocument, toAddress, withContext } from "@/lib/design/document";
-import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
+import { UPLOAD_KEY } from "@/lib/uploads/shrink";
 import { type PieceKind, type PieceSpec, defaultPiece } from "@/lib/shop/pieces";
 import { ADD_GAP, type Box, MAX_MIRRORS, avoid, freeSpot, mayStack, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
 import { type Kind, kindOf } from "./studioCopy";

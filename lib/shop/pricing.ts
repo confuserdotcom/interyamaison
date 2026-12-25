@@ -124,6 +124,9 @@ export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimat
   return { ...e, raw: sum * s.qty };
 }
 
+/** what a wide frame, a floating one and a mat add to the slim frame's rate per metre: starting values until the atelier gives its own (CON-457) */
+const ART_EDGE = { thin: 1, wide: 1.5, float: 1.25 }, ART_MAT = 0.5;
+
 export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate {
   switch (p.kind) {
     case "neon": {
@@ -143,7 +146,7 @@ export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate 
       const a = r.art;
       const m2 = (p.width * p.height) / 10_000;
       const body = m2 * (p.image ? a.printM2 : a.paintedM2);
-      const frame = p.frame === "none" ? 0 : ((2 * (p.width + p.height)) / 100) * a.frameM;
+      const frame = p.frame === "none" ? 0 : ((2 * (p.width + p.height)) / 100) * a.frameM * (ART_EDGE[p.edge ?? "thin"] + (p.mat ? ART_MAT : 0));
       return est(body + frame, a.min, r.spread, [{ label: "art", amount: Math.round(body) }, { label: "frame", amount: Math.round(frame) }]);
     }
     case "wood": {
@@ -262,7 +265,7 @@ export function matchVariant(p: Pick<Product, "variants">, x: MirrorSpec | Piece
 /** what is made, whatever room it is shown in, wherever it hangs, however many and however bright */
 function madeKey(x: MirrorSpec | PieceSpec): string {
   const own: Record<string, unknown> = { ...x };
-  for (const k of isMirror(x) ? ["room", "wall", "floor", "decor", "style", "ww", "wh", "x", "y", "qty", "arr", "gap"] : ["glow"]) delete own[k];
+  for (const k of isMirror(x) ? ["room", "wall", "floor", "decor", "style", "ww", "wh", "x", "y", "qty", "arr", "gap"] : ["glow", "zoom", "cx", "cy"]) delete own[k];
   if (!isMirror(x) && x.kind === "neon") own.text = bentLines(x).join("\n");
   // the picture replaces the words or the artwork
   if (!isMirror(x) && "image" in x && x.image) { delete own.text; delete own.art; }

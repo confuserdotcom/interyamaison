@@ -5,14 +5,14 @@ import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { Neon } from "./NeonModel";
 import {
-  ART_FRAME_HEX, ARTWORKS, PAPER_HEX, type PieceSpec, WOOD_HEX, neonHeight,
+  ARTWORKS, type ArtSpec, PAPER_HEX, type PieceSpec, WOOD_HEX, cropBox, matOf, neonHeight,
 } from "@/lib/shop/pieces";
 import { SLAT, SLAT_GAP as GAP } from "@/lib/placement";
 import { lattice } from "@/lib/mashrabiya";
 import { readMade } from "@/lib/boiserie";
 import { Joinery } from "./Joinery";
 import { useReal } from "./materials";
-import { surface } from "./surfaces";
+import { repeated, surface } from "./surfaces";
 
 
 /** an image (site path, stored upload or a data URL) as a texture; null until it has loaded */
@@ -30,43 +30,87 @@ function useImage(src: string | undefined) {
   return src ? img : null;
 }
 
-function coverTexture(img: HTMLImageElement, aspect: number) {
-  const c = document.createElement("canvas");
-  c.width = 1024; c.height = Math.round(1024 / aspect);
-  const g = c.getContext("2d")!;
-  const k = Math.max(c.width / img.width, c.height / img.height);
-  g.drawImage(img, (c.width - img.width * k) / 2, (c.height - img.height * k) / 2, img.width * k, img.height * k);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+const FRAME = { thin: { face: 0.02, depth: 0.03, lip: 0.003, gap: 0 }, wide: { face: 0.05, depth: 0.036, lip: 0.005, gap: 0 }, float: { face: 0.012, depth: 0.042, lip: 0, gap: 0.01 } };
+/** how thick a stretched canvas is, and a print under its mat, in metres */
+const CANVAS = 0.022, PRINT = 0.012;
+
+/**
+ * One side of a frame, cut at 45 degrees at both ends, standing: its grain runs up it, so the top and
+ * the bottom, which are the same piece turned, have theirs running along, as a real moulding does.
+ */
+function bar(length: number, face: number, depth: number) {
+  const l = length / 2;
+  const cut = new THREE.Shape([new THREE.Vector2(0, -l), new THREE.Vector2(face, -l - face), new THREE.Vector2(face, l + face), new THREE.Vector2(0, l)]);
+  return new THREE.ExtrudeGeometry(cut, { depth: depth - 0.003, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, bevelOffset: -0.0015, curveSegments: 1 });
+}
+
+function ArtFrameModel({ p, w, h }: { p: ArtSpec; w: number; h: number }) {
+  const { face, depth, lip, gap } = FRAME[p.edge ?? "thin"];
+  // the opening: just inside the picture's edge, or a shadow gap round a floating canvas
+  const ow = w - 2 * lip + 2 * gap, oh = h - 2 * lip + 2 * gap;
+  const [side, top] = useMemo(() => [bar(oh, face, depth), bar(ow, face, depth)], [oh, ow, face, depth]);
+  useEffect(() => () => { side.dispose(); top.dispose(); }, [side, top]);
+  const brass = p.frame === "brass";
+  const grain = useGrain(p.frame === "none" || p.frame === "brass" ? "oak" : p.frame, [1 / GRAIN_TILE, 1 / GRAIN_TILE]);
+  const real = useReal(null);
+  const paint = brass
+    ? <meshStandardMaterial color="#b8935a" metalness={1} roughness={0.32} envMap={real?.studio ?? null} envMapIntensity={1.2} />
+    : <meshStandardMaterial key={grain.map?.uuid ?? grain.normalMap?.uuid} {...grain} />;
+  return (
+    <group>
+      <mesh geometry={side} position={[ow / 2, 0, 0.0015]} castShadow receiveShadow>{paint}</mesh>
+      <mesh geometry={side} position={[-ow / 2, 0, 0.0015]} rotation-z={Math.PI} castShadow receiveShadow>{paint}</mesh>
+      <mesh geometry={top} position={[0, oh / 2, 0.0015]} rotation-z={Math.PI / 2} castShadow receiveShadow>{paint}</mesh>
+      <mesh geometry={top} position={[0, -oh / 2, 0.0015]} rotation-z={-Math.PI / 2} castShadow receiveShadow>{paint}</mesh>
+      {gap > 0 && <mesh position={[0, 0, 0.003]} receiveShadow><planeGeometry args={[ow, oh]} /><meshStandardMaterial color="#1d1a18" roughness={1} /></mesh>}
+    </group>
+  );
+}
+
+/** the whole picture goes to the graphics card once; its crop is only the corners of the sheet it is laid on, so sizing, zooming and moving it cost nothing */
+function pictureTexture(img: HTMLImageElement) {
+  const t = new THREE.Texture(img);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
   return t;
 }
 
-function Art({ p, image, at }: { p: Extract<PieceSpec, { kind: "art" }>; image: HTMLImageElement | null; at: At }) {
-  const w = p.width / 100, h = p.height / 100;
-  const tex = useMemo(() => (image ? coverTexture(image, w / h) : null), [image, w, h]);
+function Art({ p, image, at }: { p: ArtSpec; image: HTMLImageElement | null; at: At }) {
+  const w = p.width / 100, h = p.height / 100, m = matOf(p) / 100;
+  const pw = w - 2 * m, ph = h - 2 * m;
+  const tex = useMemo(() => (image ? pictureTexture(image) : null), [image]);
   useEffect(() => () => tex?.dispose(), [tex]);
-  const f = 0.03;
+  const ratio = image ? image.naturalWidth / image.naturalHeight : pw / ph;
+  const { zoom, cx, cy } = p;
+  const sheet = useMemo(() => {
+    const g = new THREE.PlaneGeometry(pw, ph), uv = g.attributes.uv as THREE.BufferAttribute;
+    const b = cropBox(ratio, pw / ph, { zoom, cx, cy });
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, b.x + uv.getX(i) * b.w, 1 - b.y - b.h + uv.getY(i) * b.h);
+    return g;
+  }, [pw, ph, ratio, zoom, cx, cy]);
+  useEffect(() => () => sheet.dispose(), [sheet]);
+  const weave = useMemo(() => repeated("weave", pw / 0.12, ph / 0.12), [pw, ph]);
+  useEffect(() => () => { weave.map.dispose(); weave.roughnessMap.dispose(); weave.normalMap.dispose(); }, [weave]);
+  const thick = m ? PRINT : CANVAS, z = p.edge === "float" ? 0.012 : 0.004;
   return (
-    <group position={[at.x / 100, at.y / 100 + h / 2, 0.025]}>
-      {p.frame !== "none" && (
-        <mesh position={[0, 0, -0.005]} castShadow>
-          <boxGeometry args={[w + 2 * f, h + 2 * f, 0.045]} />
-          <meshStandardMaterial color={ART_FRAME_HEX[p.frame]} roughness={p.frame === "brass" ? 0.35 : 0.6} metalness={p.frame === "brass" ? 0.8 : 0} />
-        </mesh>
-      )}
-      <mesh position={[0, 0, 0.019]} castShadow>
-        <boxGeometry args={[w, h, 0.03]} />
-        <meshStandardMaterial color="#f4f0ea" roughness={0.9} />
+    <group position={[at.x / 100, at.y / 100 + h / 2, 0]}>
+      {p.frame !== "none" && <ArtFrameModel p={p} w={w} h={h} />}
+      <mesh position={[0, 0, z + thick / 2]} castShadow>
+        <boxGeometry args={[w, h, thick]} />
+        <meshStandardMaterial color={m ? "#fbf9f4" : "#ece6db"} roughness={0.95} />
       </mesh>
-      <mesh position={[0, 0, 0.0345]}>
-        <planeGeometry args={[w, h]} />
+      {/* the cut edge of the mat, a hair of shade round the print */}
+      {m > 0 && <mesh position={[0, 0, z + thick + 0.0004]}><planeGeometry args={[pw + 0.006, ph + 0.006]} /><meshStandardMaterial color="#d9d2c4" roughness={1} /></mesh>}
+      <mesh geometry={sheet} position={[0, 0, z + thick + 0.0008]} receiveShadow>
         {/* the key gives the picture its own material: setting `map` on the placeholder's material in place
             does not recompile its shader (three.js only does that on needsUpdate), so the print stayed blank (CON-248) */}
-        {tex ? <meshStandardMaterial key={tex.uuid} map={tex} roughness={0.8} /> : <meshStandardMaterial key="blank" color="#d8cfc2" roughness={0.9} />}
+        {tex
+          ? <meshStandardMaterial key={`${tex.uuid}${m > 0}`} map={tex} roughness={m ? 0.55 : 0.82} {...(m ? {} : { normalMap: weave.normalMap, normalScale: CANVAS_RELIEF })} />
+          : <meshStandardMaterial key="blank" color="#d8cfc2" roughness={0.9} />}
       </mesh>
     </group>
   );
 }
+const CANVAS_RELIEF = new THREE.Vector2(0.18, 0.18);
 
 /** how much wall one picture of grain covers, in metres: a veneer leaf, about a plank wide */
 const GRAIN_TILE = 0.6;

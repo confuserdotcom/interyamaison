@@ -54,6 +54,7 @@ async function aim(expr) {
 }
 const mouse = (type, x, y, buttons = 1) => b.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons, clickCount: 1 });
 async function click(expr) {
+  await b.unfold(expr);
   const p = await aim(expr);
   if (!p || !p.hit) return false;
   await mouse("mousePressed", p.x, p.y); await mouse("mouseReleased", p.x, p.y, 0);
@@ -141,6 +142,7 @@ check(Math.abs(+q.h / +q.w - 1.5) < 0.03, `it keeps its proportions, 600 x 900 (
 // the width slider: the height follows
 const slider = `[...document.querySelectorAll('.studio-panel .slider')].find(l=>l.textContent.startsWith('Largeur'))?.querySelector('input')`;
 const w0 = +q.w;
+await b.unfold(slider);
 const at = await aim(slider);
 check(!!at?.hit, "the width slider is in view");
 await mouse("mousePressed", at.x, at.y); await mouse("mouseReleased", at.x, at.y, 0);
@@ -186,7 +188,7 @@ for (let i = 0; i < 40 && !(await canvasBox()); i++) await sleep(250);
 await sleep(2500);
 
 // the close-up works on a design too
-check(await click(`[...document.querySelectorAll('details.group > summary')].find(s=>s.textContent.includes('Cadre et verre'))`), "the frame group opens on a design");
+check(await click(`document.querySelector('[data-fold=frame] > summary')`), "the frame group opens on a design");
 await sleep(2200);
 const closeShot = await shot("custom-closeup");
 check(closeShot.length > 0, "the close-up draws");

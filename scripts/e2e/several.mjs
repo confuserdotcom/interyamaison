@@ -31,6 +31,7 @@ async function press(at) {
 }
 /** clicks, with the mouse, the element an expression finds, once scrolled into view, only if nothing covers it */
 async function clickEl(expr) {
+  await b.unfold(expr);
   // instant: the site scrolls smoothly, and on a slow machine a smooth scroll is still under way
   // when the button is looked for, so it is off the screen and "covered by nothing" (CON-256)
   const look = `(()=>{const el=${expr};if(!el)return {miss:'not found'};el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:{miss:'covered by '+(hit?hit.outerHTML.slice(0,120):'nothing')}})()`;

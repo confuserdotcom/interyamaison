@@ -93,3 +93,20 @@ describe("normalMap", () => {
     expect(n[k + 1]).toBeLessThan(128);
   });
 });
+
+describe("the surfaces painted by the worker", () => {
+  it("come out at the size announced for them, near the flat colour shown first", async () => {
+    const { FLAT, SIZE, paint } = await import("./surfaceMaps");
+    for (const id of Object.keys(SIZE) as (keyof typeof SIZE)[]) {
+      const p = paint(id);
+      expect(p.size, id).toBe(SIZE[id]);
+      expect(p.color.length, id).toBe(SIZE[id] ** 2 * 4);
+      const flat = hex(FLAT[id]);
+      for (let c = 0; c < 3; c++) {
+        let sum = 0;
+        for (let i = c; i < p.color.length; i += 4) sum += p.color[i];
+        expect(Math.abs(sum / SIZE[id] ** 2 - flat[c]), `${id} channel ${c}, average ${Math.round(sum / SIZE[id] ** 2)}`).toBeLessThan(14);
+      }
+    }
+  });
+});
