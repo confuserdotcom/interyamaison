@@ -55,6 +55,9 @@ The token names are the first palette's (`--tadelakt`, `--cedar`): the values ch
 
 Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails below AA): ink on the ground 14.6:1; muted on the ground 5.9:1 and on a card 5.2:1; light text on the dark bands 12.5:1; brass-light on the dark bands 6.2:1; brass on the ground 4.1:1 (lines and marks, 3:1 needed); error 5.5:1; success 8.0:1. Hero text sits on a dark scrim (70% to 0% from the left), checked ≥ 4.5:1 by pixel sampling.
 
+**Dark mode** follows the visitor's device; there is no switch. Walnut by lamplight, never grey: `:root` in `app/galerie.css` changes `--bg` `#1c1410`, `--paper` `#281d16`, `--surface` `#33261d`, `--ink` `#f0ebe3`, `--muted` `#b9ac9d`, `--line` `#4b3a2d`, `--brass` `#c4a26c`, `--zellige` `#8fc0b0` and the three status colours.
+`--tadelakt` (light text) and `--cedar` (the dark bands) mean the same in both, so bands, scrims and the footer need nothing. What lies on the page takes `--bg`, never `--tadelakt`. Photos and the 3D room keep their own light.
+
 ## Type
 
 - The home h1 is the one larger title: `clamp(3.5rem, min(11.5vw, 22svh), 10rem)`, two lines. The footer's closing line is
@@ -111,6 +114,15 @@ Primitives (all rest under `prefers-reduced-motion`; content readable from the f
 | route change | 300 ms cross-fade (React `<ViewTransition>`) | all routes |
 
 Hover: links draw their underline, photos zoom 1.03 in their frame, buttons darken and press to 0.98.
+
+**The page scrolls as the computer does** (visitors' feedback, December 2026): no smooth-scroll library, nothing that follows the pointer, no magnetic buttons, no ripple on pictures. They felt slow, above all on a modest PC.
+After two screens a button goes back to the top; not in the studio, not at the checkout.
+
+## Finding a piece
+
+The menu has three links: Catalogue, Create, The atelier. There is one catalogue; mirrors, woodwork and the rest are its families, each with its own address. Its opening is short and the same height for every family, so nothing moves from one to the next: the film for the whole catalogue and the mirrors, the family's own picture for the others.
+The filter bar stays on screen: families with a small picture, then room, budget, colour and sort. A choice says how many pieces it keeps, and one that keeps none is not offered.
+A piece made in the studio has no photograph: the cart and the order draw it (`components/piece/DrawnPiece.tsx`), and so does the studio when 3D cannot start.
 
 ## Components
 

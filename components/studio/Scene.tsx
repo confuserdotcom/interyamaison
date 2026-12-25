@@ -663,7 +663,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           const c = gl.domElement;
           c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
         }}
-        shadows={safe ? false : "soft"} dpr={[1, q.dpr]} fallback={fallback}
+        shadows={safe ? false : "soft"} dpr={[1, q.dpr]}
         gl={{ antialias: !safe, powerPreference: safe ? "default" : "high-performance", toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
         camera={{ position: [Math.min(opening.position[0], width / 2 - 0.3), opening.position[1], Math.min(opening.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
       >

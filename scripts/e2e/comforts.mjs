@@ -82,6 +82,14 @@ check(visit[0]?.startsWith("https://wa.me/") && /maps/.test(visit[1] ?? "") && a
 check(b.errors.filter((e) => !/_vercel/.test(e)).length === 0, `${tag}: no script errors ${b.errors[0] ?? ""}`);
 b.close();
 
+// 3D works: what turns the view is on screen, and the flat drawing is nowhere, not even hidden inside the canvas
+const live = await open(w, h);
+await live.go(`${base}/${lang}/configurateur`, { wait: 1000 });
+await live.still();
+const v = await live.ev(`({ drawn: window.__studioDrawn?.last > 0, flat: !!document.querySelector("[data-flat]"), inside: document.querySelectorAll("canvas a, canvas button, canvas summary").length, tools: [...document.querySelectorAll(".studio-hint, .studio-quick")].some((e) => e.offsetParent) })`);
+check(v.drawn && !v.flat && !v.inside && v.tools, `${tag} 3D: the view keeps its own controls and no flat drawing (${JSON.stringify(v)})`);
+live.close();
+
 // no 3D on this computer: the wall drawn to scale, with every piece, and the way to turn 3D on
 const flat = await open(w, h, { noWebgl: true });
 await flat.go(`${base}/${lang}/configurateur?type=wood&style=slats&wood=oak&w=160&h=240&more=${encodeURIComponent("type=neon&text=salam&color=pink&w=90&x=0&y=140")}`, { wait: 1000 });
