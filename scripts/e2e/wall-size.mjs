@@ -46,6 +46,7 @@ async function load(q) {
 
 /** a person clicks in the field, selects what is there, types and leaves it with Tab or Enter */
 async function typeIn(label, text, leave = "Tab") {
+  await b.unfold(field(label));
   // on a phone the view stays stuck at the top: bring the field into the part of the screen below it
   // (the page scrolls smoothly: wait for it to stop before aiming). On a desktop the panel scrolls
   // on its own and the wall's size sits below the floor and décor choices: bring it up there first

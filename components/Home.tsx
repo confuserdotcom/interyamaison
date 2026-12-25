@@ -5,7 +5,6 @@ import { MirrorShelf } from "@/components/home/MirrorShelf";
 import { More } from "@/components/home/More";
 import { NeonBand } from "@/components/home/NeonBand";
 import { Reviews } from "@/components/home/Reviews";
-import { WoodPair } from "@/components/home/WoodPair";
 import { MirrorLooks } from "@/components/looks/MirrorLooks";
 import { BeforeAfter } from "@/components/looks/BeforeAfter";
 import { Studio3D } from "@/components/home/Studio3D";
@@ -35,7 +34,6 @@ export async function Home({ lang }: { lang: Locale }) {
         <WoodLooks lang={lang} />
         <WoodWall lang={lang} />
         <BeforeAfter lang={lang} pairs={["salon"]} />
-        <WoodPair lang={lang} products={products} />
         {mirrors.length > 0 && (
           <section className="home-mirrors" id="miroirs" aria-labelledby="mir-h">
             <div className="wrap home-head"><Title id="mir-h" lines={[c.mirrors.h2]} align="center" /></div>
