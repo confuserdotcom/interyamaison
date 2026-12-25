@@ -19,7 +19,7 @@ const tag = `${W}px`;
 const param = (k) => b.ev(`new URLSearchParams(location.search).get(${JSON.stringify(k)})`);
 const till = async (k, ok) => { for (let i = 0; i < 40; i++) { if (ok(await param(k))) return true; await sleep(150); } return false; };
 const value = (id) => b.ev(`document.querySelector('[data-fold=${id}] .fold-v')?.textContent.trim()`);
-const openFold = async (id) => { if (!(await b.ev(`document.querySelector('[data-fold=${id}]').open`))) await b.click(`[data-fold=${id}] > summary`); await sleep(400); };
+const openFold = async (id) => { if (!(await b.ev(`document.querySelector('[data-fold=${id}]').open`))) await b.click(`[data-fold=${id}] > summary`); await b.rest(`document.querySelector('[data-fold=${id}]')`); };
 const choose = async (file) => {
   const { root: doc } = await b.send("DOM.getDocument", { depth: -1, pierce: true });
   const { nodeId } = await b.send("DOM.querySelector", { nodeId: doc.nodeId, selector: "[data-own-picture]" });
@@ -33,6 +33,13 @@ try {
   check((await value("picture")) === "Pivoine" && (await value("size")) === "60 × 80 cm" && (await value("frame")) === "Doré", `${tag}: each drop-down says what is chosen`);
   await openFold("size");
   check(await b.ev(`document.querySelectorAll('.tab-panel:not([hidden]) details.fold[open]').length === 1`), `${tag}: opening one drop-down closes the other`);
+
+  // the one just opened is in sight: on a phone right under the steps, never behind them (CON-457)
+  for (const id of ["size", "frame", "edge", "size"]) {
+    await openFold(id);
+    const at = await b.ev(`(() => { const s = document.querySelector('[data-fold=${id}] > summary').getBoundingClientRect(), t = document.querySelector('.studio-panel .tab-list').getBoundingClientRect(); return { title: Math.round(s.top), end: Math.round(s.bottom), steps: Math.round(t.bottom), seen: document.querySelector('[data-fold=${id}]').contains(document.elementFromPoint(s.x + 30, s.y + s.height / 2)) }; })()`);
+    check(at.seen && (+W < 700 ? Math.abs(at.title - at.steps) <= 4 : at.end <= +H), `${tag}: "${id}" opened is in sight (${JSON.stringify(at)})`);
+  }
 
   await openFold("picture");
   await choose("package.json");
@@ -52,8 +59,7 @@ try {
   await openFold("crop");
   // the picture's own shape is measured once it has loaded: until then it fits its frame exactly, with nothing to drag
   check(await b.wait(`(()=>{const i=document.querySelector('.cropper img');return !!i&&i.complete&&parseFloat(i.style.height)>101})()`, 15000), `${tag}: the picture is taller than its square frame, so it can be moved`);
-  // the drop-down brings itself to the top of a phone's panel: wait until it has stopped moving
-  for (let i = 0, was = ""; i < 40; i++) { const now = await b.ev(`JSON.stringify(document.querySelector('.cropper').getBoundingClientRect())`); if (i > 2 && now === was) break; was = now; await sleep(250); }
+  await b.rest(`document.querySelector('.cropper')`);
   const r = await b.ev(`(()=>{const r=document.querySelector('.cropper').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+40}})()`);
   for (const [type, dy] of [["mousePressed", 0], ["mouseMoved", 10], ["mouseMoved", 24], ["mouseReleased", 24]]) { await b.send("Input.dispatchMouseEvent", { type, x: r.x, y: r.y + dy, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }); await sleep(80); }
   check(await till("crop", (v) => /^100\.50\.\d+$/.test(v ?? "") && +v.split(".")[2] < 50), `${tag}: dragging the picture down shows more of its top (${await param("crop")})`);
@@ -86,6 +92,7 @@ try {
     await b.send("Emulation.setDeviceMetricsOverride", { width, height: +H, deviceScaleFactor: 1, mobile: +W < 700 });
     for (const q of ["type=wallpaper", "type=wood", "type=art", "type=neon", "r=living", "type=wood&made=entree.entree.slats.veneer.walnut.standard.groove..top_under.1&w=150&h=240"]) {
       await b.go(`${base}/fr/configurateur?${q}`);
+      await b.wait(`!!document.querySelector('.studio-panel .fold')`, 20000);
       await sleep(500);
       const cut = await b.ev(`(() => { const p = document.querySelector('.studio-panel'), end = Math.min(p.getBoundingClientRect().right, innerWidth) + 1; return [...p.querySelectorAll('button, summary, label, input, .price')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().width > 1 && e.getBoundingClientRect().right > end).map((e) => e.textContent.trim().slice(0, 24)).slice(0, 3); })()`);
       check(cut.length === 0, `${tag}: at ${width}px nothing is cut off beside "${q.slice(0, 16)}"${cut.length ? ` (${cut.join(" | ")})` : ""}`);

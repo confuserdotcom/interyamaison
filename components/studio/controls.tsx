@@ -97,15 +97,44 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
+/** on a desk the page scrolls: clear of the site's header, and of the price bar at the foot */
+const DESK_TOP = 90, DESK_FOOT = 96;
+
 /**
  * Another drop-down closing above moves the one just opened up: it is brought back into view once both have
  * settled. On a phone the panel scrolls inside its sheet, and only it: the page under it stays where it is.
  */
 function bringUp(d: HTMLDetailsElement) {
   const title = d.querySelector("summary")!, sheet = d.closest<HTMLElement>(".studio-panel");
-  if (!sheet || getComputedStyle(sheet).overflowY !== "auto") { title.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
-  const steps = sheet.querySelector(".tab-list")?.getBoundingClientRect().bottom ?? sheet.getBoundingClientRect().top;
-  sheet.scrollBy({ top: title.getBoundingClientRect().top - steps, behavior: "smooth" });
+  const own = sheet && getComputedStyle(sheet).overflowY === "auto" ? sheet : null;
+  const steps = sheet?.querySelector(".tab-list");
+  /** how far the title is from its place: under the steps in a phone's sheet, anywhere in sight on a desk */
+  const far = () => {
+    const { top, bottom } = title.getBoundingClientRect();
+    const under = steps?.getBoundingClientRect().bottom;
+    if (own) return top - (under ?? own.getBoundingClientRect().top);
+    // the steps stick under the header there
+    const clear = Math.max(DESK_TOP, under ?? 0);
+    return top < clear ? top - clear : Math.max(0, bottom - (window.innerHeight - DESK_FOOT));
+  };
+  // Aimed again on every frame: the drop-down that closes meanwhile moves this one, and a smooth scroll of
+  // the browser's, aimed once, ended with the title behind the steps or off the screen (CON-457)
+  const ms = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400;
+  const end = performance.now() + ms, stop = new AbortController();
+  // the visitor's own scroll or tap wins
+  for (const e of ["pointerdown", "wheel", "touchmove", "keydown"]) window.addEventListener(e, () => stop.abort(), { signal: stop.signal, passive: true });
+  let last = performance.now(), frames = 0;
+  const step = () => {
+    if (stop.signal.aborted || !d.open) { stop.abort(); return; }
+    const now = performance.now(), left = end - now;
+    const part = left <= 16 ? 1 : Math.min(1, (3 * (now - last)) / left);
+    last = now;
+    (own ?? window).scrollBy({ top: far() * part, behavior: "instant" });
+    // in place, and nothing opens or closes any more: on a slow phone those movements can start late
+    const moving = document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === "::details-content");
+    if (part < 1 || moving || ++frames < 3) requestAnimationFrame(step); else stop.abort();
+  };
+  requestAnimationFrame(step);
 }
 
 /**
@@ -128,7 +157,7 @@ export function Fold({ id, step = "piece", title, value, swatch, open = false, z
         else if (d.open) onZoom?.(false);
       }}
     >
-      <summary onClick={() => window.setTimeout(() => { if (ref.current?.open) bringUp(ref.current); }, 300)}>
+      <summary onClick={() => window.setTimeout(() => { if (ref.current?.open) bringUp(ref.current); }, 0)}>
         <span className="fold-t">{title}</span>
         <span className="fold-v">{swatch && <b style={{ background: swatch }} />}<span>{value}</span></span>
       </summary>

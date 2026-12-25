@@ -91,15 +91,16 @@ export async function open(w, h, { reduce = false, noWebgl = false, keep } = {})
   // where the page is, for a "not found" error: "no field input[name=email]" alone hid for days that the
   // page was /admin, a signed-in page another browser had reached on a shared port (CON-360, CON-399)
   const at = async () => ` (the page is at ${(await ev("location.pathname + location.search").catch(() => null)) ?? "an unknown address"})`;
+  /**
+   * waits until what `expr` finds has stopped moving: no drop-down opening or closing, and in the same place on
+   * six drawn frames in a row. Frames, not milliseconds: a runner without a graphics card can draw none for a
+   * second, and a place read twice in between looks still while the scroll has not begun (CON-457)
+   */
+  const rest = (expr) => ev(`new Promise((done)=>{const t0=performance.now();let was='',same=0;const look=()=>{const r=(${expr})?.getBoundingClientRect(),now=r?Math.round(r.x)+','+Math.round(r.y)+','+Math.round(r.height):'';const moving=document.getAnimations().some((a)=>a.effect?.pseudoElement==='::details-content');same=now===was&&!moving?same+1:0;was=now;const t=performance.now()-t0;if((same>=6&&t>500)||t>15000)done(t<=15000);else requestAnimationFrame(look)};requestAnimationFrame(look)})`);
   /** opens the studio's drop-down that holds what `expr` finds, as a visitor must before reaching it (CON-457) */
   const unfold = async (expr) => {
     const shut = await ev(`(()=>{const e=${expr};const d=e?.closest('details.fold:not([open])');if(!d||e.closest('summary'))return false;d.querySelector('summary').click();return true})()`);
-    if (!shut) return;
-    // 300 ms after opening it scrolls to the top of its panel, smoothly, for longer on a slow runner, and a
-    // click aimed meanwhile lands beside: wait until what is inside is in the same place twice, 150 ms apart
-    const place = `(()=>{const r=(${expr})?.getBoundingClientRect();return r?Math.round(r.x)+","+Math.round(r.y):""})()`;
-    await sleep(700);
-    for (let t = 0, was = null; t < 5000; t += 150) { const now = await ev(place); if (now === was) break; was = now; await sleep(150); }
+    if (shut) await rest(expr);
   };
   return {
     send, ev, errors,
@@ -142,6 +143,7 @@ export async function open(w, h, { reduce = false, noWebgl = false, keep } = {})
     init: async (source) => (await send("Page.addScriptToEvaluateOnNewDocument", { source }))?.identifier,
     uninit: (identifier) => send("Page.removeScriptToEvaluateOnNewDocument", { identifier }),
     unfold,
+    rest,
     /** a real mouse click in the middle of the element (scrolled into view first; block "end" under a sticky header) */
     click: async (selector, { block = "center" } = {}) => {
       await unfold(`document.querySelector(${JSON.stringify(selector)})`);
