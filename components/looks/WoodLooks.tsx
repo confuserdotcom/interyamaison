@@ -30,8 +30,8 @@ export function WoodLooks({ lang }: { lang: Locale }) {
       <div className="wrap looks-head"><Title id="looks-h" lines={[t.h2]} align="center" /></div>
       <div ref={root} data-early="">
         <div className="looks-walls">
-          <Fade className="looks-entree" src={wallLook("entree", wood)} soon={soon.map((w) => wallLook("entree", w))} alt={alt(t.entree)} size={LOOK_SIZE.entree} sizes="(min-width:700px) 64vw, 134vw" />
-          <Fade className="looks-tv" src={wallLook("tv", wood)} soon={soon.map((w) => wallLook("tv", w))} alt={alt(t.tv)} size={LOOK_SIZE.tv} sizes="(min-width:700px) 36vw, 100vw" />
+          <Fade className="looks-entree" src={wallLook("entree", wood)} soon={soon.map((w) => wallLook("entree", w))} alt={alt(t.entree)} size={LOOK_SIZE.entree} sizes="(min-width:700px) 74vw, 134vw" />
+          <Fade className="looks-tv" src={wallLook("tv", wood)} soon={soon.map((w) => wallLook("tv", w))} alt={alt(t.tv)} size={LOOK_SIZE.tv} sizes="(min-width:700px) 50vw, 100vw" />
         </div>
         <div className="wrap looks-bar">
           <Picks name="look-wood" legend={t.wood} list={lookWoods} names={names} value={wood} look="wood"

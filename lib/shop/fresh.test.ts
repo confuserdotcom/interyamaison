@@ -19,6 +19,14 @@ describe("the catalogue's new pictures", () => {
     expect(readdirSync("public/catalog/pieces").map((f) => `/catalog/pieces/${f}`).filter((s) => !all.some((i) => i.src === s))).toEqual([]);
   });
 
+  it("shows every product whole, from the side and close up", () => {
+    for (const [slug, l] of Object.entries(FRESH)) {
+      expect(l.slice(0, 3).map((i) => i.src), slug).toEqual(["", "-cote", "-detail"].map((v) => `/catalog/pieces/${slug}${v}.jpg`));
+      for (const i of l.slice(1, 3)) expect(i.shows, i.src).toEqual(l[0].shows);
+      expect(new Set(l.map((i) => i.alt.fr)).size, slug).toBe(l.length);
+    }
+  });
+
   it("opens every product and card, with no stand-in left anywhere", () => {
     for (const p of SEED_PRODUCTS.map(freshPictures)) {
       expect(p.images[0], p.slug).toBe(FRESH[p.slug][0]);
@@ -32,7 +40,7 @@ describe("the catalogue's new pictures", () => {
     const own = stored(lune.slug, "photo-0123456789ab.jpg", { source: "photo" }), pack = stored(lune.slug, "packshot-0123456789ab.jpg", { shot: "packshot", shows: { finish: "neutral" } });
     const room = stored(lune.slug, "room-0123456789ab.jpg", { shot: "room" }), later = stored(lune.slug, "room-ba9876543210.jpg", { shot: "room", source: "ambiance" });
     const out = freshPictures({ ...lune, images: [own, pack, room, later] }).images;
-    expect(out.slice(1)).toEqual([own, pack, later]);
+    expect(out.slice(FRESH[lune.slug].length)).toEqual([own, pack, later]);
     // the cool light has its own packshot: it opens, not the warm picture
     expect(galleryFor(out, { size: "80", finish: "neutral", choices: {} }).images[0]).toBe(pack);
   });

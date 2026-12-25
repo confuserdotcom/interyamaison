@@ -174,7 +174,7 @@ html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s va
 .atelier-a, .atelier-b { overflow: hidden; }
 .home-head { align-items: flex-end; }
 
-/* 7. reviews: three quotes, then the footer's closing line */
+/* 7. clients' messages, then the footer's closing line */
 .home-reviews { padding-top: var(--section); }
 .card-row { display: flex; gap: clamp(16px, 2vw, 28px); padding: 4px max(var(--gutter), calc((100vw - 1440px) / 2 + var(--gutter))) 12px; scroll-padding-inline: max(var(--gutter), calc((100vw - 1440px) / 2 + var(--gutter))); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .card-row::-webkit-scrollbar { display: none; }

@@ -4,15 +4,15 @@ import { CardRow } from "./CardRow";
 import { pages } from "@/lib/pages";
 import type { OwnReviews } from "@/lib/publicReviews";
 import { reviewPhotoUrl } from "@/lib/reviewPhoto";
-import { GOOGLE, INSTAGRAM_HIGHLIGHT, MESSAGES, type Message, REVIEWS, type Said } from "@/lib/reviews";
+import { INSTAGRAM_HIGHLIGHT, MESSAGES, type Message, type Said } from "@/lib/reviews";
 import type { Review as ShopReview } from "@/lib/shop/data";
 import { shopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
 
 type Quote = {
   key: string;
-  /** where it comes from: a client's order page, the shop, Google, a message */
-  from: "own" | "shop" | "google" | "message";
+  /** where it comes from: a client's order page, the shop, a message */
+  from: "own" | "shop" | "message";
   text: string;
   /** the language it was written in, when known */
   lang?: string;
@@ -30,10 +30,9 @@ type Quote = {
 const ONE = (lang: Locale) => new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
- * Real reviews only, in the order they carry weight: what clients left on their
- * order page after delivery (approved by the atelier), the reviews the team
- * entered for the shop, the Google review in its own words, then clients' own
- * messages shared on Instagram. Never invented examples (CON-371).
+ * Clients' own messages shared on Instagram. Google's reviews and score are off the site (owner, 2026-12-25).
+ * Once the atelier approves a review left on an order page, or enters one for the shop, these get a row
+ * of their own above the messages. Never invented examples (CON-371).
  */
 export function Reviews({ lang, reviews, own }: { lang: Locale; reviews: ShopReview[]; own: OwnReviews }) {
   const c = shopCopy[lang].home.reviews;
@@ -51,10 +50,6 @@ export function Reviews({ lang, reviews, own }: { lang: Locale; reviews: ShopRev
     }),
     ...reviews.map((r) => ({
       from: "shop" as const, key: `shop-${r.author}-${r.body.slice(0, 12)}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating,
-    })),
-    ...REVIEWS.map((r) => ({
-      from: "google" as const, key: `g-${r.text}`, text: r.text, lang: r.lang, by: [r.author, h.reviewsOn], stars: r.stars,
-      tr: r.lang !== lang ? { text: lang === "fr" ? r.fr : r.en, note: h.reviewsTranslated } : undefined,
     })),
   ];
   const messages: Quote[] = [
@@ -87,30 +82,24 @@ export function Reviews({ lang, reviews, own }: { lang: Locale; reviews: ShopRev
       </figcaption>
     </figure>
   );
-  const score = ONE(lang).format(GOOGLE.rating);
   return (
     <section className="home-reviews" aria-labelledby="reviews-h">
       <div className="wrap home-head">
         <Title id="reviews-h" lines={[c.h2]} />
-        <p className="home-reviews-score">
-          <span aria-hidden="true">{"★".repeat(Math.round(GOOGLE.rating))}</span> {h.reviewsScore(score, GOOGLE.count)}
-          {own.count > 0 && <span data-own-reviews={own.count}> · {h.ownSub(ONE(lang).format(own.avg ?? 5), own.count)}</span>}
-        </p>
+        {own.count > 0 && <p className="home-reviews-score" data-own-reviews={own.count}>{h.ownSub(ONE(lang).format(own.avg ?? 5), own.count)}</p>}
       </div>
-      <CardRow label={h.reviewsList} prev={h.reviewsPrev} next={h.reviewsNext} pause={h.reviewsPause} play={h.reviewsPlay} endless={said.length > 2}>
+      {said.length > 0 && <CardRow label={h.reviewsList} prev={h.reviewsPrev} next={h.reviewsNext} pause={h.reviewsPause} play={h.reviewsPlay} endless={said.length > 2}>
         {said.map(card)}
-      </CardRow>
+      </CardRow>}
       {messages.length > 0 && <>
         {/* an h2, not an h3: the messages are a topic beside the reviews, and screen readers list them with the other sections */}
-        <h2 className="wrap home-reviews-sub" id="messages-h">{h.messagesH}</h2>
+        {said.length > 0 && <h2 className="wrap home-reviews-sub" id="messages-h">{h.messagesH}</h2>}
         <CardRow label={h.messagesList} prev={h.messagesPrev} next={h.messagesNext} pause={h.messagesPause} play={h.messagesPlay} endless={messages.length > 2}>
           {messages.map(card)}
         </CardRow>
       </>}
       <p className="wrap home-reviews-links">
-        <a className="link link--tap" href={GOOGLE.url} target="_blank" rel="noopener noreferrer">{h.reviewsAll}</a>
         <a className="link link--tap" href={INSTAGRAM_HIGHLIGHT.url} target="_blank" rel="noopener noreferrer">{h.messagesAll}</a>
-        <span>{h.reviewsWrite}</span>
       </p>
     </section>
   );

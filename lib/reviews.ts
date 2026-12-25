@@ -1,30 +1,11 @@
 /**
- * What clients say about Interya, copied from public reviews only. Never
- * invent a review, a name or a figure: the rating and the count are exactly
- * what the Google listing showed on the day in `checked`.
+ * What clients say about Interya: their own messages, which Interya shared in the
+ * "témoignages" highlight on Instagram (read 2026-11-19, then from the owner's own
+ * captures on 2026-12-17). Never invent one. The stories hide who wrote them, so no
+ * name is shown; the text is copied as written, Latin-script Darija included.
  *
- * Facebook showed no reviews on that day.
- *
- * `MESSAGES` are clients' own messages that Interya shared in the
- * "témoignages" highlight on Instagram (read 2026-11-19, then from the
- * owner's own captures on 2026-12-17). The stories hide
- * who wrote them, so no name is shown; the text is copied as written,
- * Latin-script Darija included.
+ * Google's reviews and score were taken off the site by the owner (2026-12-25).
  */
-
-export type Review = {
-  /** the name as the reviewer shows it */
-  author: string;
-  stars: 1 | 2 | 3 | 4 | 5;
-  /** their own words, untouched */
-  text: string;
-  /** the language they wrote in */
-  lang: "ar" | "fr" | "en";
-  /** our translation, shown under the original */
-  fr: string;
-  en: string;
-  source: "google";
-};
 
 /** What somebody wrote, in their own words; a new line where they sent a new message. */
 export type Said = {
@@ -47,26 +28,6 @@ export const INSTAGRAM_HIGHLIGHT = {
   url: "https://www.instagram.com/stories/highlights/18486345814057826/",
   checked: "2026-11-19",
 };
-
-export const GOOGLE = {
-  /** the business listing on Google Maps ("Interya Décoration Oujda") */
-  url: "https://www.google.com/maps?cid=14109861533453234380",
-  rating: 5,
-  count: 2,
-  checked: "2026-11-18",
-};
-
-export const REVIEWS: Review[] = [
-  {
-    author: "إيمان",
-    stars: 5,
-    text: "صراحة مرايات زوينين وتعاملهم زوين",
-    lang: "ar",
-    fr: "Franchement, de beaux miroirs, et un accueil agréable.",
-    en: "Honestly, lovely mirrors, and they are lovely to deal with.",
-    source: "google",
-  },
-];
 
 export const MESSAGES: Message[] = [
   {

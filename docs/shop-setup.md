@@ -70,9 +70,9 @@ Each one: to replace with the owner's photo through Admin › Studio photo. Imag
 
 ## The catalogue's pictures (`public/catalog/pieces/`, CON-455)
 
-One or two per product, made on 2026-12-25 with ChatGPT and Google Gemini, asked for by the owner in place of the stand-ins above. `lib/shop/fresh.ts` puts them first and hides the stand-ins and the renders of an empty wall with a sofa; the database is not touched, and the gallery says « Images d'ambiance ».
+Three per product: whole, from the side (`-cote`), close up (`-detail`). Made on 2026-12-25 with ChatGPT and Google Gemini, asked for by the owner in place of the stand-ins above. `lib/shop/fresh.ts` puts them first and hides the stand-ins and the renders of an empty wall with a sofa; the database is not touched, and the gallery says « Images d'ambiance ».
 
-They must show the piece as it is sold. The cut screen was made from the drawing in `lib/mashrabiya.ts` (90 × 180 cm: 3 × 6 stars), the wallpapers from the patterns in `components/studio/PieceModel.tsx`, the mirrors, paintings and prayer corner from the atelier's own photos. A real photo of a finished piece is always better: add it in the admin, and take the picture out of `FRESH`.
+They must show the piece as it is sold. The cut screen was made from the drawing in `lib/mashrabiya.ts` (90 × 180 cm: 3 × 6 stars), the wallpapers from the patterns in `components/studio/PieceModel.tsx`, the mirrors, paintings and prayer corner from the atelier's own photos. The side and close-up views were each made from that product's own main picture, one conversation per product, so the piece, the room and the light stay the same; compare the three side by side before shipping a new one. A real photo of a finished piece is always better: add it in the admin, and take the picture out of `FRESH`.
 
 ## Ambiance pictures (`public/ambiance/`)
 

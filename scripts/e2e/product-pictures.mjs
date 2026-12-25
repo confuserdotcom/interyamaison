@@ -15,7 +15,7 @@ const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
 const tag = `${w}px`;
 const { check, done } = checker();
-// as the shop shows it: the 2026 picture first (CON-455, warm light), then the test pictures
+// as the shop shows it: the piece whole, from the side and close up first (CON-455, warm light), then the test pictures
 const lune = freshPictures(SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led"));
 
 // what the page should show for a configuration, computed by the same function, in order
@@ -41,9 +41,10 @@ try {
 
     const open0 = await shown(b);
     check(same(open0, expected("60", "warm")), `${tag} ${lang}: opens on the warm 60 cm pictures (${open0.length})`);
-    check(open0[0] === "/catalog/pieces/miroir-rond-led.jpg" && open0.slice(1).every((s) => s.startsWith("/catalog/test-renders/miroir-rond-led/")), `${tag} ${lang}: the 2026 picture, then only test renders, no stock picture`);
+    const own = ["", "-cote", "-detail"].map((v) => `/catalog/pieces/miroir-rond-led${v}.jpg`);
+    check(same(open0.slice(0, 3), own) && open0.slice(3).every((s) => s.startsWith("/catalog/test-renders/miroir-rond-led/")), `${tag} ${lang}: the piece whole, from the side, close up, then only test renders, no stock picture`);
     check(await b.ev(`document.querySelector(".gal-caption[role=status]").hidden`), `${tag} ${lang}: no "no exact picture" line when one exists`);
-    const alt = await b.ev(`document.querySelectorAll(".gal-track img")[1].alt`);
+    const alt = await b.ev(`document.querySelectorAll(".gal-track img")[3].alt`);
     check(lang === "fr" ? /illustration générée par IA, rendu de test/.test(alt) : /AI-generated illustration, test render/.test(alt), `${tag} ${lang}: a test render's alt text says AI-generated illustration and test render (CON-416)`);
     // Lune's test pictures are AI-made: the caption says so in so many words (FLUX licence, CON-405)
     const label = await b.ev(`document.querySelector(".gal-caption[data-label]")?.textContent ?? null`);
