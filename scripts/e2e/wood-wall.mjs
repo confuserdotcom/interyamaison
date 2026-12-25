@@ -17,7 +17,13 @@ const b = await open(+W, +H);
 const shot = async (n) => process.env.SHOTS_DIR && b.shot(join(process.env.SHOTS_DIR, `${W}-${n}.png`));
 const TAB = { work: "work", room: "work", panel: "style", material: "material", wood: "material", core: "material", storage: "storage", opening: "storage", mirror: "size", light: "size" };
 const tab = async (t) => { await b.click(`#cp-tab-${t}`); await b.wait(`${q(`#cp-tab-${t}`)}.getAttribute("aria-selected") === "true"`); await sleep(500); };
-const pick = async (group, value) => { await tab(TAB[group]); await b.click(`.cp-pick input[name="cp-${group}"][value="${value}"]`); };
+// a finer choice waits in a folded line, a finish in its family: open what holds it, as a visitor does
+const unfold = async (group, value) => {
+  const input = q(`.cp-pick input[name="cp-${group}"][value="${value}"]`);
+  if (await b.ev(`${input}?.closest("details")?.open === false`)) await b.click(`.cp-fold[data-fold="${group}"] summary`);
+  if (await b.ev(`!!${input}?.closest(".cp-family")?.hidden`)) await b.click(`.cp-families button:nth-child(${await b.ev(`[...document.querySelectorAll(".cp-family")].findIndex((f) => f.contains(${input})) + 1`)})`);
+};
+const pick = async (group, value) => { await tab(TAB[group]); await unfold(group, value); await b.click(`.cp-pick input[name="cp-${group}"][value="${value}"]`); };
 const opened = `document.querySelectorAll('.ws-front[data-open="true"]').length`, fronts = `document.querySelectorAll(".ws-front").length`;
 
 await b.go(`${base}/${lang}`, { wait: 2600 });
@@ -36,6 +42,11 @@ await shot("jour");
 await b.ev(`${q(".wall-switch")}.focus({ preventScroll: true }); true`);
 await b.key(" ");
 check(await b.wait(LIT), `${tag}: the keyboard turns it on`);
+
+// a step wider than the phone makes it zoom out, and every press lands beside its choice
+const wide = [];
+for (const t of ["work", "style", "material", "storage", "size", "price"]) { await tab(t); const w = await b.ev("Math.max(innerWidth, document.documentElement.scrollWidth)"); if (w > +W) wide.push(`${t} ${w}`); }
+check(!wide.length, `${tag}: no step is wider than the screen (${wide.join(", ") || W})`);
 
 await pick("wood", "oak"); await pick("mirror", "arch"); await pick("panel", "frames");
 const m = await b.ev(message);
@@ -85,15 +96,31 @@ check(await b.wait(`/Tissu|Fabric/.test(${q(".cp-said")}.textContent)`), `${tag}
 await tab("material");
 check(await b.ev(`[...document.querySelectorAll('input[name="cp-wood"]')].map((i) => i.value).join() === "linen,boucle,velvet,leather,cane"`), `${tag}: it is offered in fabrics only`);
 await pick("work", "mur"); await pick("panel", "slats"); await pick("wood", "oak");
-check(await b.ev(`/type=wood.*style=slats.*wood=oak/.test(document.querySelector('.cp-steps a')?.href ?? "")`), `${tag}: a slatted oak wall opens in the 3D studio as composed`);
+check(await b.ev(`/type=wood.*style=slats.*wood=oak/.test(document.querySelector('.cp-3d')?.href ?? "")`), `${tag}: a slatted oak wall opens in the 3D studio as composed`);
 await pick("work", "dressing");
-check(await b.ev(`!document.querySelector('.cp-steps a')`), `${tag}: a wardrobe has no 3D button`);
+check(await b.ev(`!document.querySelector('.cp-3d')`), `${tag}: a wardrobe has no 3D button`);
 // the next step brings the sheet back in sight
 await b.ev(`${q(".cp-next")}.scrollIntoView({ block: "center", behavior: "instant" }); true`);
 await b.click(".cp-next"); await sleep(900);
 check(await b.ev(`(() => { const r = ${q(".cp-tabs")}.getBoundingClientRect(), at = document.elementFromPoint(r.left + 40, r.top + 24); return r.top >= 0 && r.bottom < innerHeight && !!at?.closest(".cp-tabs"); })()`), `${tag}: the next step shows from its top`);
 await b.ev(`${q('.cp-tabs [aria-selected="true"]')}.focus({ preventScroll: true }); true`); await b.key("ArrowLeft");
 check(await b.wait(`document.activeElement?.id === "cp-tab-work" && document.activeElement.getAttribute("aria-selected") === "true"`), `${tag}: the arrow keys move between the steps`);
+// one question at a time: what a step shows fits under the drawing, and every choice is one of its own taps away
+const steps = [];
+for (const t of ["work", "style", "material", "storage", "size"]) {
+  await tab(t);
+  const r = await b.ev(`(() => { const p = ${q(".cp-picks")}, seen = [...p.querySelectorAll(".cp-group, .cp-check, .cp-fold")].filter((e) => e.offsetParent && !e.parentElement.closest(".cp-fold")); return { rows: seen.length, h: Math.round(p.getBoundingClientRect().height), form: !!${q(".cp-form")}?.offsetParent }; })()`);
+  if (r.rows > 4 || r.form || r.h > (+W < 700 ? 380 : 420)) steps.push(`${t}: ${JSON.stringify(r)}`);
+}
+check(!steps.length, `${tag}: each step asks little, and the form waits for the end ${steps.join(", ")}`);
+await tab("style"); await b.click(".cp-later");
+check(await b.wait(`!!${q(".cp-form")}.offsetParent && document.querySelectorAll(".cp-recap li").length === 5`).catch(() => false), `${tag}: the price is one tap from any step, with the choices read back`);
+await sleep(500); await shot("prix");
+await b.fill('.cp-form input[name="name"]', "Test");
+await b.click(".cp-recap li:nth-child(2) button");
+check(await b.wait(`${q("#cp-tab-style")}.getAttribute("aria-selected") === "true"`), `${tag}: a line read back leads to its choice`);
+await b.click("#cp-tab-price");
+check(await b.wait(`${q('.cp-form input[name="name"]')}.value === "Test"`), `${tag}: what was typed is still there`);
 check(await b.ev(`!${q(".cp-form")}.checkValidity()`), `${tag}: no request leaves without a name and a phone`);
 
 // a mirror from the page itself

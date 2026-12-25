@@ -2,14 +2,12 @@
 import Link from "@/components/site/Link";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Locale } from "@/lib/locales";
-import { LangSwitch } from "./LangSwitch";
 
 type Item = { href: string; label: string; current?: boolean };
 
 /** Full-screen menu below 900px. Escape closes and returns focus to the button; the page behind is locked. */
-export function MobileMenu({ items, lang, path, langLabel, openLabel, whatsapp }: {
-  items: Item[]; lang: Locale; path: string; langLabel: string; openLabel: string; whatsapp?: string | null;
+export function MobileMenu({ items, openLabel, whatsapp }: {
+  items: Item[]; openLabel: string; whatsapp?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -60,11 +58,7 @@ export function MobileMenu({ items, lang, path, langLabel, openLabel, whatsapp }
             <Link key={it.href} href={it.href} aria-current={it.current ? "page" : undefined} onClick={() => close(false)}>{it.label}</Link>
           ))}
         </nav>
-        <div className="menu-foot">
-          {/* switching language navigates; close the menu, as the menu links do */}
-          <LangSwitch lang={lang} label={langLabel} path={path} onNavigate={() => close(false)} />
-          {whatsapp && <a className="link" href={whatsapp}>WhatsApp</a>}
-        </div>
+        {whatsapp && <div className="menu-foot"><a className="link" href={whatsapp}>WhatsApp</a></div>}
       </div>
     </>
   );

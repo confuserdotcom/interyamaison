@@ -7,9 +7,36 @@
 .s3d .s3d-type { display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 1px solid var(--ink); border-radius: 999px; font-size: 1.0625rem; color: var(--ink); text-decoration: none; transition: background-color 0.2s var(--ease), color 0.2s var(--ease); }
 .s3d-type:hover { background: var(--ink); color: var(--bg); }
 .s3d-type:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.s3d-view { display: block; overflow: hidden; }
-.s3d-view .pic, .s3d-view img { display: block; width: 100%; }
-.s3d-view img { transition: transform 0.9s var(--ease-out-expo); }
-@media (hover: hover) { .s3d-view:hover img { transform: scale(1.02); } }
-@media (max-width: 699px) { .s3d-view .pic { aspect-ratio: 4 / 3; } .s3d-view img { height: 100%; object-fit: cover; } }
-@media (prefers-reduced-motion: reduce) { .s3d-view img { transition: none; } }
+/* the way into the studio (StudioDoor.tsx): a card in the page that grows to the whole screen */
+.s3d-holder { position: relative; width: min(1320px, 100% - 2 * var(--gutter)); height: clamp(440px, 76svh, 780px); margin-inline: auto; }
+.s3d-world { position: absolute; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #cfc4b3; color: inherit; }
+.s3d-world[data-top] { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100dvh; }
+.s3d-inner { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+.s3d-frame { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
+/* the film of the room, over the studio until the live view stands where it is (FADE in StudioDoor.tsx) */
+.s3d-film { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.45s linear, visibility 0s linear 0.45s; }
+.s3d-film .pic, .s3d-film img, .s3d-film video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.s3d-film video:not([src]) { visibility: hidden; }
+@media (orientation: landscape) { .s3d-film .s3d-tall { display: none; } }
+@media (orientation: portrait) { .s3d-film .s3d-wide { display: none; } }
+.s3d-world[data-live] .s3d-film { opacity: 0; visibility: hidden; }
+.s3d-world:not([data-live]) .s3d-film { transition-delay: 0s; }
+.s3d-enter { position: absolute; inset: 0; z-index: 2; display: grid; place-items: end center; padding-bottom: clamp(24px, 4vh, 40px); cursor: zoom-in; }
+.s3d .s3d-enter { text-decoration: none; }
+.s3d-enter span { display: inline-flex; align-items: center; min-height: 56px; padding: 0 32px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 1.0625rem; transition: scale 0.35s var(--ease-out-expo); }
+.s3d-enter:active span { scale: 0.97; }
+.s3d-enter:focus-visible { outline: 3px solid var(--ink); outline-offset: -8px; }
+@media (hover: hover) { .s3d-enter:hover span { scale: 1.04; } }
+.s3d-leave { position: absolute; top: 16px; left: 16px; z-index: 3; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: var(--bg); color: var(--ink); font: 400 1rem/1 var(--font-text), system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgb(20 12 6 / 0.22); }
+.s3d-leave span { font-size: 1.5rem; line-height: 1; }
+.s3d-leave:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.s3d-wait { position: absolute; left: 50%; bottom: clamp(28px, 7vh, 64px); z-index: 3; display: inline-flex; align-items: center; gap: 14px; margin: 0; padding: 14px 26px 14px 20px; translate: -50% 0; border-radius: 999px; background: var(--ink); color: var(--bg); white-space: nowrap; animation: s3d-wait 0.4s var(--ease) 0.25s backwards; }
+.s3d-wait svg { flex: none; width: 16px; height: 24px; overflow: visible; fill: none; stroke: var(--brass-light); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.s3d-wait path { stroke-dasharray: 1; animation: s3d-arch 1.6s var(--ease) infinite alternate; }
+@keyframes s3d-wait { from { opacity: 0; } }
+@keyframes s3d-arch { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* no strip kept for a scrollbar beside the open room (galerie.css keeps one on every page) */
+html[data-immersed] { overflow: hidden; scrollbar-gutter: auto; }
+html[data-immersed] body { padding-right: var(--bar, 0px); }
+@media (max-width: 699px) { .s3d-holder { height: min(66svh, 560px); } }
+@media (prefers-reduced-motion: reduce) { .s3d-film { transition: none; } .s3d-wait path { animation: none; } }

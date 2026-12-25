@@ -96,13 +96,8 @@ const h1 = () => q(`document.querySelector('main h1')?.textContent?.trim()`);
 check(await h1() === "Your mirror, to your measurements", `the page is in English (${await h1()})`);
 
 async function switchLang(to) {
-  // desktop: the header's switch; below 900 px the header's one is hidden and the phone menu holds it
-  if (+W >= 900) await b.click(`.site-header-end > .lang a[href^="/${to}/configurateur"]`);
-  else {
-    await b.click(".menu-btn");
-    await b.wait(`!!document.querySelector('.site-menu[data-open]')`);
-    await b.click(`.site-menu .lang a[href^="/${to}/configurateur"]`);
-  }
+  // in the header at every size, one tap (CON-454)
+  await b.click(`.site-header-end > .lang a[href^="/${to}/configurateur"]`);
   check(await b.wait(`location.pathname === "/${to}/configurateur"`, 10000), `the address is /${to}/configurateur (${await q("location.pathname")})`);
   await sleep(600);
 }

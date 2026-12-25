@@ -1,5 +1,3 @@
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { fontVars } from "@/lib/fonts";
@@ -10,6 +8,7 @@ import { PageFade } from "@/components/motion/PageFade";
 import { PressThrough } from "@/components/motion/PressThrough";
 import { Reveal } from "@/components/motion/Reveal";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
+import { VisitCount } from "@/components/VisitCount";
 import { TrackClicks } from "@/components/TrackClicks";
 import { EarlyPhoto } from "@/components/motion/EarlyPhoto";
 import { NavPending } from "@/components/motion/NavPending";
@@ -62,12 +61,11 @@ export default async function Layout({ children, params }: { children: ReactNode
         <MotionLoader />
         <PressThrough />
         <Reveal />
-        <Analytics />
+        <VisitCount />
         <TrackClicks />
         <EarlyPhoto cover={coverPhoto()} />
         <NavPending />
         <SiteAnalytics />
-        <SpeedInsights />
         {/* keeps code and photos on the phone, never a page or a price; off unless NEXT_PUBLIC_SW_ENABLED=1 (ADR 0032) */}
         <PublicWorker />
       </body>

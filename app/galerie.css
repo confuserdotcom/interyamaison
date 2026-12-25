@@ -199,16 +199,18 @@ html { scrollbar-gutter: stable; }
 .site-menu > nav a { font: 400 2.5rem/1.2 var(--font-display), system-ui, sans-serif; letter-spacing: -0.01em; padding: 6px 0; color: var(--ink); }
 .site-menu > nav a[aria-current] { color: var(--brass); }
 .menu-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); }
-.menu-foot .lang { display: flex; margin: 0; }
-.menu-foot .lang a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 1rem; color: var(--muted); }
-.menu-foot .lang a[aria-current] { color: var(--ink); }
 .menu-foot .link { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; }
 
 @media (max-width: 899px) {
-  .site-nav, .site-header-end > .lang { display: none; }
-  .site-header-end { gap: 8px; }
+  .site-nav { display: none; }
+  /* one tap to the other language, never through the menu (CON-454): only the one to switch to */
+  .site-header-end > .lang a[aria-current] { display: none; }
+  .site-header .lang a { opacity: 1; }
+  .site-header-end { gap: 4px; }
   .menu-btn { display: block; }
 }
+/* the smallest phones: language, favourites, order and menu, 44px each, still fit beside the name */
+@media (max-width: 359px) { .site-header-row { gap: 0; } .site-header-end { gap: 0; margin-right: -8px; } }
 
 /* its own space at the top: the word band that gave it is gone (CON-373) */
 .site-footer { position: relative; z-index: 1; margin-top: clamp(80px, 12vw, 160px); padding-block: clamp(64px, 8vw, 112px) 32px; color: var(--tadelakt); background: var(--cedar); --line: color-mix(in srgb, var(--tadelakt) 16%, transparent); --ink: var(--tadelakt); --muted: color-mix(in srgb, var(--tadelakt) 70%, transparent); }
@@ -229,7 +231,7 @@ html { scrollbar-gutter: stable; }
   .site-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
 }
 /* keep the bar above the open menu panel */
-.site-wordmark, .site-header .cart-link, .menu-btn { position: relative; z-index: 2; }
+.site-wordmark, .site-header .cart-link, .site-header .lang, .menu-btn { position: relative; z-index: 2; }
 .site-header .cart-n, .site-header .cart-n[data-empty] { border: 0; background: none; border-radius: 0; min-width: 0; height: auto; padding: 0; }
 
 /* ===== Pictures: Pic, product cards, product gallery ===== */

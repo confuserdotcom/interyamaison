@@ -14,13 +14,13 @@ const readTail = () => window.location.search + window.location.hash;
 const serverTail = () => "";
 
 /** FR / EN, keeping the current path, query and hash. In a frame shared by several pages the address says which one is open (pagePath, CON-425). */
-export function LangSwitch({ lang, label, path = "", className = "lang", onNavigate }: { lang: Locale; label: string; path?: string; className?: string; onNavigate?: () => void }) {
+export function LangSwitch({ lang, label, path = "", className = "lang" }: { lang: Locale; label: string; path?: string; className?: string }) {
   const here = pagePath(lang, path, usePathname());
   const tail = useSyncExternalStore(noSubscribe, readTail, serverTail);
   return (
     <nav className={className} aria-label={label}>
       {locales.map((l) => (
-        <Link key={l} href={`/${l}${here}${tail}`} onClick={onNavigate} hrefLang={l} lang={l} aria-current={l === lang ? "true" : undefined}>
+        <Link key={l} href={`/${l}${here}${tail}`} hrefLang={l} lang={l} aria-current={l === lang ? "true" : undefined}>
           {l.toUpperCase()}
         </Link>
       ))}

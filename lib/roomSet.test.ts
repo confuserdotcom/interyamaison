@@ -32,14 +32,21 @@ describe("room sets", () => {
     }
   });
 
-  it("a slow connection waits to be asked, then gets the lite set", () => {
-    for (const net of [{ saveData: true }, { effectiveType: "3g" }, { effectiveType: "slow-2g" }]) {
+  it("a tight connection waits to be asked, then gets the lite set", () => {
+    for (const net of [{ saveData: true }, { saveData: true, effectiveType: "4g" }, { effectiveType: "2g" }, { effectiveType: "slow-2g" }]) {
       expect(slowNetwork(net)).toBe(true);
       expect(roomSetUrl("living", QUALITY[2], net)).toBeNull();
       expect(roomSetUrl("living", QUALITY[2], net, true)).toBe(u("living-lite.glb"));
     }
     expect(slowNetwork({ effectiveType: "4g" })).toBe(false);
     expect(slowNetwork(undefined)).toBe(false);
+  });
+
+  it("3G gets the lite set by itself: an ordinary line called 3G must not show plain boxes", () => {
+    const net = { effectiveType: "3g", saveData: false };
+    expect(slowNetwork(net)).toBe(true);
+    expect(roomSetUrl("living", QUALITY[2], net)).toBe(u("living-lite.glb"));
+    expect(roomSetUrl("living", QUALITY[2], net, false, "riad")).toBe(u("living-riad-lite.glb"));
   });
 
   it("every listed set is in the manifest in both sizes, with its probe, in every style it is listed in", () => {

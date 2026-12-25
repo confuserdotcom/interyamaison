@@ -32,6 +32,8 @@ export const PIECES: { work: Work; src: string }[] = [
   { work: "tv", src: wallLook("tv", "walnut") },
   ...(["lit", "dressing", "biblio", "cuisine", "vasque", "bureau", "commode", "niche"] as const).map((work) => ({ work, src: `/ambiance/piece-${work}.webp` })),
 ];
+/** a piece to choose, in a picture; plain wall cladding has the living room of the styles */
+export const workLook = (work: Work) => (work === "entree" ? wallLook("entree", "walnut") : PIECES.find((p) => p.work === work)?.src ?? styleLook("slats"));
 /** one room bare, then dressed: the same picture but for the wood */
 export const PAIRS = {
   salon: { name: { fr: "Salon", en: "Living room" }, before: "/ambiance/salon-avant.webp", after: styleLook("smooth"), alt: { fr: ["salon au mur nu", "le même salon, mur habillé de noyer"], en: ["living room with a bare wall", "the same living room, its wall clad in walnut"] } },
@@ -60,6 +62,6 @@ export const allLooks = () => [
   ...panels.map(styleLook),
   ...PIECES.map((p) => p.src),
   ...Object.values(PAIRS).flatMap((p) => [p.before, p.after]),
-  "/ambiance/studio-3d.webp", // components/home/Studio3D.tsx: a real capture
+  "/ambiance/studio-drone.webp", "/ambiance/studio-drone-tall.webp", // components/home/Studio3D.tsx: a real capture
   ...WOOD_LOOKS.map((l) => l.src),
 ];

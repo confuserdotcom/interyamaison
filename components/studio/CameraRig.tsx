@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { FLY, type Shot, ease } from "@/lib/closeup";
 import { type CameraView, type Pose as ViewPose, cameraPose } from "@/lib/camera";
 import type { Box } from "@/lib/placement";
+import { FACING, doorAt, doorState, filmPose, onDoor } from "@/lib/door";
 import { useRoomSize } from "./rooms";
 
 type Controls = { enabled: boolean; target: THREE.Vector3; update: () => void };
@@ -156,6 +157,58 @@ export function ViewMove({ aim, box, home, side }: { aim: Aim | null; box: Box |
       controls.enabled = true;
       controls.update();
     }
+  });
+
+  return null;
+}
+
+/** how long the camera takes from the film's place to the room's own view, in seconds: at least, and more for each turn of the film's circle left to fly */
+const COME_IN = { least: 1.5, turn: 3 };
+
+/**
+ * Behind the home page's door (lib/door.ts) the camera first stands exactly where the film of the room is, so
+ * the live view can replace the film unseen; then, as the visitor comes in, it flies on round the film's circle,
+ * the short way, until it faces the wall, and settles on the view it was left at.
+ */
+export function ComeIn() {
+  const get = useThree((s) => s.get);
+  const move = useRef<{ at: number; way: number; to: Pose; t: number } | null>(null);
+  useEffect(() => {
+    const wake = () => get().invalidate();
+    wake();
+    return onDoor(wake);
+  }, [get]);
+
+  useFrame((state, dt) => {
+    const door = doorState();
+    const controls = state.controls as unknown as Controls | null;
+    if (!door || !controls) return;
+    if (door === "posed") {
+      const at = doorAt(), way = FACING - at;
+      const to = move.current?.to ?? { position: state.camera.position.clone(), target: controls.target.clone() };
+      move.current = { at, way: way - Math.round(way), to, t: 0 };
+      state.camera.userData.held = true;
+      controls.enabled = false;
+      const { position, target } = filmPose(at);
+      state.camera.position.set(...position);
+      controls.target.set(...target);
+      state.camera.lookAt(controls.target);
+      return;
+    }
+    const m = move.current;
+    if (!m) return;
+    const long = COME_IN.least + COME_IN.turn * Math.abs(m.way);
+    m.t = door === "shut" || matchMedia("(prefers-reduced-motion: reduce)").matches ? long : m.t + Math.min(dt, 0.05);
+    const k = ease(m.t / long);
+    const { position, target } = filmPose(m.at + m.way * k);
+    controls.target.set(...target).lerp(m.to.target, k);
+    state.camera.position.set(...position).lerp(m.to.position, k);
+    state.camera.lookAt(controls.target);
+    if (m.t < long) { state.invalidate(); return; }
+    move.current = null;
+    state.camera.userData.held = false;
+    controls.enabled = true;
+    controls.update();
   });
 
   return null;

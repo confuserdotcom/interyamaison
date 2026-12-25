@@ -144,6 +144,21 @@ H.264 only: it plays on every phone and fits the budget. AV1 waits until it meas
 
 The other opening the owner saw, a wall of real product photos drifting sideways, was taken off the site on 2026-12-22. It is kept, working, on the branch `archive/catalogue-product-wall` (`components/shop/CatOpening.tsx`, its CSS in `app/galerie.css`, its e2e in `scripts/e2e/openings.mjs`, behind `?opening=wall`). To bring it back, start from that branch's files, not from memory.
 
+## The film of the room behind the 3D door (CON-454)
+
+Once round the furnished room like a small drone (`filmPose` in `lib/door.ts`), 20 s, a seamless loop. The live studio takes over standing exactly where the film is, so film and studio must match: film again when `ROOM` in `components/home/StudioDoor.tsx`, `filmPose` in `lib/door.ts` or the riad living room changes.
+
+```bash
+node scripts/studio/door-film.mjs http://localhost:3112 /tmp/film
+# for wide 1440:900 and tall 720:1558; the colours are named, or browsers show the film brighter than the room
+V="scale=1440:900:flags=lanczos:in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p"
+C="-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -g 96 -movflags +faststart -an"
+ffmpeg -framerate 24 -i /tmp/film/wide/%04d.jpg -vf "$V" -c:v libsvtav1 -crf 48 -preset 5 $C public/studio/drone-wide-av1.mp4
+ffmpeg -framerate 24 -i /tmp/film/wide/%04d.jpg -vf "$V" -c:v libx264 -crf 32 -preset slow $C public/studio/drone-wide-h264.mp4
+```
+
+The first picture of each is `public/ambiance/studio-drone.webp` and `studio-drone-tall.webp` (then `node scripts/photos/colours.mjs`). AV1 1.5 MB, H.264 2.1 MB: one of the four is sent, once the section is on screen.
+
 ## The home hero's film (CON-412)
 
 A mirror being made, a seamless loop, modelled and rendered in Blender. Version 7 (21 s) has a wide and a vertical cut (CON-423, CON-427), version 5 (25 s) too (CON-412, CON-415). The owner picks the film in the admin, Réglages, "Page d'accueil" (CON-424, ADR 0037): both versions stay in the repo. The full HD masters (about 15 MB each) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-v7-fullhd.mp4`, `interya-hero-film-v7-phone.mp4`, `interya-hero-film-fullhd.mp4` and `interya-hero-film-phone.mp4` for version 5, `hero-film/`). The site's copies are cut from the masters:
