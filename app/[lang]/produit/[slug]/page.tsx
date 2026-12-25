@@ -13,7 +13,7 @@ import { ProductReviews, productRating } from "@/components/shop/ProductReviews"
 import { getProductReviews } from "@/lib/publicReviews";
 import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
-import { category } from "@/lib/shop/catalog";
+import { category, onQuote } from "@/lib/shop/catalog";
 import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { shopCopy } from "@/lib/shop/copy";
 import { getProduct, getProducts, getPromotions, getReviews, getShopSettings } from "@/lib/shop/data";
@@ -80,7 +80,8 @@ export default async function Page({ params }: Props) {
     image: p.images.map((i) => abs(i.src)), brand: { "@type": "Brand", name: "Interya" }, sku: p.slug,
     ...(cat ? { category: cat.name[lang] } : {}), material: p.materials.map((m) => m[lang]),
     // the price the buy box shows, promotion included, so Google sees no mismatch (CON-284)
-    offers: productOffers(slim, `${home}/produit/${p.slug}`, lang, promotions.length ? { promotions, now: new Date() } : undefined),
+    // a piece on quote has no price to publish
+    ...(onQuote(p) ? {} : { offers: productOffers(slim, `${home}/produit/${p.slug}`, lang, promotions.length ? { promotions, now: new Date() } : undefined) }),
     // this product's reviews only, the clients' approved ones and the team's (CON-387)
     ...(productRating(own, mine) ? { aggregateRating: productRating(own, mine) } : {}),
   };
@@ -113,7 +114,7 @@ export default async function Page({ params }: Props) {
           </header>
           <SeenMark p={{ slug: p.slug, name: p.name, src: p.images[0].src, w: p.images[0].w, h: p.images[0].h }} />
           <BuyBox p={p} lang={lang} whatsapp={wa} hours={b.openingHours} rates={settings.rates} large={settings.large} />
-          {p.madeToOrder && <NextSlotNote slot={settings.slot} lang={lang} />}
+          {p.madeToOrder && !onQuote(p) && <NextSlotNote slot={settings.slot} lang={lang} />}
         </div>
       </div>
       <AtelierClips category={p.category} lang={lang} />
@@ -158,7 +159,7 @@ export default async function Page({ params }: Props) {
             </details>
             <details>
               <summary>{t.product.tabs.delivery}</summary>
-              <p>{t.product.lead(p.leadDays[0], p.leadDays[1])}.</p>
+              <p>{onQuote(p) ? t.product.ask.lead : `${t.product.lead(p.leadDays[0], p.leadDays[1])}.`}</p>
               <ul>{settings.zones.map((z) => <li key={z.id}>{z.name[lang]} — {z.id === "abroad" ? t.cart.quoted : z.price ? mad(z.price, lang) : t.cart.free}</li>)}</ul>
               {settings.large.pct > 0 && p.category !== "papier-peint" && <p className="note">{t.product.largeRule(settings.large.over, pct(settings.large.pct), settings.large.overMore, pct(settings.large.pctMore))}</p>}
               {p.fragile && <p className="note">{lang === "fr" ? `Verre : emballage renforcé, +${mad(settings.fragileExtra)} hors Oujda.` : `Glass: reinforced packing, +${mad(settings.fragileExtra, lang)} outside Oujda.`}</p>}

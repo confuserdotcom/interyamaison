@@ -1,6 +1,6 @@
 import Link from "@/components/site/Link";
 import { Pic } from "@/components/site/Pic";
-import { type Product, productUrl } from "@/lib/shop/catalog";
+import { type Product, onQuote, productUrl } from "@/lib/shop/catalog";
 import { PHOTOS } from "@/lib/photos";
 import type { Locale } from "@/lib/site";
 import { CardPrice } from "@/components/shop/CardPrice";
@@ -12,7 +12,7 @@ const wallPhoto = (p: Product) => p.images.find((i) => i.src !== PHOTOS.prayerCo
 
 /** Two wood pieces sold by size, their photographs edge to edge. Nothing at all until there are two. */
 export function WoodPair({ lang, products }: { lang: Locale; products: Product[] }) {
-  const two = products.filter((p) => p.category === "bois").flatMap((p) => { const photo = wallPhoto(p); return photo ? [{ p, photo }] : []; }).slice(0, 2);
+  const two = products.filter((p) => p.category === "bois" && !onQuote(p)).flatMap((p) => { const photo = wallPhoto(p); return photo ? [{ p, photo }] : []; }).slice(0, 2);
   if (two.length < 2) return null;
   return (
     <div className="wood-pair">

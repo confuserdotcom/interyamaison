@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "./seed";
+import { onQuote } from "@/lib/shop/catalog";
 import { DEFAULT_RATES } from "./pricing";
 import { type PromoForm, TURN_WINDOW_MS, WARN_PERCENT, parsePromoForm, previewPromo, promoStatus, splitByStatus, turnedSince } from "./promoAdmin";
 import type { Promotion } from "./promotions";
@@ -84,7 +85,7 @@ describe("parsePromoForm", () => {
 describe("previewPromo", () => {
   it("lists the products it covers, cheapest size before and after, with priceFor", () => {
     const pv = previewPromo({ ...base, scope: "categories", categories: ["miroirs"], value: 20 }, SEED_PRODUCTS, DEFAULT_RATES);
-    const mirrors = SEED_PRODUCTS.filter((p) => p.category === "miroirs" && p.active !== false);
+    const mirrors = SEED_PRODUCTS.filter((p) => p.category === "miroirs" && p.active !== false && !onQuote(p));
     expect(pv.rows.map((r) => r.slug).sort()).toEqual(mirrors.map((p) => p.slug).sort());
     for (const r of pv.rows) expect(r.after).toBe(r.before - Math.round(r.before * 0.2));
     expect(pv.custom).toBe(true);
@@ -94,12 +95,12 @@ describe("previewPromo", () => {
 
   it("ignores the dates, the switch and the code: it shows what the promotion would do", () => {
     const pv = previewPromo({ ...base, active: false, code: "HIVER", startsAt: "2030-01-01T00:00:00Z", endsAt: null }, SEED_PRODUCTS, DEFAULT_RATES);
-    expect(pv.rows.length).toBe(SEED_PRODUCTS.filter((p) => p.active !== false).length);
+    expect(pv.rows.length).toBe(SEED_PRODUCTS.filter((p) => p.active !== false && !onQuote(p)).length);
   });
 
   it(`warns from ${WARN_PERCENT} % off, and for an amount that takes as much off the cheapest piece`, () => {
     expect(previewPromo({ ...base, value: WARN_PERCENT }, SEED_PRODUCTS, DEFAULT_RATES).warn).toBe(true);
-    const cheapest = Math.min(...SEED_PRODUCTS.flatMap((p) => p.variants.map((v) => v.price)));
+    const cheapest = Math.min(...SEED_PRODUCTS.filter((p) => !onQuote(p)).flatMap((p) => p.variants.map((v) => v.price)));
     expect(previewPromo({ ...base, kind: "amount", value: Math.ceil(cheapest * 0.3) }, SEED_PRODUCTS, DEFAULT_RATES).warn).toBe(true);
     expect(previewPromo({ ...base, kind: "amount", value: 1 }, SEED_PRODUCTS, DEFAULT_RATES).warn).toBe(false);
   });

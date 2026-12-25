@@ -5,6 +5,7 @@
 import { RGB, tube } from "@/lib/neon/spectrum";
 import { type Finish, type Product, type Variant, NEON_RGB_DELTA } from "./catalog";
 import { FRESH } from "./fresh";
+import { ATELIER_PRODUCTS } from "./seedAtelier";
 
 /** a product's pictures (fresh.ts) */
 const pictures = (slug: string) => [...FRESH[slug]];
@@ -157,4 +158,5 @@ export const SEED_PRODUCTS: Product[] = [
     images: pictures("coin-priere-cnc"), description: { fr: "Tapis, chapelet et Coran rangés au même endroit, dans un bois ajouré.", en: "Prayer mat, beads and Quran kept in one place, in pierced wood." },
     materials: [{ fr: "MDF 10 mm", en: "10 mm MDF" }], leadDays: [4, 7], madeToOrder: true, rooms: ["chambre", "entree"],
   },
+  ...ATELIER_PRODUCTS,
 ];

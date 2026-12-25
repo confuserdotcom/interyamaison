@@ -134,6 +134,8 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
     const r = resolveConfiguration(p, { size: line.variant, finish: line.finish, choices: line.choices });
     if (!r.ok) return null;
     const v = p.variants.find((x) => x.id === r.configuration.size)!;
+    // a piece the atelier quotes has no price to charge (onQuote): it is asked for, never ordered (CON-457)
+    if (!v.price) return null;
     const f = finishOf(p, r.configuration.finish);
     const ch = r.configuration.choices;
     const q = priceFor({ from: "product", product: p, variant: v.id, finish: f?.id, choices: ch }, s.rates, deal);

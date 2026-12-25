@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/site";
  * the list price priceFor returned, never a number typed somewhere else.
  */
 export function Price({ unit, was, lang, approx = false, shown, className = "" }: {
-  /** the price to pay (after any promotion) */
+  /** the price to pay (after any promotion); 0 is a piece the atelier quotes (onQuote) */
   unit: number;
   /** the list price, when a promotion lowered it */
   was?: number;
@@ -19,6 +19,7 @@ export function Price({ unit, was, lang, approx = false, shown, className = "" }
   shown?: number;
   className?: string;
 }) {
+  if (!unit && !was) return <span className={`price price--quote ${className}`}>{lang === "fr" ? "Sur devis" : "On quote"}</span>;
   const a = approx ? "≈ " : "";
   const now = `${a}${mad(unit, lang)}`;
   // readers hear one sentence, never the moving number: the drawn price is hidden from them

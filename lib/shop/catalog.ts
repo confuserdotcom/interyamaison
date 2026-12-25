@@ -127,6 +127,12 @@ export const category = (id: string) => CATEGORIES.find((c) => c.id === id) ?? n
 
 export const productUrl = (lang: string, slug: string) => `/${lang}/produit/${slug}`;
 export const minPrice = (p: Product) => Math.min(...p.variants.map((x) => x.price));
+/**
+ * A piece with no price yet, every size at 0 DH: it is made for one wall, so the atelier quotes it (CON-457).
+ * It shows "on quote", asks for a phone number instead of filling the cart, and the checkout refuses it.
+ * The day the owner types a price in the admin, it sells like any other.
+ */
+export const onQuote = (p: Pick<Product, "variants">) => p.variants.every((x) => !x.price);
 
 /** room names as a shopper says them (the room pages' titles are about mirrors) */
 export const ROOM_LABELS: Record<RoomSlug, T> = {

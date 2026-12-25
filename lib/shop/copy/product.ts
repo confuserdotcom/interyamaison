@@ -24,6 +24,8 @@ const fr = {
   add: "Ajouter à ma commande",
   added: "Ajouté",
   buy: "Commander maintenant",
+  // a piece on quote: the form in place of the cart (CON-457)
+  ask: { cta: "Demander un devis", lead: "Le délai est donné avec le devis.", lede: "On prend les mesures avec vous, on vous donne le prix, puis on fabrique.", message: "Votre mur : largeur, hauteur, une idée…", about: (what: string) => `Devis pour ${what}` },
   largeDelivery: (over: number, n: string) => `Grande pièce, plus de ${over} cm : ${n} de livraison en plus.`,
   largeRule: (over: number, pct: number, more: number, pctMore: number) => `Pièce de plus de ${over} cm : ${pct} % de son prix en plus, ${pctMore} % au-delà de ${more} cm, à Oujda aussi.`,
   view3d: "Voir chez moi en 3D",
@@ -83,6 +85,8 @@ const en: ProductWords = {
   add: "Add to my order",
   added: "Added",
   buy: "Order now",
+  // a piece on quote: the form in place of the cart (CON-457)
+  ask: { cta: "Ask for a quote", lead: "The time to make it comes with the quote.", lede: "We take the measurements with you, give you the price, then make it.", message: "Your wall: width, height, an idea…", about: (what: string) => `Quote for ${what}` },
   largeDelivery: (over: number, n: string) => `Large piece, over ${over} cm: ${n} extra for delivery.`,
   largeRule: (over: number, pct: number, more: number, pctMore: number) => `Piece over ${over} cm: ${pct}% of its price extra, ${pctMore}% above ${more} cm, in Oujda too.`,
   view3d: "See it at home in 3D",

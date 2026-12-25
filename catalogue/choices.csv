@@ -32,3 +32,49 @@ papier-peint-zellige,Finition,Finish,Vert,Green,0,#3f6b5a,finish,green
 papier-peint-zellige,Finition,Finish,Bleu de Fès,Fez blue,0,#2f5d8a,finish,blue
 coin-priere-cnc,Finition,Finish,Bois naturel,Natural wood,0,#c9a77c,finish,oak
 coin-priere-cnc,Finition,Finish,Blanc,White,0,#f2eee6,finish,white
+mur-tv-niche,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+mur-tv-niche,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+mur-tv-niche,Teinte du bois,Wood tone,Gris,Grey,0,#8d8c8a,wood,grey
+mur-tv-niche,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+mur-tv-niche,Panneau de la TV,TV panel,Effet marbre blanc,White marble look,0,#ece9e4,panel,white
+mur-tv-niche,Panneau de la TV,TV panel,Effet marbre noir,Black marble look,0,#33312f,panel,dark
+mur-tv-niche,Panneau de la TV,TV panel,Bois,Wood,0,#8a6446,panel,plain
+mur-tv-tasseaux,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+mur-tv-tasseaux,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+mur-tv-tasseaux,Teinte du bois,Wood tone,Gris,Grey,0,#8d8c8a,wood,grey
+mur-tv-tasseaux,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+mur-tv-tasseaux,Panneau de la TV,TV panel,Effet marbre blanc,White marble look,0,#ece9e4,panel,white
+mur-tv-tasseaux,Panneau de la TV,TV panel,Effet marbre noir,Black marble look,0,#33312f,panel,dark
+mur-tv-tasseaux,Panneau de la TV,TV panel,Bois,Wood,0,#8a6446,panel,plain
+bardage-mural,Matière,Material,PVC,PVC,0,,matter,pvc
+bardage-mural,Matière,Material,Bois,Wood,0,,matter,wood
+bardage-mural,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+bardage-mural,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+bardage-mural,Teinte du bois,Wood tone,Gris,Grey,0,#8d8c8a,wood,grey
+bardage-mural,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+separation-niches,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+separation-niches,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+separation-niches,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+separation-ajouree,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+separation-ajouree,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+separation-ajouree,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+entree-lune,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+entree-lune,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+entree-lune,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+entree-lune,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+entree-lune,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+entree-demi-lune,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+entree-demi-lune,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+entree-demi-lune,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+entree-demi-lune,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+entree-demi-lune,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-hollywood,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-hollywood,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-rectangle-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-rectangle-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-goutte-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-goutte-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-nuage-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-nuage-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-salon-logo,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-salon-logo,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral

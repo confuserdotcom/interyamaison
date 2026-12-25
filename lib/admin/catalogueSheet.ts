@@ -206,7 +206,7 @@ export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResul
     const label = { fr: cell["size (fr)"], en: cell["size (en)"] };
     if (!label.fr || !label.en) { at("sizes", line, "the size is needed in French and in English."); continue; }
     const price = readDirhams(cell["price (DH)"], null);
-    if (price === null || price <= 0) { at("sizes", line, `price: a whole number of dirhams, like 1890 (now "${cell["price (DH)"]}").`); continue; }
+    if (price === null || price < 0) { at("sizes", line, `price: a whole number of dirhams, like 1890, or 0 on every size for a piece on quote (now "${cell["price (DH)"]}").`); continue; }
     const id = cell["size code"] || codeFrom(label.en);
     if (!CODE.test(id)) { at("sizes", line, `size code "${id}": lowercase letters, numbers and dashes.`); continue; }
     if (p.variants.some((v) => v.id === id)) { at("sizes", line, `${p.name} already has a size with code "${id}"; give this one another size code.`); continue; }
@@ -289,6 +289,7 @@ export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResul
         if (k !== "variants" || p.variants.length) problems.push(`${where(k)}, ${p.name}: ${m}`);
       }
     }
+    if (p.variants.some((v) => v.price) && p.variants.some((v) => !v.price)) problems.push(`sizes.csv, ${p.name}: some sizes have a price and others 0; write every price, or 0 on every size for a piece on quote.`);
     if (!p.variants.length) problems.push(`sizes.csv, ${p.name}: no size; every product needs at least one size with its price.`);
     if (hidden) p.active = false;
     // said, never refused: a product may sell an option its 3D view does not draw (CON-169)

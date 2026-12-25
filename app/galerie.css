@@ -1279,3 +1279,7 @@ html[data-going] { cursor: progress; }
 .pdp-clip-toggle svg { width: 18px; height: 18px; }
 .pdp-clip-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pdp-clip figcaption { color: var(--muted); font-size: 1rem; }
+
+/* a piece on quote: the form in place of the cart (CON-457) */
+.buy-ask { display: grid; gap: 12px; }
+.price--quote { white-space: nowrap; }

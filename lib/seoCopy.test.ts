@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES } from "./shop/catalog";
+import { CATEGORIES, onQuote } from "./shop/catalog";
 import { SEED_PRODUCTS } from "./shop/seed";
 import { mad as madRaw } from "./shop/money";
 import { lowestPrice, priced } from "./shop/pricing";
@@ -32,7 +32,7 @@ describe("category pages (CON-283)", () => {
 
   it("answers how much a made-to-measure mirror costs with the cheapest catalogue price", () => {
     const f = categoryFacts("miroirs", SEED_PRODUCTS);
-    const cheapest = Math.min(...SEED_PRODUCTS.filter((p) => p.category === "miroirs").map((p) => lowestPrice(priced(p)).unit));
+    const cheapest = Math.min(...SEED_PRODUCTS.filter((p) => p.category === "miroirs" && !onQuote(p)).map((p) => lowestPrice(priced(p)).unit));
     expect(f.from).toBe(cheapest);
     const q = categorySeo("miroirs", f, DEFAULT_SETTINGS, "fr").faq[0];
     expect(q.q).toBe("Combien coûte un miroir sur mesure ?");

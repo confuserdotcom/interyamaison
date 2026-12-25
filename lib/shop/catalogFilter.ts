@@ -3,6 +3,7 @@
  * built once and cached (CON-356); the browser applies them, so this is the one place that says
  * which piece a filter keeps. Pure, so it is tested.
  */
+/** min: the lowest price, 0 for a piece on quote, which no budget keeps: its price is not known */
 export type Filterable = { rooms: readonly string[]; min: number };
 export type Filters = { room?: string; budget?: string };
 
@@ -14,7 +15,7 @@ export function budgetBounds(budget?: string): [number | null, number | null] {
 
 export function keeps(p: Filterable, { room, budget }: Filters): boolean {
   const [lo, hi] = budgetBounds(budget);
-  return (!room || p.rooms.includes(room)) && (lo == null || p.min >= lo) && (hi == null || p.min < hi);
+  return (!room || p.rooms.includes(room)) && (p.min > 0 || (lo == null && hi == null)) && (lo == null || p.min >= lo) && (hi == null || p.min < hi);
 }
 
 /** the same filters with one of them changed (undefined removes it), as a query string ("" when none) */
@@ -44,7 +45,7 @@ export function keptBySearch(search: string, items: { r: readonly string[]; m: n
   const out: number[] = [];
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    if ((!room || it.r.indexOf(room) >= 0) && (lo === null || it.m >= lo) && (hi === null || it.m < hi)) out.push(i);
+    if ((!room || it.r.indexOf(room) >= 0) && (it.m > 0 || (lo === null && hi === null)) && (lo === null || it.m >= lo) && (hi === null || it.m < hi)) out.push(i);
   }
   return out;
 }

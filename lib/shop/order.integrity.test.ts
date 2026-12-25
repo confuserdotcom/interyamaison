@@ -3,7 +3,7 @@
 // These were known bugs, pinned with `it.fails` until CON-99 fixed them.
 
 import { describe, expect, it } from "vitest";
-import { type Product, finishOf } from "./catalog";
+import { type Product, finishOf, onQuote } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, catalogueLine, liveLines, priceLine, totals } from "./order";
 import { fromAddress } from "@/lib/design/document";
@@ -82,7 +82,7 @@ describe("CON-99 changes no price", () => {
   it("prices every seed product, size and finish as priceFor does", async () => {
     const { priceFor } = await import("./pricing");
     let n = 0;
-    for (const p of SEED_PRODUCTS) {
+    for (const p of SEED_PRODUCTS.filter((x) => !onQuote(x))) {
       for (const v of p.variants) {
         for (const f of [undefined, ...(p.finishes ?? [])]) {
           const want = priceFor({ from: "product", product: priced(p), variant: v.id, finish: f?.id }, DEFAULT_SETTINGS.rates);
@@ -93,6 +93,12 @@ describe("CON-99 changes no price", () => {
       }
     }
     expect(n).toBeGreaterThan(50);
+  });
+  it("refuses a piece on quote, whatever price the browser sends (CON-457)", () => {
+    const quoted = SEED_PRODUCTS.filter(onQuote);
+    expect(quoted.length).toBeGreaterThan(0);
+    for (const p of quoted) for (const v of p.variants)
+      expect(priceLine({ ...line(), slug: p.slug, variant: v.id, finish: undefined, unit: 100 }, PRODUCTS, DEFAULT_SETTINGS), p.slug).toBeNull();
   });
 });
 
