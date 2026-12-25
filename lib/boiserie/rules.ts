@@ -23,6 +23,7 @@ const WHY = {
   textileWork: ["Le plaquage textile va sur un mur ou une tête de lit.", "Upholstery goes on a wall or a headboard."],
   textileWet: ["Pas de tissu dans une pièce d’eau.", "No fabric in a wet room."],
   screenWork: ["Un claustra laisse passer la lumière : il ne ferme pas un meuble.", "A cut screen lets light through: it cannot close a unit."],
+  divider: ["Une séparation laisse passer le jour : tasseaux, claustra ou casiers lisses.", "A divider lets daylight through: slats, cut screen or plain boxes."],
   wallOnly: ["Ce style habille un mur, pas un meuble.", "This style dresses a wall, not a unit."],
   fabric: ["Le tissu va avec le plaquage textile.", "Fabric goes with the upholstered style."],
   onlyFabric: ["Le plaquage textile se fait en tissu.", "The upholstered style is made in fabric."],
@@ -46,6 +47,7 @@ export function why<K extends Key>(w: Wall, key: K, value: Values[K]): Why | nul
     case "room": return info.rooms.includes(value as Room) ? null : "room";
     case "panel": {
       const p = value as Panel;
+      if (w.work === "separation") return p === "slats" || p === "screen" || p === "smooth" ? null : "divider";
       if (p === "textile") return !(w.work === "mur" || w.work === "lit") ? "textileWork" : isWet(w) ? "textileWet" : null;
       if (p === "screen") return w.work === "entree" || w.work === "mur" || w.work === "tv" || w.work === "lit" ? null : "screenWork";
       if (p === "dado") return w.work === "mur" || w.work === "entree" ? null : "wallOnly";

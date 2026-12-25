@@ -7,6 +7,7 @@ import { type NeonColor, TUBES, TUBE_IDS, neonHex, parseNeonColor } from "@/lib/
 import { toCurrentLink } from "@/lib/linkVersion";
 import { LAYOUT, neonLines, wordsBox } from "@/lib/neon/size";
 import { type NeonIcon, iconTube, neonIcons } from "@/lib/neon/icons";
+import { type Wall, madeCode, nearStyle, nearWood, readMade, withFinish } from "@/lib/boiserie";
 import { photoRef } from "@/lib/uploads/photo";
 
 export type { NeonColor };
@@ -53,7 +54,8 @@ export const artworkName = (art: string, lang: "fr" | "en") => ARTWORK_NAME[lang
 /** icon: a shape beside the words, after them unless iconAt is "start" (CON-266) */
 export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; color2?: NeonColor; icon?: NeonIcon; iconAt?: "start"; width: number; backing: NeonBacking; outdoor: boolean; glow: number; fx: NeonFx; image?: string };
 export type ArtSpec = { kind: "art"; art: string; image?: string; width: number; height: number; frame: ArtFrame };
-export type WoodSpec = { kind: "wood"; style: WoodStyle; wood: Wood; width: number; height: number; led: boolean };
+/** made: a wall or a piece of furniture composed in wood (lib/boiserie/made.ts); style and wood are then the nearest plain ones */
+export type WoodSpec = { kind: "wood"; style: WoodStyle; wood: Wood; width: number; height: number; led: boolean; made?: string };
 export type PaperSpec = { kind: "wallpaper"; pattern: Pattern; color: PaperColor; area: number; hanging: boolean; image?: string };
 export type PieceSpec = NeonSpec | ArtSpec | WoodSpec | PaperSpec;
 export type PieceKind = PieceSpec["kind"];
@@ -83,6 +85,11 @@ export function defaultPiece(kind: PieceKind): PieceSpec {
   }
 }
 
+/** a composed wall as the studio's piece of wood */
+export const woodOf = (w: Wall): WoodSpec => ({ kind: "wood", style: nearStyle(w.panel), wood: nearWood(w.wood), width: w.width, height: w.height, led: w.light.includes("top"), made: madeCode(w) });
+/** what was composed, null for a plain wood wall */
+export const madeOf = (p: WoodSpec): Wall | null => readMade(p.made, p.width, p.height);
+
 export function pieceFromQuery(kind: PieceKind, link: URLSearchParams): PieceSpec {
   const q = toCurrentLink(link);
   const d = defaultPiece(kind);
@@ -101,9 +108,13 @@ export function pieceFromQuery(kind: PieceKind, link: URLSearchParams): PieceSpe
     case "art":
       return { kind: "art", art: q.get("art") && ARTWORKS[q.get("art")!] ? q.get("art")! : d.art, image: safeImage(q.get("img")),
         width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.art.width), height: clamp(num(q.get("h"), d.height), PIECE_LIMITS.art.height), frame: pick(q.get("frame"), artFrames, d.frame) };
-    case "wood":
+    case "wood": {
+      // mw: the finish picked on a product's page, over the one it is drawn in
+      const made = readMade(withFinish(q.get("made"), q.get("mw")), num(q.get("w"), d.width), num(q.get("h"), d.height));
+      if (made) return woodOf(made);
       return { kind: "wood", style: pick(q.get("style"), woodStyles, d.style), wood: pick(q.get("wood"), woods, d.wood),
         width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.wood.width), height: clamp(num(q.get("h"), d.height), PIECE_LIMITS.wood.height), led: q.get("led") === "1" };
+    }
     case "wallpaper":
       return { kind: "wallpaper", pattern: pick(q.get("pattern"), patterns, d.pattern), color: pick(q.get("color"), paperColors, d.color),
         area: clamp(num(q.get("area"), d.area), PIECE_LIMITS.wallpaper.area), hanging: q.get("pose") !== "0", image: safeImage(q.get("img")) };
@@ -115,7 +126,7 @@ export function pieceToQuery(p: PieceSpec): string {
   switch (p.kind) {
     case "neon": q.set("text", p.text); q.set("font", p.font); q.set("color", p.color.replace("#", "")); q.set("w", String(p.width)); q.set("backing", p.backing); if (p.outdoor) q.set("out", "1"); if (p.glow < 100) q.set("glow", String(p.glow)); if (p.fx !== "steady") q.set("fx", p.fx); if (neonSecondColor(p)) q.set("c2", neonSecondColor(p)!.replace("#", "")); if (neonIcon(p)) { q.set("icon", neonIcon(p)!); if (p.iconAt === "start") q.set("ia", "start"); } if (p.image) q.set("img", p.image); break;
     case "art": q.set("art", p.art); q.set("w", String(p.width)); q.set("h", String(p.height)); q.set("frame", p.frame); if (p.image) q.set("img", p.image); break;
-    case "wood": q.set("style", p.style); q.set("wood", p.wood); q.set("w", String(p.width)); q.set("h", String(p.height)); if (p.led) q.set("led", "1"); break;
+    case "wood": q.set("style", p.style); q.set("wood", p.wood); q.set("w", String(p.width)); q.set("h", String(p.height)); if (p.led) q.set("led", "1"); if (p.made) q.set("made", p.made); break;
     case "wallpaper": q.set("pattern", p.pattern); q.set("color", p.color); q.set("area", String(p.area)); if (!p.hanging) q.set("pose", "0"); if (p.image) q.set("img", p.image); break;
   }
   return q.toString();

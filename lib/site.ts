@@ -9,7 +9,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://interyamai
 
 export const CONTACT_EMAIL = "contact.interya@gmail.com";
 
-export const shapeIds = ["arch", "round", "rect", "oval", "capsule", "organic", "wavy", "sun"] as const;
+export const shapeIds = ["arch", "round", "rect", "oval", "capsule", "organic", "wavy", "sun", "halfmoon", "drop", "cloud"] as const;
 export type ShapeId = (typeof shapeIds)[number];
 export const frameIds = ["brass", "oak", "walnut", "black"] as const;
 export type FrameId = (typeof frameIds)[number];
@@ -57,7 +57,7 @@ const fr = {
     frame: "Cadre",
     glass: "Verre",
     options: "Options",
-    shapes: { arch: "Arche", round: "Ronde", rect: "Rectangle", oval: "Ovale", capsule: "Capsule", organic: "Organique", wavy: "Ondulée", sun: "Soleil" },
+    shapes: { arch: "Arche", round: "Ronde", rect: "Rectangle", oval: "Ovale", capsule: "Capsule", organic: "Organique", wavy: "Ondulée", sun: "Soleil", halfmoon: "Demi-lune", drop: "Goutte", cloud: "Nuage" },
     frames: { brass: "Laiton brossé", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" },
     glasses: { clear: "Clair", bronze: "Bronze", smoked: "Fumé" },
     led: "Éclairage LED",
@@ -133,9 +133,9 @@ const fr = {
     raised: "Verre surélevé",
     double: "Double filet",
     lineHint: "Un second filet fin court à l'intérieur du cadre.",
-    ledsPanel: { none: "Sans", back: "Derrière le cadre", front: "Autour du miroir" },
+    ledsPanel: { none: "Sans", back: "Derrière le cadre", front: "Autour du miroir", bulbs: "Ampoules" },
     bevel: "Bord biseauté",
-    leds: { none: "Sans", back: "Rétroéclairé", front: "En façade" },
+    leds: { none: "Sans", back: "Rétroéclairé", front: "En façade", bulbs: "Ampoules" },
     tone: "Teinte de la lumière",
     tones: { warm: "Chaude", neutral: "Neutre", cool: "Froide" },
     mount: "Pose",
@@ -250,7 +250,7 @@ const en: typeof fr = {
     frame: "Frame",
     glass: "Glass",
     options: "Options",
-    shapes: { arch: "Arch", round: "Round", rect: "Rectangle", oval: "Oval", capsule: "Capsule", organic: "Organic", wavy: "Wavy", sun: "Sun" },
+    shapes: { arch: "Arch", round: "Round", rect: "Rectangle", oval: "Oval", capsule: "Capsule", organic: "Organic", wavy: "Wavy", sun: "Sun", halfmoon: "Half-moon", drop: "Drop", cloud: "Cloud" },
     frames: { brass: "Brushed brass", oak: "Light oak", walnut: "Walnut", black: "Matt black" },
     glasses: { clear: "Clear", bronze: "Bronze", smoked: "Smoked" },
     led: "LED lighting",
@@ -326,9 +326,9 @@ const en: typeof fr = {
     raised: "Raised glass",
     double: "Double line",
     lineHint: "A second, thin line runs inside the frame.",
-    ledsPanel: { none: "None", back: "Behind the frame", front: "Around the mirror" },
+    ledsPanel: { none: "None", back: "Behind the frame", front: "Around the mirror", bulbs: "Bulbs" },
     bevel: "Bevelled edge",
-    leds: { none: "None", back: "Backlit", front: "Front-lit" },
+    leds: { none: "None", back: "Backlit", front: "Front-lit", bulbs: "Bulbs" },
     tone: "Light tone",
     tones: { warm: "Warm", neutral: "Neutral", cool: "Cool" },
     mount: "Mounting",

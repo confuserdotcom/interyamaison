@@ -1,4 +1,4 @@
-import { WORKS, type Storage, type Wall } from "./options";
+import { type Panel, WORKS, type Storage, type Wall } from "./options";
 import { holds } from "./rules";
 
 /**
@@ -24,6 +24,10 @@ export type Layout = {
   /** the undersides that glow */
   under: Rect[];
 };
+
+/** the style the doors and drawers wear: plain in front of a slatted wall, where slats on slats could not be told apart (CON-457) */
+export const frontStyle = (w: Pick<Wall, "work" | "panel">): Panel =>
+  w.panel === "slats" && WORKS[w.work].wall ? "smooth" : w.panel === "screen" || w.panel === "dado" || w.panel === "textile" ? "frames" : w.panel;
 
 const FRONT: Partial<Record<Storage, FrontKind>> = { doors: "door", slides: "slide", glass: "glass", mirrored: "mirrored", drawers: "drawer" };
 
@@ -164,6 +168,26 @@ export function layout(w: Wall): Layout {
       out.boards.push({ x: -1, y: 85, w: W + 2, h: 3 });
       prop("basin", { x: middle(46), y: 88, w: 46, h: 13 });
       if (w.mirror !== "none") prop("mirror", { x: W / 2, y: 186, w: 0, h: 0 });
+      break;
+    }
+    case "separation": {
+      // blades with daylight between them; the niches are boxes held at different heights
+      const tops = w.panel === "smooth";
+      if (w.panel === "screen") out.panel = { x: 0, y: 0, w: W, h: H };
+      else if (tops) out.bodies.push({ x: 0, y: 0, w: 4, h: H }, { x: W - 4, y: 0, w: 4, h: H });
+      const rows = Math.max(3, Math.round((H - 30) / 45)), wide = tops ? W * 0.62 : Math.min(48, W * 0.45);
+      if (has("niches")) for (let k = 0; k < rows; k += tops ? 1 : 2) bay({ x: k % (tops ? 2 : 4) ? W - wide - 2 : 2, y: 18 + (k * (H - 30)) / rows, w: wide, h: tops ? 34 : 32 });
+      if (w.panel === "slats") {
+        // a blade stops under a niche and starts again over it
+        const n = Math.max(3, Math.round(W / 11));
+        for (let i = 0; i < n; i++) {
+          const x = (i * (W - 4)) / (n - 1);
+          let foot = 0;
+          for (const b of out.bays.filter((b) => i && i < n - 1 && x + 4 > b.x && x < b.x + b.w)) { if (b.y > foot) out.bodies.push({ x, y: foot, w: 4, h: b.y - foot }); foot = b.y + b.h; }
+          out.bodies.push({ x, y: foot, w: 4, h: H - foot });
+        }
+      }
+      if (has("shelves")) for (let k = tops && !has("niches") ? 0 : 1; k < rows; k += tops && !has("niches") ? 1 : 2) out.boards.push({ x: 2, y: 18 + (k * (H - 30)) / rows, w: W - 4, h: 3 });
       break;
     }
     case "cuisine": {

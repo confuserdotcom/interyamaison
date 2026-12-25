@@ -30,7 +30,7 @@ export const styleLook = (panel: Panel) => `/ambiance/style-${panel}.webp`;
 /** each piece in a picture, the entrance and the TV wall among the walls above */
 export const PIECES: { work: Work; src: string }[] = [
   { work: "tv", src: wallLook("tv", "walnut") },
-  ...(["lit", "dressing", "biblio", "cuisine", "vasque", "bureau", "commode", "niche"] as const).map((work) => ({ work, src: `/ambiance/piece-${work}.webp` })),
+  ...(["lit", "dressing", "biblio", "cuisine", "vasque", "bureau", "commode", "niche", "separation"] as const).map((work) => ({ work, src: `/ambiance/piece-${work}.webp` })),
 ];
 /** a piece to choose, in a picture; plain wall cladding has the living room of the styles */
 export const workLook = (work: Work) => (work === "entree" ? wallLook("entree", "walnut") : PIECES.find((p) => p.work === work)?.src ?? styleLook("slats"));

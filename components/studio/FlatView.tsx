@@ -3,7 +3,8 @@
 import { type MirrorSpec, hasPanel, insetOutline, isOpen, outerOutline, shapeOutline, spacerPoints, spots } from "@/lib/mirror";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Box, furnitureOf, wallOf } from "@/lib/placement";
-import { type PieceSpec, neonHex } from "@/lib/shop/pieces";
+import { finishColour } from "@/lib/boiserie";
+import { type PieceSpec, madeOf, neonHex } from "@/lib/shop/pieces";
 import { NEON_FAMILY } from "@/components/neon/faces";
 import type { NeonIcon } from "@/lib/neon/icons";
 import { neonText } from "@/lib/neon/spacing";
@@ -64,7 +65,7 @@ export function FlatView({ spec, piece, box, rot = 0, others = [], note }: { spe
           <g transform={`rotate(${rot} ${sx(box.x)} ${sy(box.y + box.h / 2)})`}>
             <rect
               x={sx(box.x - box.w / 2)} y={sy(box.y + box.h)} width={box.w} height={box.h}
-              fill={piece.kind === "neon" ? "rgba(0,0,0,0.04)" : piece.kind === "wood" ? "#a27a52" : "#efe7da"}
+              fill={piece.kind === "neon" ? "rgba(0,0,0,0.04)" : piece.kind === "wood" ? (piece.made ? finishColour(madeOf(piece)!.wood) : "#a27a52") : "#efe7da"}
               stroke={piece.kind === "neon" ? neonHex(piece.color) : frame} strokeWidth={piece.kind === "neon" ? 2 : 3}
             />
             {piece.kind === "neon" && (

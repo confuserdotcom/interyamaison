@@ -5,7 +5,7 @@
 // test values until the owner sets the real ones.
 
 import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount, fromQuery, toQuery } from "@/lib/mirror";
-import { type CategoryId, type Finish, type Product, type Variant, finishOf } from "./catalog";
+import { type CategoryId, type Finish, type Product, type Variant, finishOf, onQuote } from "./catalog";
 import { type Choices, choicesDelta, defaultChoices, resolveChoices } from "./choices";
 import { type PieceSpec, bentLines, neonSecondColor, neonTubeM, pieceFromQuery, pieceToQuery } from "./pieces";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
@@ -95,7 +95,7 @@ const est = (raw: number, min: number, spread: number, lines: Estimate["lines"])
  */
 const CUT_AS: Record<MirrorSpec["shape"], keyof Rates["mirror"]["shapeExtra"]> = {
   arch: "arch", round: "round", rect: "rect", oval: "oval", sun: "sun", organic: "organic",
-  capsule: "oval", wavy: "organic", custom: "organic",
+  capsule: "oval", wavy: "organic", custom: "organic", halfmoon: "arch", drop: "organic", cloud: "organic",
 };
 
 export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimate {
@@ -349,6 +349,9 @@ function listQuote(c: PriceConfig, r: Rates): { q: Quote; scope: LineScope } {
     return { q: fixed(v.price + (f?.delta ?? 0) + choicesDelta(p, ch), Math.max(1, c.qty ?? 1), v.id, f?.id, ch), scope: { category: p.category, slug: p.slug, estimate: false } };
   }
   const x = c.spec;
+  // composed furniture, and a piece the shop sells on quote: the atelier gives the price (CON-457)
+  if ((!isMirror(x) && x.kind === "wood" && x.made) || (c.product && onQuote(c.product)))
+    return { q: fixed(0, Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1))), scope: { category: c.product?.category ?? STUDIO_FAMILY[isMirror(x) ? "mirror" : x.kind], slug: c.product?.slug ?? null, estimate: false } };
   const qty = Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1));
   const own = c.product ? fromProduct(c.product, x, r) : null;
   if (c.product && own) {

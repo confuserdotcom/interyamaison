@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/site";
  * rules.ts, the drawing in layout.ts, the message in text.ts. The owner hides any of them in the admin
  * (lib/shop/options.ts), so an id is never renamed.
  */
-export const works = ["entree", "mur", "tv", "lit", "niche", "biblio", "bureau", "commode", "dressing", "vasque", "cuisine"] as const;
+export const works = ["entree", "mur", "tv", "lit", "niche", "biblio", "bureau", "commode", "dressing", "vasque", "cuisine", "separation"] as const;
 export const rooms = ["salon", "entree", "chambre", "bureau", "enfant", "bain", "cuisine"] as const;
 export const panels = ["slats", "flute", "geo", "frames", "smooth", "clad", "dado", "screen", "textile"] as const;
 export const materials = ["veneer", "solid", "melamine", "laminate", "lacquer", "fabric"] as const;
@@ -14,7 +14,7 @@ export const cores = ["standard", "hydro"] as const;
 export const storages = ["niches", "shelves", "doors", "slides", "glass", "mirrored", "drawers", "rail", "soft"] as const;
 export const openings = ["groove", "push", "handle", "grip"] as const;
 export const lights = ["top", "niches", "under", "around"] as const;
-export const mirrorShapes = ["round", "arch", "capsule", "organic", "none"] as const;
+export const mirrorShapes = ["round", "arch", "capsule", "organic", "halfmoon", "rect", "drop", "cloud", "none"] as const;
 export const families = ["walnuts", "oaks", "greys", "lights", "deeps", "marbles", "fabrics"] as const;
 
 export type Work = (typeof works)[number];
@@ -107,6 +107,7 @@ export const WORKS: Record<Work, Info> = {
   commode: { panel: "flute", rooms: ["chambre", "entree", "salon", "enfant"], width: r(60, 220, 140), height: r(60, 130, 85), storage: ["niches", "doors", "glass", "drawers", "soft"], start: ["drawers", "soft"], wall: false, unit: false },
   dressing: { panel: "smooth", rooms: ["chambre", "entree", "enfant"], width: r(80, 500, 260), height: r(180, 300, 250), storage: ["niches", "shelves", ...doors, "drawers", "rail", "soft"], start: ["doors", "drawers", "rail", "soft"], wall: false, unit: false },
   vasque: { panel: "flute", rooms: ["bain"], width: r(50, 240, 120), height: r(35, 90, 50), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers", "soft"], wall: false, unit: false },
+  separation: { panel: "slats", rooms: ["entree", "salon", "bureau", "cuisine"], width: r(60, 300, 120), height: r(200, 300, 250), storage: ["niches", "shelves"], start: ["niches"], wall: false, unit: false },
   cuisine: { panel: "smooth", rooms: ["cuisine", "salon"], width: r(150, 600, 340), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["doors", "drawers", "soft"], wall: false, unit: false },
 };
 /** step of the size sliders, in cm */
@@ -127,7 +128,7 @@ export const START: Wall = {
 
 const names = <K extends string>(o: Record<K, readonly [string, string]>, i: 0 | 1) => Object.fromEntries(Object.entries<readonly [string, string]>(o).map(([k, v]) => [k, v[i]])) as Record<K, string>;
 const W = {
-  works: { entree: ["Entrée", "Entrance"], mur: ["Habillage mural", "Wall cladding"], tv: ["Meuble TV", "TV wall"], lit: ["Tête de lit", "Headboard"], niche: ["Niche", "Niche"], biblio: ["Bibliothèque", "Bookcase"], bureau: ["Bureau", "Desk"], commode: ["Commode", "Chest of drawers"], dressing: ["Dressing, placard", "Wardrobe"], vasque: ["Meuble de salle de bain", "Bathroom unit"], cuisine: ["Cuisine", "Kitchen"] },
+  works: { entree: ["Entrée", "Entrance"], mur: ["Habillage mural", "Wall cladding"], tv: ["Meuble TV", "TV wall"], lit: ["Tête de lit", "Headboard"], niche: ["Niche", "Niche"], biblio: ["Bibliothèque", "Bookcase"], bureau: ["Bureau", "Desk"], commode: ["Commode", "Chest of drawers"], dressing: ["Dressing, placard", "Wardrobe"], vasque: ["Meuble de salle de bain", "Bathroom unit"], cuisine: ["Cuisine", "Kitchen"], separation: ["Séparation", "Room divider"] },
   rooms: { salon: ["Salon", "Living room"], entree: ["Entrée, couloir", "Hallway"], chambre: ["Chambre", "Bedroom"], bureau: ["Bureau", "Office"], enfant: ["Chambre d’enfant", "Child’s room"], bain: ["Salle de bain", "Bathroom"], cuisine: ["Cuisine", "Kitchen"] },
   panels: { slats: ["Tasseaux", "Slats"], flute: ["Cannelé", "Fluted"], geo: ["Panneaux géométriques", "Geometric panels"], frames: ["Moulures", "Mouldings"], smooth: ["Aplat lisse", "Smooth"], clad: ["Bardage", "Boarding"], dado: ["Soubassement", "Half-height panels"], screen: ["Claustra", "Cut screen"], textile: ["Plaquage textile", "Upholstered"] },
   materials: { veneer: ["Placage bois naturel", "Natural wood veneer"], solid: ["Bois massif", "Solid wood"], melamine: ["MDF mélaminé", "Melamine MDF"], laminate: ["Stratifié décor", "Decor laminate"], lacquer: ["MDF laqué", "Lacquered MDF"], fabric: ["Tissu", "Fabric"] },
@@ -135,7 +136,7 @@ const W = {
   storage: { niches: ["Niches ouvertes", "Open niches"], shelves: ["Étagères", "Shelves"], doors: ["Portes battantes", "Hinged doors"], slides: ["Portes coulissantes", "Sliding doors"], glass: ["Portes vitrées", "Glass doors"], mirrored: ["Portes miroir", "Mirror doors"], drawers: ["Tiroirs", "Drawers"], rail: ["Penderie", "Hanging rail"], soft: ["Fermeture amortie", "Soft close"] },
   openings: { groove: ["Sans poignée, à gorge", "Handleless groove"], push: ["Push", "Push to open"], handle: ["Poignée en applique", "Surface handle"], grip: ["Prise de main", "Cut-out grip"] },
   lights: { top: ["En haut", "Along the top"], niches: ["Dans les niches", "In the niches"], under: ["Sous le meuble", "Under the unit"], around: ["Autour du miroir", "Around the mirror"] },
-  mirrors: { round: ["Rond", "Round"], arch: ["Arche", "Arch"], capsule: ["Capsule", "Capsule"], organic: ["Organique", "Organic"], none: ["Sans miroir", "No mirror"] },
+  mirrors: { round: ["Rond", "Round"], arch: ["Arche", "Arch"], capsule: ["Capsule", "Capsule"], organic: ["Organique", "Organic"], halfmoon: ["Demi-lune", "Half-moon"], rect: ["Rectangle", "Rectangle"], drop: ["Goutte", "Drop"], cloud: ["Nuage", "Cloud"], none: ["Sans miroir", "No mirror"] },
   families: { walnuts: ["Noyers", "Walnuts"], oaks: ["Chênes", "Oaks"], greys: ["Bois grisés", "Greyed woods"], lights: ["Unis clairs", "Light plains"], deeps: ["Unis soutenus", "Deep plains"], marbles: ["Marbres", "Marbles"], fabrics: ["Tissus", "Fabrics"] },
 } as const;
 const unit = { entree: ["Console suspendue", "Floating console"], tv: ["Meuble bas suspendu", "Floating low unit"], lit: ["Chevets suspendus", "Floating bedside units"] } as const;

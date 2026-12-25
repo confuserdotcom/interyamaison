@@ -1,14 +1,18 @@
 import type { CSSProperties } from "react";
 import { type MirrorShape, type Wall, finishPaint, isPale } from "@/lib/boiserie";
-import type { Front, Layout, Prop, Rect } from "@/lib/boiserie/layout";
+import { type Front, type Layout, type Prop, type Rect, frontStyle } from "@/lib/boiserie/layout";
+import { outline } from "@/lib/mirror";
 import type { Locale } from "@/lib/site";
 
+/** an outline of the 3D studio as a path in its own box, in cm */
+const path = (s: "halfmoon" | "rect" | "drop" | "cloud", w: number, h: number) => ({ w, h, d: `M${outline(s, w, h, 72).map(([x, y]) => `${(x * 100 + w / 2).toFixed(1)} ${(h / 2 - y * 100).toFixed(1)}`).join("L")}Z` });
 /** each mirror in cm: its box and its outline, drawn in that box */
 const MIRRORS: Record<Exclude<MirrorShape, "none">, { w: number; h: number; d: string }> = {
   round: { w: 90, h: 90, d: "M45 0A45 45 0 1 1 45 90A45 45 0 1 1 45 0Z" },
   arch: { w: 76, h: 128, d: "M0 128V38A38 38 0 0 1 76 38V128Z" },
   capsule: { w: 62, h: 128, d: "M0 31A31 31 0 0 1 62 31V97A31 31 0 0 1 0 97Z" },
   organic: { w: 92, h: 108, d: "M30 5C52 -5 79 3 87 27C95 50 92 75 77 92C62 109 33 112 16 97C-1 82 -3 58 5 38C10 24 17 11 30 5Z" },
+  halfmoon: path("halfmoon", 60, 120), rect: path("rect", 100, 70), drop: path("drop", 65, 100), cloud: path("cloud", 110, 75),
 };
 
 /** the outline alone, for the buttons that pick a shape */
@@ -97,7 +101,7 @@ function Opening({ f, i, wall, open, lang, onToggle }: { f: Front; i: number; wa
       aria-expanded={open} aria-label={`${NAMES[lang][f.kind]} ${i + 1}`} onClick={onToggle}
     >
       <span className="ws-well" data-inside={f.kind === "drawer" ? "drawer" : f.inside} />
-      <span className="ws-leaf ws-face" data-panel={wall.panel} data-pale={isPale(wall.wood)}><span className="ws-grip" /></span>
+      <span className="ws-leaf ws-face" data-panel={frontStyle(wall)} data-pale={isPale(wall.wood)}><span className="ws-grip" /></span>
     </button>
   );
 }

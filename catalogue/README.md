@@ -82,7 +82,7 @@ One line per size. Put a product's sizes one under the other: under the first li
 |---|---|
 | product | The product's id or its name. |
 | size (fr) / (en) | What the client reads: `60 × 90 cm`, `Ø 80 cm`. |
-| price (DH) | The price the client pays for this size, in whole dirhams. |
+| price (DH) | The price the client pays for this size, in whole dirhams. Write 0 for **every** size of a product to sell it on quote: the page shows « Sur devis » and a request form, and it cannot be ordered until a price is typed. |
 | details (fr) / (en) | Optional: weight, thickness… `60 × 90 cm, 9 kg`. |
 | size code | Leave empty. |
 

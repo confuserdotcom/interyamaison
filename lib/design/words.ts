@@ -1,10 +1,11 @@
 // A design's pieces in words, the same in the studio, the cart, the admin and a quote.
 import { PL } from "@/components/studio/studioCopy";
+import { opens, wallWords } from "@/lib/boiserie";
 import { type MirrorSpec, isRound } from "@/lib/mirror";
 import { colorLabel, isTube, nearestLed } from "@/lib/neon/spectrum";
 import { designRows } from "@/lib/requests/design";
 import { studioWords } from "@/lib/shop/copy/studio";
-import { type PieceSpec, artworkName, neonHeight, neonIcon, neonSecondColor } from "@/lib/shop/pieces";
+import { type PieceSpec, artworkName, madeOf, neonHeight, neonIcon, neonSecondColor } from "@/lib/shop/pieces";
 import { type Locale, dicts, shapeName } from "@/lib/site";
 import { type DesignDocument, type DesignItem, mirrorSpecOf } from "./document";
 
@@ -20,7 +21,8 @@ export function itemName(item: DesignItem, lang: Locale): string {
       return `${type}${lang === "fr" ? ", forme" : ""} ${shape}, ${size}${p.qty > 1 ? ` (× ${p.qty})` : ""}`;
     }
     case "neon": return `${type} « ${p.image ? PL[lang].neon.drawing : p.text.replace(/\n/g, " / ")} »`;
-    case "art": case "wood": return `${type} ${p.width} × ${p.height} cm`;
+    case "wood": { const made = madeOf(p); return `${made ? wallWords(lang).works[made.work] : type} ${p.width} × ${p.height} cm`; }
+    case "art": return `${type} ${p.width} × ${p.height} cm`;
     case "wallpaper": return `${type}, ${PL[lang].paper.patterns[p.pattern].toLowerCase()}`;
   }
 }
@@ -40,13 +42,25 @@ function neonExtras(p: Extract<PieceSpec, { kind: "neon" }>, lang: Locale): [str
  */
 const option = (on: boolean, words: string): [string, string][] => (on ? [["Option", words]] : []);
 
+/** a composed piece, the answers of the composer line by line */
+function madeRows(p: Extract<PieceSpec, { kind: "wood" }>, lang: Locale): [string, string][] {
+  const w = madeOf(p), t = wallWords(lang), fr = lang === "fr";
+  if (!w) return [];
+  const held = [w.unit ? t.unit[w.work] : undefined, ...w.storage.map((x) => t.storage[x])].filter(Boolean).join(", ");
+  return [
+    [fr ? "Ouvrage" : "Piece", t.works[w.work]], [fr ? "Style" : "Style", t.panels[w.panel]], [fr ? "Finition" : "Finish", `${t.woods[w.wood]}, ${t.materials[w.material]}`],
+    ...(held ? [[fr ? "Rangements" : "Storage", held] as [string, string]] : []), ...(opens(w) ? [[fr ? "Ouverture" : "Opening", t.openings[w.opening]] as [string, string]] : []),
+    [dicts[lang].studio.dimensions, `${w.width} × ${w.height} cm`], ...(w.light.length ? [["LED", w.light.map((l) => t.lights[l]).join(", ")] as [string, string]] : []),
+  ];
+}
+
 /** a piece other than a mirror, line by line */
 export function pieceRows(piece: PieceSpec, lang: Locale): [string, string][] {
   const pl = PL[lang];
   switch (piece.kind) {
     case "neon": return [[lang === "fr" ? "Texte" : "Text", piece.image ? pl.neon.drawing : `« ${piece.text.replace(/\n/g, " / ")} »`], [pl.neon.font, pl.neon.fonts[piece.font]], [pl.neon.color, isTube(piece.color) || piece.color === "rgb" ? colorLabel(piece.color, lang) : `${colorLabel(piece.color, lang)} (${nearestLed(piece.color).tube.label[lang]})`], ...neonExtras(piece, lang), [dicts[lang].studio.dimensions, `${piece.width} × ${neonHeight(piece)} cm`], [pl.neon.backing, pl.neon.backings[piece.backing]], ...option(piece.outdoor, pl.neon.outdoor), ...(piece.fx === "steady" ? [] : [[pl.neon.fx, pl.neon.fxs[piece.fx]] as [string, string]])];
     case "art": return [[pl.art.art, piece.image ? pl.art.own : artworkName(piece.art, lang)], [pl.art.size, `${piece.width} × ${piece.height} cm`], [pl.art.frame, pl.art.frames[piece.frame]]];
-    case "wood": return [[pl.wood.style, pl.wood.styles[piece.style]], [pl.wood.wood, pl.wood.woods[piece.wood]], [dicts[lang].studio.dimensions, `${piece.width} × ${piece.height} cm`], ...option(piece.led, pl.wood.led)];
+    case "wood": if (piece.made) return madeRows(piece, lang); return [[pl.wood.style, pl.wood.styles[piece.style]], [pl.wood.wood, pl.wood.woods[piece.wood]], [dicts[lang].studio.dimensions, `${piece.width} × ${piece.height} cm`], ...option(piece.led, pl.wood.led)];
     case "wallpaper": return [[pl.paper.pattern, pl.paper.patterns[piece.pattern]], [pl.paper.color, pl.paper.colors[piece.color]], [pl.paper.area, `${piece.area} m²`], ...(piece.hanging ? option(true, pl.paper.hanging) : option(true, lang === "fr" ? "Sans pose" : "Not hung by the atelier"))];
   }
 }

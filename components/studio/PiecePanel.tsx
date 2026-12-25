@@ -6,10 +6,11 @@ import {
   LIMITS, PANEL, type StudioOutlineId, fillIds, frameOutline, glassSize, hasPanel, isRound, isSquareOutline, sizeLimits, studioOutlineIds,
   thicknessIds, toneIds, withOutline,
 } from "@/lib/mirror";
+import { STEP, WORKS, type Wall, choose, finishColour, finishes, lights, offered, wallWords, why } from "@/lib/boiserie";
 import { widthRange } from "@/lib/customOutline";
 import { type Locale, dicts, shapeName } from "@/lib/site";
 import {
-  PIECE_LIMITS, artFrames, neonBackings, neonFonts, neonFx, paperColors, patterns, woodStyles, woods,
+  PIECE_LIMITS, artFrames, neonBackings, neonFonts, neonFx, madeOf, paperColors, patterns, woodOf, woodStyles, woods,
   WOOD_HEX, PAPER_HEX, ART_FRAME_HEX,
 } from "@/lib/shop/pieces";
 import { PRESETS } from "@/lib/neon/spectrum";
@@ -20,7 +21,7 @@ import { Choice, Group, SWATCH, Slider, Toggle } from "./controls";
 import { CustomShape } from "./CustomShape";
 import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
-import { NO_OPTIONS_OFF, type OptionsOff, allowed } from "@/lib/shop/options";
+import { NO_OPTIONS_OFF, type OptionsOff, allowed, wallOff } from "@/lib/shop/options";
 
 /** the shape choices: none first, then the shapes (CON-266) */
 const ICON_CHOICES = ["none", ...neonIcons] as const;
@@ -124,6 +125,32 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
           <legend>{pl.art.frame}</legend>
           <Choice name="aframe" ids={artFrames} value={piece.frame} label={(id) => pl.art.frames[id]} swatch={(id) => ART_FRAME_HEX[id]} onPick={(frame) => setPiece({ frame })} />
         </fieldset>
+      </Group>
+    );
+  }
+
+  const made = piece?.kind === "wood" ? madeOf(piece) : null;
+  if (made) {
+    // the composed piece keeps its storage: here its style, its finish, its size and its light; the rest is chosen on the page it came from
+    const w = wallWords(lang), info = WORKS[made.work], wall = wallOff(off);
+    const change = (patch: Partial<Wall>) => setPiece(woodOf(choose(made, patch, wall).wall));
+    return (
+      <Group title={pl.groups.piece} open onZoom={setClose}>
+        <fieldset>
+          <legend>{pl.wood.style}</legend>
+          <Choice name="mstyle" ids={offered("panel", wall).filter((v) => !why(made, "panel", v))} value={made.panel} label={(id) => w.panels[id]} onPick={(panel) => change({ panel })} />
+        </fieldset>
+        <fieldset>
+          <legend>{lang === "fr" ? "Finition" : "Finish"}</legend>
+          <Choice name="mfinish" ids={finishes(made, wall).filter((v) => !why(made, "wood", v))} value={made.wood} label={(id) => w.woods[id]} swatch={(id) => finishColour(id)} onPick={(wood) => change({ wood })} />
+        </fieldset>
+        <Slider label={s.width} value={made.width} min={info.width.min} max={info.width.max} step={STEP} onChange={(width) => change({ width })} />
+        <Slider label={s.height} value={made.height} min={info.height.min} max={info.height.max} step={STEP} onChange={(height) => change({ height })} />
+        <div className="chips gap-top">
+          {lights.filter((l) => !why(made, "light", l)).map((l) => (
+            <Toggle key={l} on={made.light.includes(l)} label={`LED, ${w.lights[l].toLocaleLowerCase(lang)}`} onChange={(on) => change({ light: on ? [...made.light, l] : made.light.filter((x) => x !== l) })} />
+          ))}
+        </div>
       </Group>
     );
   }

@@ -38,6 +38,9 @@ import { type At, PieceModel } from "./PieceModel";
 import { type Box as WallBox, type Guide, pieceSize } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
 import { type DesignItem, itemBox } from "@/lib/design/document";
+import { finishColour } from "@/lib/boiserie";
+import { type WoodSpec, madeOf } from "@/lib/shop/pieces";
+import { reachOf } from "./Joinery";
 import { Person } from "./Person";
 
 /** what the view shows besides the piece; `hour` is the time of day, 7 to 23 (lib/daylight.ts) */
@@ -61,6 +64,8 @@ function Hung({ box, woods, children }: { box: WallBox | null; woods: WoodOnWall
   const wood = box && woodUnder(box, woods);
   return <OnWood.Provider value={wood}><group position={[0, 0, wood ? WOOD_FACE[wood.style] : 0]}>{children}</group></OnWood.Provider>;
 }
+
+const hexOf = (p: WoodSpec) => { const w = madeOf(p); return w ? finishColour(w.wood) : undefined; };
 
 /** The mirrors, and the hand on them: a tap picks them up (and swings them), a drag then moves them. */
 function MirrorRow({ spec, view, onPlace, resolution, woods, hand }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number; woods: WoodOnWall[]; hand: Hand }) {
@@ -515,14 +520,17 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const mirrors = [...(piece ? [] : [spec]), ...others.flatMap((o) => o.mirror ?? [])];
   // the wood walls: a neon or a mirror over one hangs on its face (CON-300, CON-305)
   const woods: WoodOnWall[] = [
-    ...(piece?.kind === "wood" && focus ? [{ box: focus, rot, style: piece.style, wood: piece.wood }] : []),
-    ...others.flatMap(({ item }) => { const box = itemBox(item); return item.piece.kind === "wood" && box ? [{ box, rot: item.rot, style: item.piece.style, wood: item.piece.wood }] : []; }),
+    ...(piece?.kind === "wood" && focus ? [{ box: focus, rot, style: piece.style, wood: piece.wood, hex: hexOf(piece) }] : []),
+    ...others.flatMap(({ item }) => { const box = itemBox(item); return item.piece.kind === "wood" && box ? [{ box, rot: item.rot, style: item.piece.style, wood: item.piece.wood, hex: hexOf(item.piece) }] : []; }),
   ];
   // how far the piece in hand stands from the wall: its measures and its close-up go with it
   const held = !piece ? mirrorBox(spec) : piece.kind === "neon" ? focus : null;
   const under = held && woodUnder(held, woods);
   const lift = under ? WOOD_FACE[under.style] : 0;
   const pieceXs = [...(piece && place ? [place.x] : []), ...others.flatMap((o) => (o.mirror || !o.item.at ? [] : [o.item.at.x]))];
+  // what stands on the floor against the wall: the room's own furniture makes way for it (CON-457)
+  const stands = [...(piece?.kind === "wood" && focus ? [{ p: piece, box: focus }] : []), ...others.flatMap(({ item }) => { const box = itemBox(item); return item.piece.kind === "wood" && box ? [{ p: item.piece, box }] : []; })]
+    .flatMap(({ p, box }) => { const w = madeOf(p); return w ? [{ x0: (box.x - box.w / 2) / 100, x1: (box.x + box.w / 2) / 100, z: reachOf(w) / 100 }] : []; });
   const xs = [...mirrors.flatMap((m) => spots(m).map((p) => p.x)), ...pieceXs].map((x) => x / 100);
   const widest = Math.max(0, ...mirrors.map((m) => m.width), ...(piece && focus ? [focus.w] : []), ...others.flatMap((o) => (o.mirror ? [] : [itemBox(o.item)?.w ?? 0])));
   const othersKey = others.map((o) => JSON.stringify([o.item.at, o.mirror && [o.mirror.width, o.mirror.height, o.mirror.qty, o.mirror.mount]])).join("|");
@@ -685,7 +693,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
         </Environment>
 
-        {outside ? <Facade day={day} half={(piece?.kind === "neon" ? piece.width : 100) / 200} x={(place?.x ?? 0) / 100} /> : <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={xs.length ? xs : [0]} clear={Math.max(0, ...mirrors.map((m) => (m.mount === "floor" ? m.width / 200 : 0)))} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} standUrl={standUrl} onSet={setSetShown} />}
+        {outside ? <Facade day={day} half={(piece?.kind === "neon" ? piece.width : 100) / 200} x={(place?.x ?? 0) / 100} /> : <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} stands={stands} xs={xs.length ? xs : [0]} clear={Math.max(0, ...mirrors.map((m) => (m.mount === "floor" ? m.width / 200 : 0)))} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} standUrl={standUrl} onSet={setSetShown} />}
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
         <group name={PAINTED_SHADOW}>
         <ContactShadows

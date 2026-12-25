@@ -9,6 +9,8 @@ import {
 } from "@/lib/shop/pieces";
 import { SLAT, SLAT_GAP as GAP } from "@/lib/placement";
 import { lattice } from "@/lib/mashrabiya";
+import { readMade } from "@/lib/boiserie";
+import { Joinery } from "./Joinery";
 import { useReal } from "./materials";
 import { surface } from "./surfaces";
 
@@ -104,6 +106,12 @@ function useGrain(wood: Extract<PieceSpec, { kind: "wood" }>["wood"], per: [numb
   // a scanned map carries the wood's own colour; a stain or the made grain takes the shop's colour
   const color = maps.map && real ? (wood === "walnut" ? "#a88672" : "#ffffff") : WOOD_HEX[wood];
   return { ...maps, color, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) };
+}
+
+/** a composed piece is built from its own layout, a plain wood wall from its style */
+function WoodOf({ p, at }: { p: Extract<PieceSpec, { kind: "wood" }>; at: At }) {
+  const made = useMemo(() => readMade(p.made, p.width, p.height), [p.made, p.width, p.height]);
+  return made ? <Joinery wall={made} at={at} /> : <Wood p={p} at={at} />;
 }
 
 function Wood({ p, at }: { p: Extract<PieceSpec, { kind: "wood" }>; at: At }) {
@@ -243,7 +251,7 @@ export function PieceModel({ p, image, at }: { p: PieceSpec; image?: string; at:
   switch (p.kind) {
     case "neon": return <Neon p={p} image={image ? img : null} at={at ?? { x: 0, y: 160 - neonHeight(p) / 2 }} />;
     case "art": return <Art p={p} image={img} at={at ?? { x: 0, y: 110 }} />;
-    case "wood": return <Wood p={p} at={at ?? { x: 0, y: 0 }} />;
+    case "wood": return <WoodOf p={p} at={at ?? { x: 0, y: 0 }} />;
     case "wallpaper": return <Paper p={p} image={img} />;
   }
 }

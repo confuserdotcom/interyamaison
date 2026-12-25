@@ -98,7 +98,7 @@ check(await b.ev(`[...document.querySelectorAll('input[name="cp-wood"]')].map((i
 await pick("work", "mur"); await pick("panel", "slats"); await pick("wood", "oak");
 check(await b.ev(`/type=wood.*style=slats.*wood=oak/.test(document.querySelector('.cp-3d')?.href ?? "")`), `${tag}: a slatted oak wall opens in the 3D studio as composed`);
 await pick("work", "dressing");
-check(await b.ev(`!document.querySelector('.cp-3d')`), `${tag}: a wardrobe has no 3D button`);
+check(await b.ev(`/made=dressing\\./.test(document.querySelector('.cp-3d')?.href ?? "")`), `${tag}: a wardrobe opens in 3D too, with its doors (CON-457)`);
 // the next step brings the sheet back in sight
 await b.ev(`${q(".cp-next")}.scrollIntoView({ block: "center", behavior: "instant" }); true`);
 await b.click(".cp-next"); await sleep(900);
@@ -143,6 +143,13 @@ await b.go(`${base}/${lang}/catalogue/bois`, { wait: 1800 });
 check(await b.ev(`!!${q(".cp")} && document.querySelectorAll("h1").length === 1`), `${tag}: the wall is on the woodwork page`);
 
 // neon: the word written goes to the studio
+await b.go(`${base}/${lang}`, { wait: 1500 });
+// a mirror picked in the composer is on the wood when the 3D opens, not left behind
+await pick("work", "entree"); await pick("mirror", "halfmoon");
+await b.click(".cp-3d");
+check(await b.wait(`location.pathname.endsWith("/configurateur") && document.querySelectorAll(".onwall-list li").length === 2`, 20000), `${tag}: the 3D opens on the wall and its mirror`);
+check(/demi-lune|half-moon/i.test(await b.ev(`document.querySelector(".onwall-list")?.innerText ?? ""`)), `${tag}: the mirror is the one picked`);
+check(/Sur devis|On quote/.test(await b.ev(`document.querySelector(".studio-amount")?.innerText ?? ""`)), `${tag}: composed woodwork is on quote, no price is made up`);
 await b.go(`${base}/${lang}`, { wait: 1500 });
 const cut = `(() => { const e = ${q(".neon-word input")}; e.scrollIntoView({ block: "center", behavior: "instant" }); return e.scrollWidth - e.clientWidth; })()`;
 await b.ev(`document.fonts.ready.then(() => true)`); await sleep(500);

@@ -353,7 +353,13 @@ function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps
 /** asks Fit to measure again: a piece that lands later (the loaded set) */
 const Refit = createContext<() => void>(() => {});
 
+/** the parts of the back wall a composed piece takes, in metres: from x0 to x1, z into the room */
+type Stands = { x0: number; x1: number; z: number }[];
+const NONE: Stands = [];
+const Taken = createContext<Stands>(NONE);
+
 function Fit({ children }: { children?: ReactNode }) {
+  const taken = useContext(Taken), takenKey = JSON.stringify(taken);
   const ref = useRef<THREE.Group>(null);
   const { W, H, D } = useRoomSize();
   const [round, setRound] = useState(0);
@@ -377,6 +383,8 @@ function Fit({ children }: { children?: ReactNode }) {
         if (box.isEmpty()) continue;
         box.getCenter(c); box.getSize(sz);
         const half = W / 2 - 0.02;
+        // a composed piece stands here: a console, a bed or a picture of the room would go through it (a rug may stay)
+        if (box.max.y > 0.05 && box.min.y < 2.6 && taken.some((t) => box.min.z < t.z && box.max.x > t.x0 && box.min.x < t.x1)) { o.visible = false; continue; }
         if (box.max.y > H - 0.02) { o.visible = false; continue; }
         // in a room narrower than usual the camera stands among the back furniture: anything
         // tall there (a bookcase, a lamp, a screen), short of the far wall itself, is left out
@@ -395,7 +403,8 @@ function Fit({ children }: { children?: ReactNode }) {
     // pieces built a frame later (plants, lathe shapes) are measured again
     const id = requestAnimationFrame(fit);
     return () => cancelAnimationFrame(id);
-  }, [W, H, D, children, round]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- takenKey says when `taken` really changed
+  }, [W, H, D, children, round, takenKey]);
   return <Refit.Provider value={refit}><group ref={ref}>{children}</group></Refit.Provider>;
 }
 
@@ -897,8 +906,8 @@ export const moodOf = (room: RoomId) => LOOK[room].mood;
  * furniture set to load (lib/roomSet.ts), null to stay on the code room; standUrl: the lite set it
  * refines, kept on screen while it loads (CON-355); onSet: whether it shows.
  */
-export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, half = 0.5, setUrl = null, standUrl = null, onSet }: {
-  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; half?: number; setUrl?: string | null; standUrl?: string | null; onSet?: (shown: boolean) => void;
+export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, half = 0.5, setUrl = null, standUrl = null, onSet, stands = NONE }: {
+  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; half?: number; setUrl?: string | null; standUrl?: string | null; onSet?: (shown: boolean) => void; stands?: Stands;
 }) {
   const look = LOOK[room];
   const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null, standUrl);
@@ -907,6 +916,7 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
   return (
     <LightCtx.Provider value={light}>
     <DecorCtx.Provider value={decor}>
+    <Taken.Provider value={stands}>
     <Shell wall={wall} floor={floor} window={look.window} dress={dress}>
       {room === "living" && (dress === "riad" ? <RiadLiving set={set} onSet={onSet} />
         : dress === "japandi" ? <JapandiLiving set={set} onSet={onSet} />
@@ -919,6 +929,7 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
       {room === "salon" && <Salon xs={xs} clear={clear} set={set} onSet={onSet} dress={dress} />}
       {room === "shop" && <Shop xs={xs} half={half} set={set} onSet={onSet} />}
     </Shell>
+    </Taken.Provider>
     </DecorCtx.Provider>
     </LightCtx.Provider>
   );
