@@ -5,9 +5,11 @@ import { Block, Head } from "@/components/ContentPages";
 import { Btn } from "@/components/site/Btn";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { Pic } from "@/components/site/Pic";
 import { getGallery } from "@/lib/gallery/public";
 import { captionFor, galleryCopy, galleryUrl } from "@/lib/gallery/words";
 import { skipOptimizer } from "@/lib/imageSrc";
+import { REAL_WORK } from "@/lib/photos";
 import { seoMeta } from "@/lib/seo";
 import { pageSeo } from "@/lib/seoCopy";
 import { type Locale, dicts, locales } from "@/lib/site";
@@ -42,16 +44,15 @@ export default async function Page({ params }: Props) {
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={l} path="/realisations" />
       <main id="main" className="content-page">
-        <Head h1={c.title} lede={c.lead} lang={l} />
+        <Head h1={c.title} lede={items.length ? c.lead : c.own} lang={l} />
         <Block>
           {items.length === 0 ? (
-            <div className="work-empty" data-work-empty>
-              <p>{c.empty}</p>
-              <div className="work-actions">
-                <Btn href={`/${l}/catalogue`}>{c.catalogue}</Btn>
-                <Btn href={`/${l}/creer`} variant="secondary">{c.create}</Btn>
-              </div>
-            </div>
+            // until the team publishes its first photos: the atelier's own, all real pieces (lib/photos.ts)
+            <ul className="work-grid" data-work-empty>
+              {REAL_WORK.map((ph, i) => (
+                <li key={ph.src}><Pic src={ph.src} alt={ph.alt[l]} w={ph.w} h={ph.h} sizes="(min-width:901px) 33vw, (min-width:600px) 50vw, 100vw" priority={i < 2} /></li>
+              ))}
+            </ul>
           ) : (
             <ul className="work-grid" data-work={items.length}>
               {items.map((g, i) => (
@@ -65,6 +66,10 @@ export default async function Page({ params }: Props) {
               ))}
             </ul>
           )}
+          <div className="actions work-actions">
+            <Btn href={`/${l}/catalogue`}>{c.catalogue}</Btn>
+            <Btn href={`/${l}/creer`} variant="secondary">{c.create}</Btn>
+          </div>
         </Block>
       </main>
       <Footer lang={l} />

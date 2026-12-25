@@ -2,14 +2,17 @@ import Link from "@/components/site/Link";
 import type { ReactNode } from "react";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
+import { Title } from "@/components/site/Title";
 import { mailto, whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { type PageId, type PagesDict, pages } from "@/lib/pages";
-import { PHOTOS, type Photo } from "@/lib/photos";
+import { AMBIANCE, PHOTOS, type Photo, roomPhotos } from "@/lib/photos";
+import { galleryCopy } from "@/lib/gallery/words";
 import type { Locale } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
 import { getShopSettings } from "@/lib/shop/data";
 import { mad } from "@/lib/shop/money";
+import { BeforeAfter } from "./looks/BeforeAfter";
 import { ContactChoice } from "./ContactChoice";
 import { ContactForm } from "./ContactForm";
 import { ProForm } from "./ProForm";
@@ -18,20 +21,21 @@ import { proCopy } from "@/lib/proCopy";
 type Item = { t: string; d: string };
 
 /**
- * The top of every content page: title and lede on the left, one photograph on the right when there is one.
- * The arch is the atelier's signature, so only the atelier page asks for it (CON-373).
+ * The top of every content page, set like the home page's sections (CON-458): the title in the middle, then the
+ * picture edge to edge. One picture is shown wide, three stand side by side (a row to swipe on a phone).
  */
-export function Head({ h1, lede, photo, lang, arch = false, children }: { h1: string; lede: string; photo?: Photo; lang: Locale; arch?: boolean; children?: ReactNode }) {
+export function Head({ h1, lede, photos = [], lang, children }: { h1: string; lede: string; photos?: Photo[]; lang: Locale; children?: ReactNode }) {
+  const wide = photos.length === 1;
   return (
-    <header className="pg-head wrap" data-photo={photo ? "" : undefined}>
-      <div className="pg-head-copy">
-        <h1>{h1}</h1>
+    <header className="pg-head" data-photos={photos.length || undefined}>
+      <div className="wrap pg-head-copy">
+        <Title as="h1" lines={[h1]} align="center" />
         <p className="lede">{lede}</p>
         {children}
       </div>
-      {photo && (
-        <div className="pg-head-pic" data-reveal data-enter>
-          <Pic src={photo.src} alt={photo.alt[lang]} w={photo.w} h={photo.h} sizes="(min-width:1025px) 36vw, 90vw" shape={arch ? "arch" : "rect"} priority />
+      {photos.length > 0 && (
+        <div className={wide ? "pg-wide" : "pg-trio"} data-enter {...(wide ? {} : { tabIndex: 0, role: "group", "aria-label": h1 })}>
+          {photos.map((ph, i) => <Pic key={ph.src} src={ph.src} alt={ph.alt[lang]} w={ph.w} h={ph.h} sizes={wide ? "100vw" : "(min-width:701px) 34vw, 78vw"} priority={i === 0} />)}
         </div>
       )}
     </header>
@@ -67,17 +71,30 @@ export function Cards({ h2, items, numbered = false, tint = false }: { h2: strin
   );
 }
 
-/** A row of the atelier's own photographs, no captions. */
-export function Strip({ photos, lang }: { photos: Photo[]; lang: Locale }) {
+/** Cards that open on a picture, edge to edge like the home page's shelf; a row to swipe on a phone. */
+export function PicCards({ id, h2, sub, items, lang, numbered = false, note = false }: { id: string; h2: string; sub?: string; items: { photo: Photo; t?: string; d: string; href?: string }[]; lang: Locale; numbered?: boolean; note?: boolean }) {
+  const List = numbered ? "ol" : "ul";
   return (
-    <section className="pg-block pg-strip-block">
-      <div className="wrap">
-        <div className="pg-strip" style={{ "--n": Math.min(photos.length, 4) } as React.CSSProperties}>
-          {photos.slice(0, 4).map((ph) => (
-            <Pic key={ph.src} src={ph.src} alt={ph.alt[lang]} w={ph.w} h={ph.h} sizes="(min-width:1025px) 25vw, 50vw" />
-          ))}
-        </div>
-      </div>
+    <section className="pg-block pg-pics" aria-labelledby={id}>
+      <div className="wrap pg-pics-head"><Title id={id} lines={[h2]} align="center" />{sub && <p className="lede">{sub}</p>}</div>
+      <List className="pg-pics-row" style={{ "--n": items.length > 4 ? 3 : items.length } as React.CSSProperties}>
+        {items.map((it, i) => {
+          const body = <><Pic src={it.photo.src} alt={it.photo.alt[lang]} w={it.photo.w} h={it.photo.h} sizes="(min-width:701px) 34vw, 78vw" />{it.t && <h3>{it.t}</h3>}<p>{it.d}</p></>;
+          return <li key={it.photo.src} data-n={numbered ? i + 1 : undefined}>{it.href ? <Link href={it.href}>{body}</Link> : body}</li>;
+        })}
+      </List>
+      {/* said in plain sight where a visitor could take the picture for the atelier itself */}
+      {note && <p className="looks-note pg-note">{lang === "fr" ? "Images d’ambiance." : "Ambiance pictures."}</p>}
+    </section>
+  );
+}
+
+/** A row of pictures, edge to edge, no captions. */
+export function Strip({ photos, lang }: { photos: Photo[]; lang: Locale }) {
+  const four = photos.slice(0, 4);
+  return (
+    <section className="pg-strip" style={{ "--n": four.length } as React.CSSProperties}>
+      {four.map((ph) => <Pic key={ph.src} src={ph.src} alt={ph.alt[lang]} w={ph.w} h={ph.h} sizes="(min-width:701px) 25vw, 50vw" />)}
     </section>
   );
 }
@@ -105,11 +122,15 @@ function Atelier({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.atelier;
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.showroom} lang={lang} arch />
-      <Block h2={c.storyH} tint className="pg-story">
-        {c.story.map((para) => <p key={para.slice(0, 24)}>{para}</p>)}
+      <Head h1={c.h1} lede={c.lede} photos={[AMBIANCE.bench]} lang={lang} />
+      <PicCards id="story-h" h2={c.storyH} lang={lang} note numbered items={[AMBIANCE.drawing, AMBIANCE.cnc, AMBIANCE.hanging].map((photo, i) => ({ photo, d: c.story[i] }))} />
+      <Strip photos={[AMBIANCE.corner, PHOTOS.handsLight, PHOTOS.handsWood, AMBIANCE.samples]} lang={lang} />
+      <Block className="pg-more">
+        <div className="actions">
+          <Btn href={`/${lang}/realisations`}>{galleryCopy[lang].title}</Btn>
+          <Btn variant="secondary" href={`/${lang}/showroom`}>{p.pages.showroom.h1}</Btn>
+        </div>
       </Block>
-      <Strip photos={[PHOTOS.showroomLadder, PHOTOS.prayerCorner, PHOTOS.artGoldFlowers, PHOTOS.bathRound]} lang={lang} />
       <Cta p={p} lang={lang} />
     </>
   );
@@ -120,20 +141,14 @@ async function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages["sur-mesure"];
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.prayerCorner} lang={lang}>
+      <Head h1={c.h1} lede={c.lede} photos={[AMBIANCE.fretwork]} lang={lang}>
         <div className="actions">
           <Btn href={mailto(b, c.subject)}>{c.send}</Btn>
           <Btn variant="secondary" href={`/${lang}/configurateur`}>{p.cta.configure}</Btn>
         </div>
       </Head>
-      <Block h2={c.cutH}>
-        <p className="lede">{c.cutSub}</p>
-        <ol className="pg-steps">
-          {c.cutSteps.map((s) => <li key={s}>{s}</li>)}
-        </ol>
-      </Block>
+      <PicCards id="cut-h" h2={c.cutH} sub={c.cutSub} lang={lang} numbered items={[AMBIANCE.drawing, AMBIANCE.cnc, roomPhotos.commerces[2]].map((photo, i) => ({ photo, t: c.cutSteps[i], d: c.cutWords[i] }))} />
       <Cards h2={c.makeH} items={c.make} tint />
-      <Strip photos={[PHOTOS.prayerCorner, PHOTOS.organicBrass, PHOTOS.wavyStanding]} lang={lang} />
       <Block h2={c.howH}>
         <p className="lede">{c.how}</p>
       </Block>
@@ -157,15 +172,16 @@ async function Pros({ p, lang }: { p: PagesDict; lang: Locale }) {
   const f = proCopy[lang];
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.organicBrass} lang={lang}>
+      <Head h1={c.h1} lede={c.lede} photos={[AMBIANCE.lobby]} lang={lang}>
         <div className="actions">
           <Btn href="#devis">{c.ask}</Btn>
         </div>
       </Head>
-      <Cards h2={c.forH} items={c.for} />
-      <Block>
-        <p><Link className="link link--tap" href={`/${lang}/cliniques`}>{c.clinics}</Link></p>
-      </Block>
+      <PicCards id="for-h" h2={c.forH} lang={lang} items={[
+        ...[AMBIANCE.hotelBath, AMBIANCE.salon, AMBIANCE.cafe, AMBIANCE.office, AMBIANCE.plans].map((photo, i) => ({ photo, ...c.for[i] })),
+        { photo: AMBIANCE.clinic, t: p.pages.cliniques.title, d: c.clinics, href: `/${lang}/cliniques` },
+      ]} />
+      <BeforeAfter lang={lang} pairs={["commerce"]} />
       <Cards h2={c.whyH} items={c.why} numbered tint />
       <section className="pg-block" id="devis" aria-labelledby="devis-h">
         <div className="wrap pro-form-wrap">
@@ -185,12 +201,12 @@ async function Clinics({ p, lang }: { p: PagesDict; lang: Locale }) {
   const f = proCopy[lang];
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.bathDouble} lang={lang}>
+      <Head h1={c.h1} lede={c.lede} photos={[AMBIANCE.clinic]} lang={lang}>
         <div className="actions">
           <Btn href="#devis">{c.ask}</Btn>
         </div>
       </Head>
-      <Cards h2={c.forH} items={c.for} />
+      <PicCards id="for-h" h2={c.forH} lang={lang} items={[AMBIANCE.care, roomPhotos.chambre[1], AMBIANCE.bright, AMBIANCE.waiting].map((photo, i) => ({ photo, ...c.for[i] }))} />
       <Cards h2={c.whyH} items={c.why} numbered tint />
       <section className="pg-block" id="devis" aria-labelledby="devis-h">
         <div className="wrap pro-form-wrap">
@@ -209,16 +225,12 @@ async function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
   const hours = b.hours[lang];
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.showroom} lang={lang}>
+      {/* the middle and right pictures are the place itself: whoever comes in must recognise it */}
+      <Head h1={c.h1} lede={c.lede} photos={[AMBIANCE.samples, PHOTOS.showroom, PHOTOS.showroomLadder]} lang={lang}>
         <div className="actions">
           <Btn href={mailto(b, c.subject)}>{c.book}</Btn>
         </div>
       </Head>
-      <Block h2={c.archH}>
-        <p className="lede">{c.archSub}</p>
-      </Block>
-      <Cards h2={c.whatH} items={c.what} tint />
-      <Strip photos={[PHOTOS.showroomLadder, PHOTOS.organicBrass, PHOTOS.artPeony, PHOTOS.artBlue]} lang={lang} />
       <Block h2={c.whereH} className="visit">
         <dl className="visit-list">
           <div>
@@ -236,6 +248,7 @@ async function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
           {b.mapsUrl && <Btn variant="secondary" href={b.mapsUrl} target="_blank">{c.directions}</Btn>}
         </div>
       </Block>
+      <PicCards id="what-h" h2={c.whatH} sub={c.archSub} lang={lang} note items={[AMBIANCE.plans, roomPhotos["salle-de-bain"][0], AMBIANCE.drawing].map((photo, i) => ({ photo, ...c.what[i] }))} />
       <Cta p={p} lang={lang} subject={c.subject} />
     </>
   );
@@ -283,8 +296,8 @@ async function Delivery({ p, lang }: { p: PagesDict; lang: Locale }) {
   const pct = (n: number) => Math.round(n * 1000) / 10;
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} lang={lang} />
-      <Cards h2={c.title} items={c.blocks} />
+      <Head h1={c.h1} lede={c.lede} photos={[AMBIANCE.crate]} lang={lang} />
+      <Cards h2={c.howH} items={c.blocks} />
       <Block h2={c.zonesH}>
         <dl className="care-list" data-zones>
           {s.zones.map((z) => (
@@ -312,7 +325,7 @@ function Care({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.entretien;
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} lang={lang} />
+      <Head h1={c.h1} lede={c.lede} photos={[AMBIANCE.wiping]} lang={lang} />
       <Block>
         <dl className="care-list">
           {c.items.map((it) => (

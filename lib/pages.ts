@@ -121,6 +121,7 @@ const fr = {
       cutH: "De votre fichier à la pièce",
       cutSub: "La machine suit le tracé au millimètre, puis la pièce sort de la plaque. Arche, galet, soleil, ou la forme de votre logo.",
       cutSteps: ["Le fichier", "La découpe", "La pièce"],
+      cutWords: ["Un fichier, ou un croquis à la main avec les mesures : on le redessine.", "La machine suit le tracé dans le bois ou le support du verre.", "Poncée, montée, éclairée si vous voulez, prête à accrocher."],
       cutAlt: "Animation : une machine CNC découpe des formes de miroir dans une plaque",
       filesNote: "On prépare nous-mêmes les trajectoires de la machine : on ne lance jamais un fichier de commande machine (G-code) envoyé de l’extérieur. Le dépôt de fichier en ligne arrive bientôt ; en attendant, envoyez-le par e-mail.",
       send: "Envoyer mon fichier",
@@ -174,8 +175,7 @@ const fr = {
       title: "Showroom",
       h1: "Venez voir et toucher",
       lede: "Un écran ne rend ni le grain du noyer, ni la chaleur du laiton, ni la teinte d’un verre bronze. Au showroom, on choisit en vrai.",
-      archH: "Passez sous l’arche",
-      archSub: "Le showroom d’Oujda tel qu’il est : les miroirs allumés, les tableaux aux murs, les cadres à toucher.",
+      archSub: "Les miroirs allumés, les tableaux aux murs, les cadres à toucher.",
       whatH: "Ce que vous y trouverez",
       what: [
         { t: "Les échantillons", d: "Cadres, verres, chanfreins et tons de LED, côte à côte." },
@@ -230,6 +230,7 @@ const fr = {
       ],
     },
     livraison: {
+      howH: "Jusqu’à votre mur",
       title: "Livraison et pose",
       h1: "Livraison et pose",
       lede: "Un miroir voyage mal quand il est mal emballé, et tombe quand il est mal fixé. On s’occupe des deux.",
@@ -414,6 +415,7 @@ const en: PagesDict = {
       cutH: "From your file to the piece",
       cutSub: "The machine follows the line to the millimetre, then the piece comes out of the sheet. An arch, a pebble, a sunburst, or the shape of your logo.",
       cutSteps: ["The file", "The cut", "The piece"],
+      cutWords: ["A file, or a hand sketch with measurements: we redraw it.", "The machine follows the line in the wood or the mirror’s backing.", "Sanded, assembled, lit if you like, ready to hang."],
       cutAlt: "Animation: a CNC machine cutting mirror shapes out of a sheet",
       filesNote: "We prepare the machine paths ourselves: we never run a machine command file (G-code) sent from outside. Online file upload is coming soon; until then, send it by email.",
       send: "Send my file",
@@ -467,8 +469,7 @@ const en: PagesDict = {
       title: "Showroom",
       h1: "Come and see, come and touch",
       lede: "A screen shows neither the grain of walnut, nor the warmth of brass, nor the tint of bronze glass. At the showroom you choose in person.",
-      archH: "Step through the arch",
-      archSub: "The Oujda showroom as it is: mirrors lit, paintings on the walls, frames to touch.",
+      archSub: "Lit mirrors, paintings on the walls, frames to touch.",
       whatH: "What you will find",
       what: [
         { t: "Samples", d: "Frames, glass, bevels and LED tones, side by side." },
@@ -523,6 +524,7 @@ const en: PagesDict = {
       ],
     },
     livraison: {
+      howH: "All the way to your wall",
       title: "Delivery and fitting",
       h1: "Delivery and fitting",
       lede: "A badly packed mirror travels badly, and a badly fixed one falls. We take care of both.",

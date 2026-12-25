@@ -47,10 +47,10 @@ await sleep(2000); check((await state()).done === "1", "the wall settles finishe
 
 // the button opens the sunburst in the living room, as the configurator shows it
 await b.ev("document.querySelector('.wallfill-copy .btn').click()"); await sleep(4000);
-const cfg = await b.ev(`(()=>{const pick=(n,ids)=>{const r=[...document.querySelectorAll('input[name='+n+']')];return ids[r.findIndex(x=>x.checked)]};
-  return {path:location.pathname,shape:pick('shape',['arch','round','rect','oval','organic','sun']),q:location.search}})()`);
+// by its name: the list of shapes grows, so its place in it means nothing
+const cfg = await b.ev(`({path:location.pathname,shape:document.querySelector('input[name=shape]:checked')?.closest('label')?.textContent.trim(),q:location.search})`);
 console.log("  configurator:", JSON.stringify({ path: cfg.path, shape: cfg.shape }));
-check(/^\/(fr|en)\/configurateur/.test(cfg.path) && cfg.shape === "sun" && cfg.q.includes("r=living"), "button opens the configurator on the sunburst, living room");
+check(/^\/(fr|en)\/configurateur/.test(cfg.path) && /^(Soleil|Sun)$/.test(cfg.shape) && cfg.q.includes("s=sun") && cfg.q.includes("r=living"), "button opens the configurator on the sunburst, living room");
 check(b.errors.length === 0, `no console errors${b.errors.length ? ": " + b.errors.join(" | ") : ""}`);
 b.close();
 

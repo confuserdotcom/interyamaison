@@ -3,7 +3,7 @@ import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { type Article, journalCopy } from "@/lib/journal";
 import { pages } from "@/lib/pages";
-import { PHOTOS, type Photo, roomPhotos } from "@/lib/photos";
+import { AMBIANCE, type Photo, roomPhotos } from "@/lib/photos";
 import { roomPages } from "@/lib/roomPages";
 import { BUSINESS_ID } from "@/lib/ld";
 import { type Locale, SITE_URL } from "@/lib/site";
@@ -12,8 +12,8 @@ import { Block, Cta, Head } from "./ContentPages";
 const date = (iso: string, lang: Locale) =>
   new Intl.DateTimeFormat(lang === "fr" ? "fr-MA" : "en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
 
-/** an article's picture: its room's first photograph, else the showroom */
-const cover = (a: Article): Photo => (a.room ? roomPhotos[a.room][0] : undefined) ?? PHOTOS.showroom;
+/** an article's picture: one of its room's own, not the one its card shows; else the workbench */
+const cover = (a: Article): Photo => (a.room ? roomPhotos[a.room][3] : undefined) ?? AMBIANCE.bench;
 
 export function JournalIndex({ lang, articles }: { lang: Locale; articles: Article[] }) {
   const c = journalCopy[lang];

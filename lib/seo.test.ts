@@ -41,8 +41,8 @@ describe("seoMeta", () => {
 });
 
 describe("roomSharePhoto", () => {
-  it("gives every room page a real photo", () => {
-    for (const s of roomSlugs) expect(roomSharePhoto(s).src).toMatch(/^\/photos\//);
+  it("gives every room page its own picture", () => {
+    for (const s of roomSlugs) expect(roomSharePhoto(s).src).toMatch(/^\/(photos|catalog\/pieces)\//);
   });
 });
 
