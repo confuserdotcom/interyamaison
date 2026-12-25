@@ -45,6 +45,17 @@ export async function requireSignedIn(): Promise<Staff> {
 }
 
 /**
+ * For choosing a password: Supabase refuses the change on an account with a 6-digit code until that
+ * code is entered, so it is asked first and the person comes back here (CON-459).
+ */
+export async function requirePasswordChange(): Promise<Staff> {
+  const s = await requireSignedIn();
+  const { current, next } = await getAssurance();
+  if (next === "aal2" && current !== "aal2") redirect("/admin/mfa?next=/admin/password");
+  return s;
+}
+
+/**
  * The one gate (D5): the caller holds at least one of these capabilities, with the second step done
  * when the role or the capability asks for it. Refused callers go home with a note, never to a 404.
  */
