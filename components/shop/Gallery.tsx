@@ -26,18 +26,21 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
  * The product photos (decision 9A): one large picture with a rail of thumbnails beside it on a
  * computer, a swipe strip with dots on a phone; a click opens the full-screen lightbox.
  * It shows only the pictures of what is chosen in the buy box (ADR 0013, galleryFor): a picture of
- * another finish or size never shows. With no picture of the exact choice yet, it says so and
- * offers the 3D studio. `opening` is the configuration the buy box opens on, so the server's HTML
+ * another finish or size never shows as this one. With no picture of the exact choice yet, it says so
+ * and offers the 3D studio. `opening` is the configuration the buy box opens on, so the server's HTML
  * already holds the right pictures.
  */
 export function Gallery({ images: all, lang, opening, studio: openingStudio }: { images: Img[]; lang: Locale; opening: Configuration; studio: string | null }) {
   const t = productWords[lang];
   const [config, setConfig] = useState<ConfigDetail>({ configuration: opening, studio: openingStudio });
-  // nothing of this choice at all: the placeholder, and the caption offers the 3D studio
+  // nothing of this choice at all (any neon tube can be picked): the pictures the page opened on, and the
+  // caption says none shows this exact choice and offers the 3D studio
   const { images, exact } = useMemo(() => {
     const g = galleryFor(all, config.configuration);
-    return g.images.length ? g : { images: [PLACEHOLDER], exact: false };
-  }, [all, config]);
+    if (g.images.length) return g;
+    const first = galleryFor(all, opening).images;
+    return { images: first.length ? first : [PLACEHOLDER], exact: false };
+  }, [all, config, opening]);
   const [i, setI] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
   const track = useRef<HTMLUListElement>(null);

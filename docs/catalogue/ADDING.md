@@ -85,7 +85,7 @@ On the product page the gallery shows the pictures of the chosen configuration a
 | Which picture the page shows | `lib/shop/images.ts` `galleryFor`, `components/shop/Gallery.tsx` |
 | Render batches | `scripts/catalogue/batch.mjs`, `RENDERS.md` |
 | The Blender renderer | `scripts/renders/render.py` |
-| Test renders of the test catalogue (generated) | `lib/shop/testRenders.ts`, `public/catalog/test-renders/` |
+| The pictures of the test catalogue, and the list a database starts from | `lib/shop/fresh.ts`, `public/catalog/pieces/` |
 | The buy box | `components/shop/BuyBox.tsx` |
 
 A new kind of product that the 3D studio should draw (a new studio type) is the one addition that needs code. See `docs/3d/platform.md`.

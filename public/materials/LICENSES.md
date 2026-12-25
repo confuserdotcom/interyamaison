@@ -36,4 +36,4 @@ light, shadows and the probe baked in Blender. Packed by `scripts/rooms/pack.mjs
 | living-riad.glb, living-riad-lite.glb, living-riad-probe.hdr | `brass_vase_04`, `antique_ceramic_vase_01`, `brass_pot_02`, `planter_pot_clay`, `calathea_orbifolia_01`, `tea_set_01`, `wicker_basket_01`; the seddari, poufs, tray table, kilim and cedar console are drawn by `scripts/rooms/proc.py` with the textures `velour_velvet`, `quatrefoil_jacquard_fabric`, `fabric_leather_02`, `japanese_cedar_planks` — https://polyhaven.com/textures | CC0 |
 | living.glb, living-lite.glb, living-probe.hdr | `ClassicConsole_01`, `ceramic_vase_01`, `brass_vase_01`, `standing_picture_frame_01`, `sofa_02`, `throw_pillows_01`, `modern_coffee_table_01`, `side_table_01`, `calathea_orbifolia_01`, `planter_pot_clay` — https://polyhaven.com/models | CC0 |
 
-`reflection.webp`: what the home page's drawn mirror reflects, a blurred crop of `public/catalog/bois-standin-1.jpg` (same licence as that picture, `docs/shop-setup.md`).
+`reflection.webp`: what the home page's drawn mirror reflects, a blurred crop of an ambiance picture of a slat wall, made for the site.

@@ -57,9 +57,9 @@ describe("photo approval", () => {
     expect(amb("a").alt.fr).toMatch(/\(image d’ambiance\)$/);
     expect(amb("a").alt.en).toMatch(/\(ambiance picture\)$/);
   });
-  it("adds other shots at the end", () => {
+  it("adds other shots at the end of the atelier's own pictures", () => {
     const r = withApproved(p.images, approvedImage(p, "room", 1, 1, "room"));
-    expect(r.at(-1)?.src).toBe("room");
+    expect(r.filter((i) => i.source !== "ambiance").at(-1)?.src).toBe("room");
     expect(r).toHaveLength(p.images.length + 1);
   });
 });

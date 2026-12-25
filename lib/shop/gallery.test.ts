@@ -1,8 +1,5 @@
 import { describe, expect, test } from "vitest";
 import { type Img } from "./catalog";
-import { SEED_PRODUCTS } from "./seed";
-import { coverage } from "./coverage";
-import { TEST_RENDERS } from "./testRenders";
 import { BG, PLACEHOLDER, checkImages, galleryFor, matchesConfiguration, withPlaceholder } from "./images";
 import type { Configuration } from "./rules";
 
@@ -79,39 +76,5 @@ describe("placeholder", () => {
     expect(PLACEHOLDER.w / PLACEHOLDER.h).toBe(0.8);
     expect(BG.test(PLACEHOLDER.bg!)).toBe(true);
     expect(PLACEHOLDER.alt.fr && PLACEHOLDER.alt.en).toBeTruthy();
-  });
-});
-
-describe("test renders of the test catalogue (CON-166, ADR 0015)", () => {
-  const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
-  test("Lune's test pictures pass the picture checks and miss only the known shots", () => {
-    expect(TEST_RENDERS["miroir-rond-led"]?.length).toBeGreaterThan(0);
-    expect(checkImages(lune)).toEqual([]);
-    // still to come (CON-179): the straight-on packshot of every look, and the 100 cm room shots.
-    // Anything else missing is a regression.
-    const missing = coverage(lune).needs.map((n) => `${n.shot} ${n.shows.size} ${n.shows.finish}`).sort();
-    const sizes = ["100", "60", "80"], tones = ["neutral", "warm"];
-    const known = [
-      ...sizes.flatMap((s) => tones.map((t) => `packshot ${s} ${t}`)),
-      ...tones.map((t) => `room 100 ${t}`),
-    ].sort();
-    expect(missing).toEqual(known);
-  });
-  test("every test render is labelled as an illustration and a test render, in both languages, and has its colour", () => {
-    for (const im of Object.values(TEST_RENDERS).flat()) {
-      expect(im.alt.fr).toMatch(/illustration.*rendu de test/);
-      expect(im.alt.en).toMatch(/illustration.*test render/);
-      expect(BG.test(im.bg ?? "")).toBe(true);
-      expect(im.src).toMatch(/^\/catalog\/test-renders\/[a-z0-9-]+\/[a-z]+-[0-9a-f]{12}\.jpg$/);
-    }
-  });
-  test("for each finish the gallery leads with that finish's packshot", () => {
-    for (const f of lune.finishes!) {
-      const g = galleryFor(lune.images, at("80", f.id, { antifog: "no" }));
-      expect(g.exact).toBe(true);
-      expect(g.images[0].shows).toEqual({ finish: f.id });
-      expect(g.images.every((im) => !im.shows?.finish || im.shows.finish === f.id)).toBe(true);
-      expect(g.images.every((im) => !im.shows?.size || im.shows.size === "80")).toBe(true);
-    }
   });
 });

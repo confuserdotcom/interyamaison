@@ -1,22 +1,19 @@
-// ADR 0013 and 0015 in the browser: the product page shows the pictures of the chosen configuration.
-// The test mirror "Lune" carries test pictures (lib/shop/testRenders.ts): studio shots per LED tone,
-// room shots per size and tone (60 and 80 cm so far; 100 cm and the packshot are still to come). The gallery must show only pictures that
-// match the choice, swap them when the client changes it, say "illustration", and the cart line must
-// carry the matching picture. Lune's pictures are AI-made, so the caption (CON-405) and each alt text (CON-416) must say "AI-generated". Needs no database: the test data in the code is enough.
+// ADR 0013 in the browser: the product page shows the pictures of the chosen configuration. The round
+// mirror "Lune" has its three views per light (lib/shop/fresh.ts, CON-456) and the atelier's own photo in
+// warm light. The gallery must show only pictures that match the choice, swap them when the client changes
+// it, stay on the same view, and the cart line must carry the matching picture. Needs no database.
 //   npm run e2e:pictures (against a build on :3112), or: node scripts/e2e/product-pictures.mjs http://localhost:3112 390 844 [shots-folder]
 import "../catalogue/ts.mjs";
 import { checker, open, sleep } from "./browser.mjs";
 
 const { SEED_PRODUCTS } = await import("@/lib/shop/seed");
-const { freshPictures } = await import("@/lib/shop/fresh");
 const { galleryFor, keepView } = await import("@/lib/shop/images");
 
 const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
 const tag = `${w}px`;
 const { check, done } = checker();
-// as the shop shows it: the piece whole, from the side and close up first (CON-455, warm light), then the test pictures
-const lune = freshPictures(SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led"));
+const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led");
 
 // what the page should show for a configuration, computed by the same function, in order
 const pictures = (size, finish, antifog = "no") => galleryFor(lune.images, { size, finish, choices: { antifog } }).images;
@@ -41,14 +38,13 @@ try {
 
     const open0 = await shown(b);
     check(same(open0, expected("60", "warm")), `${tag} ${lang}: opens on the warm 60 cm pictures (${open0.length})`);
-    const own = ["", "-cote", "-detail"].map((v) => `/catalog/pieces/miroir-rond-led${v}.jpg`);
-    check(same(open0.slice(0, 3), own) && open0.slice(3).every((s) => s.startsWith("/catalog/test-renders/miroir-rond-led/")), `${tag} ${lang}: the piece whole, from the side, close up, then only test renders, no stock picture`);
+    const views = (light) => ["", "-cote", "-detail"].map((v) => `/catalog/pieces/miroir-rond-led-${light}${v}.jpg`);
+    check(same(open0, [...views("warm"), "/photos/bain-rond-led.jpg"]), `${tag} ${lang}: the piece whole, from the side, close up, then the atelier's photo, and nothing else`);
     check(await b.ev(`document.querySelector(".gal-caption[role=status]").hidden`), `${tag} ${lang}: no "no exact picture" line when one exists`);
-    const alt = await b.ev(`document.querySelectorAll(".gal-track img")[3].alt`);
-    check(lang === "fr" ? /illustration générée par IA, rendu de test/.test(alt) : /AI-generated illustration, test render/.test(alt), `${tag} ${lang}: a test render's alt text says AI-generated illustration and test render (CON-416)`);
-    // Lune's test pictures are AI-made: the caption says so in so many words (FLUX licence, CON-405)
+    const alt = await b.ev(`document.querySelectorAll(".gal-track img")[1].alt`);
+    check(lang === "fr" ? /image d’ambiance/.test(alt) : /ambiance picture/.test(alt), `${tag} ${lang}: the alt text says it is an ambiance picture (${alt})`);
     const label = await b.ev(`document.querySelector(".gal-caption[data-label]")?.textContent ?? null`);
-    check(lang === "fr" ? /^Images générées par IA/.test(label) : /^AI-generated images/.test(label), `${tag} ${lang}: the gallery caption says AI-generated (${label})`);
+    check(/ambiance/i.test(label ?? ""), `${tag} ${lang}: the gallery caption says so too (${label})`);
     check(await b.ev(`!!document.querySelector(".gal .pic")?.style.backgroundColor`), `${tag} ${lang}: the picture's colour shows while it loads`);
 
     // neutral LED: every picture swaps to the neutral ones
@@ -58,13 +54,12 @@ try {
     check(!neutral.some((s) => open0.includes(s)), `${tag} ${lang}: no warm picture stays`);
     if (shots) await b.shot(`${shots}/product-pictures-${lang}-${w}-neutral.png`, { full: false });
 
-    // 100 cm: the studio shots stay, the room shot follows the size
+    check(same(neutral, views("neutral")), `${tag} ${lang}: the same three views in neutral light`);
+
+    // the size does not show in these pictures: nothing changes
     await pick(b, "variant", 2);
     const big = await shown(b);
-    check(same(big, expected("100", "neutral")), `${tag} ${lang}: 100 cm shows its own room picture`);
-    // a size with no room picture of its own yet drops the room shot: the rest must not move
-    const studio = (list) => list.filter((s) => !s.includes("/room-"));
-    check(same(studio(big), studio(neutral)), `${tag} ${lang}: only the room picture changed with the size`);
+    check(same(big, neutral), `${tag} ${lang}: 100 cm keeps the pictures`);
 
     // anti-fog does not show in pictures: nothing changes
     await pick(b, "opt-antifog", 1);
@@ -83,7 +78,6 @@ try {
       const after = pictures("100", "warm", "yes");
       const want = keepView(before, 1, after);
       // the picture on screen is changed in place, so the old one stays until the new one is ready
-      // (it may move along the strip: the warm look opens on its 2026 picture, the neutral one has none)
       await b.ev(`document.querySelectorAll(".gal-track li")[1].dataset.was = "1"; true`);
       await pick(b, "finish", 0);
       await sleep(400);
@@ -97,15 +91,27 @@ try {
     if (shots) await b.shot(`${shots}/product-pictures-${lang}-${w}.png`, { full: false });
   }
 
-  // a product with no picture of the chosen finish: the closest pictures, a line, a 3D link
-  await b.go(`${base}/fr/produit/miroir-ondule-sur-pied`);
-  await b.wait(`document.querySelectorAll(".gal-track img").length > 0`, 30000);
-  if (await b.ev(`document.querySelectorAll('input[name="finish"]').length > 1`)) {
-    await pick(b, "finish", 1);
-    const cap = await b.ev(`(() => { const c = document.querySelector(".gal-caption[role=status]"); return c.hidden ? null : c.textContent; })()`);
-    const pics = await b.ev(`document.querySelectorAll(".gal-track img").length`);
-    check(pics > 0 && (cap === null || /Pas encore de visuel de ce choix exact/.test(cap)), `${tag}: no exact picture never empties the gallery (${pics} pictures, line: ${cap})`);
+  // every other colour of the catalogue opens on its own picture
+  for (const p of SEED_PRODUCTS.filter((x) => x.finishes?.length > 1)) {
+    await b.go(`${base}/fr/produit/${p.slug}`);
+    await b.wait(`document.querySelectorAll(".gal-track img").length > 0 && document.querySelectorAll('input[name="finish"]').length === ${p.finishes.length}`, 30000);
+    const wrong = [];
+    for (const [n, f] of p.finishes.entries()) {
+      await pick(b, "finish", n);
+      const l = await shown(b);
+      if (l[0] !== `/catalog/pieces/${p.slug}-${f.id}.jpg` || l.length < 3) wrong.push(`${f.id}: ${l.join(" ")}`);
+    }
+    check(!wrong.length, `${tag}: ${p.slug} shows each of its ${p.finishes.length} colours (${wrong.join("; ")})`);
   }
+  // any neon tube can be picked: one without pictures keeps the sign on screen, and a line says so
+  await b.go(`${base}/fr/produit/neon-salam`);
+  await b.wait(`document.querySelectorAll(".gal-track img").length > 0`, 30000);
+  await sleep(500);
+  await b.ev(`window.dispatchEvent(new CustomEvent("product:config", { detail: { configuration: { size: "60", finish: "green", choices: {} }, studio: "type=neon" } })); true`);
+  await sleep(400);
+  const other = await shown(b);
+  const line = await b.ev(`(() => { const c = document.querySelector(".gal-caption[role=status]"); return c.hidden ? null : c.textContent; })()`);
+  check(other[0] === "/catalog/pieces/neon-salam-warm.jpg" && /Pas encore de visuel de ce choix exact/.test(line ?? ""), `${tag}: a tube with no picture keeps the sign on screen and says so (${other[0]}, ${line})`);
 } finally {
   b.close();
 }

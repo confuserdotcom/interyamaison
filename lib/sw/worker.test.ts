@@ -23,7 +23,7 @@ describe("swKind: the worker answers only the allowlist (ADR 0032)", () => {
 
   it("keeps the photos shipped with the site, refreshed once a day", () => {
     expect(kind(img("/photos/bath-round.webp"))).toBe("shipped");
-    expect(kind(img("/catalog/neon-standin-1.jpg"))).toBe("shipped");
+    expect(kind(img("/catalog/pieces/neon-salam-pink.jpg"))).toBe("shipped");
     expect(kind(img("/brand/atelier.png"))).toBe("shipped");
   });
 

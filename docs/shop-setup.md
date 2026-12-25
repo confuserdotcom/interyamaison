@@ -43,7 +43,7 @@ Then, in **Admin › Produits**, click **Importer le catalogue de test** to get 
 ## What the owner must send
 
 - **Real prices:** for each catalogue product, and the rates for made-to-measure work (glass per m², frame per metre, neon tube per metre, wood per m², wallpaper per m²). These go in Admin › Boutique › Tarifs.
-- **Real photos of every product.** Neon, wood and wallpaper currently use stand-in photographs (`public/catalog/*-standin-*.jpg`: neon from Wikimedia Commons, wood and wallpaper AI-generated). Replace them in Admin › Studio photo.
+- **Real photos of every product.** Until then the shop shows ambiance pictures of each piece (below). Add yours in Admin › Produits and put them first.
 - **If a database was seeded before the stand-in photos**, its neon, wood and wallpaper rows may still point at the deleted `.svg` files. Re-run the seed with overwrite, or fix those rows in Admin.
 - **Bank details for transfers:** RIB, IBAN, bank name and account holder.
 - **Receiver for CashPlus and Wafacash:** the name to send money to.
@@ -53,26 +53,13 @@ Then, in **Admin › Produits**, click **Importer le catalogue de test** to get 
 - **A CMI merchant account,** opened through the owner's bank.
 - **5 to 10 real reviews,** entered in the `reviews` table. Until there are real ones, the site shows example reviews labelled as examples.
 
-## Stand-in photographs (catalogue)
+## The catalogue's pictures (`public/catalog/pieces/`, CON-455, CON-456)
 
-The neon, wood and wallpaper products use licensed stand-in photographs from Wikimedia Commons (neon) or AI-generated images (wood, wallpaper) until the owner shoots their own. To replace each one with the owner's photo: Admin › Studio photo. The footer carries one line ("Images d’ambiance. Photos de néon : Wikimedia Commons."): the neon photos' licences require the credit, so keep it until both are replaced.
+Three views per product, and the same three for every colour it offers: whole, from the side (`-cote`), close up (`-detail`), named `<slug>-<colour>`. Made on 2026-12-25 with ChatGPT and Google Gemini, asked for by the owner in place of the stand-ins and of the renders made with a local model, which are gone from the site. `lib/shop/fresh.ts` lists them; the gallery says « Images d'ambiance ». After them comes the atelier's own photo of that same piece, when there is one. A photo of another piece is never listed on a product.
 
-| File (`public/catalog/`) | Used for | Photographer | Licence | Source |
-|---|---|---|---|---|
-| `neon-standin-1.jpg` | Neon "Salam" (cover, image 1) | Kgbo | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Hello_Gorgeous_neon_sign_in_a_caf%C3%A9,_Brisbane,_2023.jpg |
-| `neon-standin-2.jpg` | Neon detail, neon "Votre logo" | Missvain (Sarah Stierch) | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Be_Bubbly_-_June_2023_-_Sarah_Stierch_04.jpg |
-| `bois-standin-1.jpg` | Wood slats cover and slat product, mashrabiya screen | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
-| `bois-standin-2.jpg` | Wood slats detail | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
-| `pp-standin-1.jpg` | Wallpaper cover, "Arches" | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
-| `pp-standin-2.jpg` | Wallpaper "Zellige" | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
+The live database holds its own copy of the list and decides: the owner adds, moves or removes pictures in the admin. The files are served by the site, not by Supabase, so they use none of its free storage or traffic. To give a database this list: `node scripts/catalogue/pieces-sql.mjs > pieces.sql`, read it, then run it with `supabase db query -f pieces.sql` (add `--remote` for the live one, with the owner's yes, once the files are live). It keeps what the owner uploaded; running it twice changes nothing.
 
-Each one: to replace with the owner's photo through Admin › Studio photo. Image alt texts still describe the intended product, not the stand-in.
-
-## The catalogue's pictures (`public/catalog/pieces/`, CON-455)
-
-Three per product: whole, from the side (`-cote`), close up (`-detail`). Made on 2026-12-25 with ChatGPT and Google Gemini, asked for by the owner in place of the stand-ins above. `lib/shop/fresh.ts` puts them first and hides the stand-ins and the renders of an empty wall with a sofa; the database is not touched, and the gallery says « Images d'ambiance ».
-
-They must show the piece as it is sold. The cut screen was made from the drawing in `lib/mashrabiya.ts` (90 × 180 cm: 3 × 6 stars), the wallpapers from the patterns in `components/studio/PieceModel.tsx`, the mirrors, paintings and prayer corner from the atelier's own photos. The side and close-up views were each made from that product's own main picture, one conversation per product, so the piece, the room and the light stay the same; compare the three side by side before shipping a new one. A real photo of a finished piece is always better: add it in the admin, and take the picture out of `FRESH`.
+They must show the piece as it is sold. The cut screen was made from the drawing in `lib/mashrabiya.ts` (90 × 180 cm: 3 × 6 stars), the wallpapers from the patterns in `components/studio/PieceModel.tsx`, the mirrors, paintings and prayer corner from the atelier's own photos. The other views and the other colours were each made as edits of that product's own first pictures, one conversation per product, changing only the angle or the colour, so the piece, the room and the light stay the same. Before shipping a new one, compare a product's views and colours side by side. A new colour in the catalogue needs its three views: `lib/shop/fresh.test.ts` fails without them.
 
 ## Ambiance pictures (`public/ambiance/`)
 
