@@ -12,7 +12,7 @@ const T = {
 };
 /** the room behind the door: the riad living room, a lit round mirror on its wall. The film and its first pictures show it (scripts/studio/door-film.mjs). */
 const ROOM = "r=living&st=riad&s=round&w=100&h=100&l=back";
-const film = (cut: "wide" | "tall") => ({ av1: `/studio/room-${cut}-av1.mp4`, h264: `/studio/room-${cut}-h264.mp4` });
+const film = (cut: "wide" | "tall") => ({ av1: `/studio/drone-${cut}-av1.mp4`, h264: `/studio/drone-${cut}-h264.mp4` });
 /** the film for this screen, in the format this browser plays best */
 let chosen = "";
 const myFilm = () => (chosen ||= filmSrc(film(innerWidth > innerHeight ? "wide" : "tall"), (x) => document.createElement("video").canPlayType(x)));
@@ -55,7 +55,7 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
   const [live, setLive] = useState(false);
   const [stage, setStage] = useState<"shut" | "opening" | "open">("shut");
   const cut = useSyncExternalStore(never, myFilm, () => "");
-  useQuietVideo(video, cut, !cut || live);
+  useQuietVideo(video, cut, !cut || live, true);
 
   // shut, the world is as large as the screen and drawn smaller, so growing it changes no size inside
   const fit = useCallback(() => {

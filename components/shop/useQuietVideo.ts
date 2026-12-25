@@ -1,13 +1,13 @@
 "use client";
 import { type RefObject, useEffect, useState } from "react";
-import { slowNetwork } from "@/lib/roomSet";
+import { slowNetwork, tightNetwork } from "@/lib/roomSet";
 
 type Net = EventTarget & { saveData?: boolean; effectiveType?: string };
 const connection = () => (navigator as Navigator & { connection?: Net }).connection;
 
-/** whether a quiet video may load at all here: never under reduced motion, Save-Data or a slow connection */
-export function videoAllowed() {
-  return !matchMedia("(prefers-reduced-motion: reduce)").matches && !slowNetwork(connection());
+/** whether a quiet video may load at all here: never under reduced motion, Save-Data or a slow connection (`light`: a small one, 3G is enough) */
+export function videoAllowed(light = false) {
+  return !matchMedia("(prefers-reduced-motion: reduce)").matches && !(light ? tightNetwork : slowNetwork)(connection());
 }
 
 /**
@@ -18,16 +18,16 @@ export function videoAllowed() {
  * Mode) leaves the poster. The browser's first guess of the connection is often too low, so a "no" is
  * asked again when that guess changes; a video already allowed is never taken back.
  */
-export function useQuietVideo(ref: RefObject<HTMLVideoElement | null>, src: string, held = false) {
+export function useQuietVideo(ref: RefObject<HTMLVideoElement | null>, src: string, held = false, light = false) {
   const [allowed, setAllowed] = useState(false);
   useEffect(() => {
     if (allowed) return;
     const net = connection();
-    const ask = () => { if (videoAllowed()) setAllowed(true); };
+    const ask = () => { if (videoAllowed(light)) setAllowed(true); };
     ask();
     net?.addEventListener?.("change", ask);
     return () => net?.removeEventListener?.("change", ask);
-  }, [allowed]);
+  }, [allowed, light]);
   useEffect(() => {
     const v = ref.current;
     if (!v || held || !allowed) return;

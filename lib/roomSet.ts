@@ -55,15 +55,19 @@ export type Network = { saveData?: boolean; effectiveType?: string };
 export const slowNetwork = (n: Network | undefined) =>
   !!n && (n.saveData === true || /^(slow-2g|2g|3g)$/.test(n.effectiveType ?? ""));
 
+/** a connection where even one megabyte hurts: data saver on, or 2G */
+export const tightNetwork = (n: Network | undefined) =>
+  !!n && (n.saveData === true || /^(slow-)?2g$/.test(n.effectiveType ?? ""));
+
 /**
  * The set's address for a room at a quality step, or null to stay on the code room: no set
- * built yet, or a slow connection (where the lite set is offered only when asked for).
+ * built yet, or a tight connection (where the lite set is offered only when asked for). On 3G the
+ * lite set (about 1 MB): browsers call many ordinary lines 3G, and plain boxes there read as broken (CON-454).
  */
 export function roomSetUrl(room: RoomId, q: Pick<Quality, "setLod">, net?: Network, asked = false, style: StyleId = DEFAULT_STYLE): string | null {
   if (!ROOM_SETS.includes(room)) return null;
-  const slow = slowNetwork(net);
-  if (slow && !asked) return null;
-  const lite = q.setLod === "lite" || slow;
+  if (tightNetwork(net) && !asked) return null;
+  const lite = q.setLod === "lite" || slowNetwork(net);
   return at(`${stem(room, style)}${lite ? "-lite" : ""}.glb`);
 }
 

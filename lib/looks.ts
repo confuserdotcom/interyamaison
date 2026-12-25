@@ -62,6 +62,6 @@ export const allLooks = () => [
   ...panels.map(styleLook),
   ...PIECES.map((p) => p.src),
   ...Object.values(PAIRS).flatMap((p) => [p.before, p.after]),
-  "/ambiance/studio-riad.webp", "/ambiance/studio-riad-tall.webp", // components/home/Studio3D.tsx: a real capture
+  "/ambiance/studio-drone.webp", "/ambiance/studio-drone-tall.webp", // components/home/Studio3D.tsx: a real capture
   ...WOOD_LOOKS.map((l) => l.src),
 ];

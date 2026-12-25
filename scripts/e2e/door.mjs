@@ -10,6 +10,8 @@ const tag = `${W}px ${lang}`, phone = +W < 900, other = lang === "fr" ? "en" : "
 const q = (s) => `document.querySelector(${JSON.stringify(s)})`;
 const world = q(".s3d-world"), frame = q(".s3d-frame"), inside = `${frame}.contentWindow`, insideDoc = `${frame}.contentDocument`;
 const b = await open(+W, +H);
+// the phone's line is one the browser calls 3G, as many ordinary ones are: the film and the real furniture still come
+if (phone) await b.init(`Object.defineProperty(Navigator.prototype, "connection", { configurable: true, get: () => ({ effectiveType: "3g", saveData: false, downlink: 1.4, addEventListener() {}, removeEventListener() {} }) })`);
 const shot = async (n) => process.env.SHOTS_DIR && b.shot(join(process.env.SHOTS_DIR, `${W}-${n}.png`));
 
 await b.go(`${base}/${lang}`, { wait: 2500 });
@@ -35,6 +37,7 @@ await sleep(350); await shot("porte-entree");
 check(await b.wait(`${world}.dataset.stage === "open"`, 12000), `${tag}: a tap goes in`);
 await shot("porte-attente");
 check(await b.wait(`${world}.dataset.live === "true"`, 90000), `${tag}: the live room takes the film's place`);
+check(await b.ev(`${inside}.performance.getEntriesByType("resource").some((r) => /living-riad.*\\.glb/.test(r.name))`), `${tag}: with its real furniture, not plain shapes`);
 check(await b.ev(`localStorage.getItem("interya.design.last") === null`), `${tag}: until then it keeps no design`);
 check(await b.wait(`${insideDoc}.documentElement.dataset.door === "open"`, 5000), `${tag}: and the studio opens`);
 await b.ev(`${inside}.__same = 1; true`);

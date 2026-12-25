@@ -146,18 +146,18 @@ The other opening the owner saw, a wall of real product photos drifting sideways
 
 ## The film of the room behind the 3D door (CON-454)
 
-One turn of the camera in the real studio, 16 s, a seamless loop. The live studio takes over standing exactly where the film is, so film and studio must match: film again when `ROOM` in `components/home/StudioDoor.tsx`, `FILM` in `lib/door.ts` or the riad living room changes.
+Once round the furnished room like a small drone (`filmPose` in `lib/door.ts`), 20 s, a seamless loop. The live studio takes over standing exactly where the film is, so film and studio must match: film again when `ROOM` in `components/home/StudioDoor.tsx`, `filmPose` in `lib/door.ts` or the riad living room changes.
 
 ```bash
 node scripts/studio/door-film.mjs http://localhost:3112 /tmp/film
 # for wide 1440:900 and tall 720:1558; the colours are named, or browsers show the film brighter than the room
 V="scale=1440:900:flags=lanczos:in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p"
 C="-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -g 96 -movflags +faststart -an"
-ffmpeg -framerate 24 -i /tmp/film/wide/%04d.jpg -vf "$V" -c:v libsvtav1 -crf 48 -preset 5 $C public/studio/room-wide-av1.mp4
-ffmpeg -framerate 24 -i /tmp/film/wide/%04d.jpg -vf "$V" -c:v libx264 -crf 29 -preset slow $C public/studio/room-wide-h264.mp4
+ffmpeg -framerate 24 -i /tmp/film/wide/%04d.jpg -vf "$V" -c:v libsvtav1 -crf 48 -preset 5 $C public/studio/drone-wide-av1.mp4
+ffmpeg -framerate 24 -i /tmp/film/wide/%04d.jpg -vf "$V" -c:v libx264 -crf 32 -preset slow $C public/studio/drone-wide-h264.mp4
 ```
 
-The first picture of each is `public/ambiance/studio-riad.webp` and `studio-riad-tall.webp` (then `node scripts/photos/colours.mjs`). AV1 0.9 MB, H.264 1.7 MB: one of the four is sent, once the section is on screen.
+The first picture of each is `public/ambiance/studio-drone.webp` and `studio-drone-tall.webp` (then `node scripts/photos/colours.mjs`). AV1 1.5 MB, H.264 2.1 MB: one of the four is sent, once the section is on screen.
 
 ## The home hero's film (CON-412)
 
