@@ -92,10 +92,13 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     const id = setInterval(() => {
       try {
         const w = frame.current?.contentWindow as Studio | null | undefined, d = w?.__studioDrawn;
+        // no 3D on this device: the flat drawing shows instead. Every canvas also holds one, unseen, as its spare
+        const flat = !!w && [...w.document.querySelectorAll(".studio-flat")].some((e) => !e.closest("canvas"));
         // the furniture fades in over the plain shapes it replaces: shown once that is done
         if (d?.set) set ||= performance.now();
-        if (!(d?.last && ((set && performance.now() - set > 800) || performance.now() - since > 12000)) && !w?.document.querySelector(".studio-flat")) return;
-        w!.dispatchEvent(new (w as unknown as typeof globalThis).CustomEvent(DOOR_KIND, { detail: kind.current }));
+        if (!(d?.last && ((set && performance.now() - set > 800) || performance.now() - since > 12000)) && !flat) return;
+        if (!w) return;
+        w.dispatchEvent(new (w as unknown as typeof globalThis).CustomEvent(DOOR_KIND, { detail: kind.current }));
         setReady(true);
       } catch { /* not there yet */ }
     }, 120);

@@ -33,11 +33,15 @@ check(await b.wait(`${film}.paused`, 5000), `${tag}: off screen it rests`);
 await b.ev(`${q(".s3d-holder")}.scrollIntoView({ block: "center", behavior: "instant" }); true`); await sleep(600);
 const y = await b.ev("scrollY"), url = await b.ev("location.href");
 await b.click(".s3d-enter");
+const tapped = Date.now();
 await sleep(350); await shot("porte-entree");
 check(await b.wait(`${world}.dataset.stage === "open"`, 12000), `${tag}: a tap goes in`);
 await shot("porte-attente");
 check(await b.wait(`${world}.dataset.live === "true"`, 90000), `${tag}: the live room takes the film's place`);
-check(await b.ev(`${inside}.performance.getEntriesByType("resource").some((r) => /living-riad.*\\.glb/.test(r.name))`), `${tag}: with its real furniture, not plain shapes`);
+// the furniture stands in the room before the visitor sees it; only a room still bare 12 s on shows as it is
+const furnished = `${inside}.__studioDrawn?.set === true && ${inside}.performance.getEntriesByType("resource").some((r) => /living-riad.*\\.glb/.test(r.name))`;
+const took = Date.now() - tapped, atOnce = await b.ev(furnished);
+check(atOnce || (took > 12000 && (await b.wait(furnished, 60000))), `${tag}: with its real furniture, not plain shapes (${atOnce ? "there" : "not there"} when the room showed, after ${(took / 1000).toFixed(1)} s)`);
 check(await b.ev(`localStorage.getItem("interya.design.last") === null`), `${tag}: until then it keeps no design`);
 check(await b.wait(`${insideDoc}.documentElement.dataset.door === "open"`, 5000), `${tag}: and the studio opens`);
 await b.ev(`${inside}.__same = 1; true`);
