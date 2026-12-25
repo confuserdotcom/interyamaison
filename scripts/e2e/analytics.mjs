@@ -44,6 +44,7 @@ check(await v.ev("!document.querySelectorAll('input[name=glass]')[0].checked"), 
 await sleep(500);
 const fin = await named("configurator_finish");
 check(fin.length === 1 && fin[0].properties.part === "glass", `${tag} configurator: the glass choice is counted (${JSON.stringify(fin.map((e) => e.properties))})`);
+await v.unfold(`[...document.querySelectorAll('input[type=range]')].find((e) => /largeur|diamètre/i.test(e.closest('label')?.textContent ?? e.getAttribute('aria-label') ?? ''))`);
 const focused = await v.ev(`(() => { const r = [...document.querySelectorAll('input[type=range]')].find((e) => /largeur|diamètre/i.test(e.closest('label')?.textContent ?? e.getAttribute('aria-label') ?? '')); if (!r) return false; r.focus(); return true; })()`);
 check(focused, `${tag} configurator: the width slider is there`);
 for (let i = 0; i < 4; i++) { await v.key("ArrowRight"); await sleep(100); }
