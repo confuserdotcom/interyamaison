@@ -3,8 +3,9 @@
 .s3d-head { display: grid; justify-items: center; gap: 18px; text-align: center; }
 .s3d-head .title-h { font-size: clamp(2.75rem, 7.4vw, 6.5rem); line-height: 0.98; }
 .s3d-head .lede { max-width: 34em; margin: 0; }
-.s3d-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 32px auto clamp(32px, 4vw, 56px); }
-.s3d .s3d-type { display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border: 1px solid var(--ink); border-radius: 999px; font-size: 1.0625rem; color: var(--ink); text-decoration: none; transition: background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.s3d-types { display: grid; grid-template-columns: repeat(5, minmax(0, 148px)); justify-content: center; gap: 10px; margin: 32px auto clamp(32px, 4vw, 56px); }
+.s3d .s3d-type { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 104px; padding: 12px 6px; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); font-size: 1rem; line-height: 1.15; text-align: center; text-wrap: balance; color: var(--ink); text-decoration: none; transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease); }
+.s3d-type .s-icon { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .s3d-type:hover { background: var(--ink); color: var(--bg); }
 .s3d-type:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 /* the way into the studio (StudioDoor.tsx): a card in the page that grows to the whole screen */
@@ -38,5 +39,5 @@
 /* no strip kept for a scrollbar beside the open room (galerie.css keeps one on every page) */
 html[data-immersed] { overflow: hidden; scrollbar-gutter: auto; }
 html[data-immersed] body { padding-right: var(--bar, 0px); }
-@media (max-width: 699px) { .s3d-holder { height: min(66svh, 560px); } }
+@media (max-width: 699px) { .s3d-types { gap: 6px; } .s3d .s3d-type { min-height: 92px; padding: 10px 3px; gap: 8px; font-size: 0.875rem; } .s3d-type .s-icon { width: 28px; height: 28px; } .s3d-holder { height: min(66svh, 560px); } }
 @media (prefers-reduced-motion: reduce) { .s3d-film { transition: none; } .s3d-wait path { animation: none; } }

@@ -9,7 +9,7 @@ import { DOUBLE_GAP, FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, RAISE, glassDept
 import { RAIL_DEPTH, RAIL_HEIGHT, SHADOW_DROP, SHADOW_REACH, hanger, standoffShade } from "@/lib/hanger";
 import { isMitred, mitres } from "@/lib/mitre";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
-import type { Pt } from "@/lib/sketch";
+import { type Pt, resample } from "@/lib/sketch";
 import type { FrameId } from "@/lib/site";
 import { FRAME, FRAME_BEVEL, LINE_DEPTH, LINE_WIDTH, PANEL_FRONT, PANE_INSET, SILVER_EDGE, SPACER, TINT, TONE, mouldingUV, toShape, v2 } from "@/lib/mirrorParts";
 import { type FinishId, type Real, useReal } from "./materials";
@@ -190,10 +190,11 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
       ledGlow: band(front, FRONT_GLOW),
       ledStrip: band(front, FRONT_STRIP),
       // metres of LED: the light the band throws into the room grows with it
+      bulbs: spec.led === "bulbs" ? resample(offset(o, -0.035), Math.max(6, Math.round(perimeter(o) / 0.17)), true) : [],
       ledLength: perimeter(o),
       halo,
     };
-  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, spec.mount, spec.bevel, framed]);
+  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, spec.mount, spec.bevel, framed, spec.led]);
 
   useEffect(() => () => {
     for (const g of Object.values(geo)) if (g instanceof THREE.BufferGeometry) g.dispose();
@@ -348,6 +349,16 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
               {led.room > 0 && (
                 <pointLight position={[0, 0, FRONT_THROW]} color={tone} intensity={led.room * geo.ledLength * ROOM_LIGHT} distance={0} decay={2} />
               )}
+            </group>
+          )}
+
+          {/* a dressing-room mirror: a row of bulbs on the rim of the glass, and the light they give the face (CON-457) */}
+          {spec.led === "bulbs" && (
+            <group position={[0, 0, glassZ + 0.012]}>
+              {geo.bulbs.map(([x, y], i) => (
+                <mesh key={i} position={[x, y, 0]}><sphereGeometry args={[0.026, 14, 10]} /><meshBasicMaterial color={hot(tone, 1.7)} toneMapped={false} /></mesh>
+              ))}
+              {led.room > 0 && <pointLight position={[0, 0, FRONT_THROW]} color={tone} intensity={led.room * geo.ledLength * ROOM_LIGHT} distance={0} decay={2} />}
             </group>
           )}
 

@@ -6,7 +6,7 @@ import { can } from "@/lib/admin/permissions/matrix";
 import { type T } from "@/lib/admin/i18n";
 import { listHref } from "@/lib/admin/ui/listQuery";
 import { requireCan } from "@/lib/auth/session";
-import { CATEGORIES, type CategoryId, type Product, minPrice } from "@/lib/shop/catalog";
+import { CATEGORIES, type CategoryId, type Product, minPrice, onQuote } from "@/lib/shop/catalog";
 import { mad } from "@/lib/shop/money";
 import { supabaseServer } from "@/lib/supabase/server";
 import { importSeed } from "./actions";
@@ -151,7 +151,7 @@ function ProductRow({ r, writer, head, t }: { r: Row; writer: boolean; head?: st
             </span>
           </span>
         </Link>
-        <span className="min-w-24 text-end text-sm tabular-nums max-sm:flex-1 max-sm:text-start">{t("dès")} <strong className="font-semibold">{mad(minPrice(p))}</strong></span>
+        <span className="min-w-24 text-end text-sm tabular-nums max-sm:flex-1 max-sm:text-start">{onQuote(p) ? <strong className="font-semibold">{t("Sur devis")}</strong> : <>{t("dès")} <strong className="font-semibold">{mad(minPrice(p))}</strong></>}</span>
         {writer && <OnlineButton id={r.id} name={p.name} active={r.active} />}
       </div>
     </div>

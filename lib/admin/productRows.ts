@@ -126,13 +126,15 @@ export function readSizes(rows: SizeRow[], fault: Fault): Variant[] {
   if (!list.length) fault("variants", fr("Ajoutez au moins une taille avec son prix."));
   const coded = withCodes(list.map((x) => x.row), "taille");
   const seen = new Set<string>();
+  const priced = coded.some((r) => (readDirhams(r.price, null) ?? 0) > 0);
   return coded.map((r, i) => {
     const path = `variants.${list[i].at}`;
     const name = r.fr.trim(), price = readDirhams(r.price, null);
     if (!name) fault(`${path}.fr`, fr("Écrivez la taille, par exemple 60 × 90."));
     else if (seen.has(r.id)) fault(`${path}.fr`, TWICE);
     seen.add(r.id);
-    if (!price) fault(`${path}.price`, fr("Un prix en dirhams entiers, plus grand que 0."));
+    // 0 on every size is a piece on quote (onQuote); 0 on one size only would sell it for nothing
+    if (price === null || (!price && priced)) fault(`${path}.price`, fr("Un prix en dirhams entiers. Pour une pièce sur devis, 0 à toutes les tailles."));
     const dims = r.dimsFr.trim() || name;
     return { id: r.id, label: { fr: name, en: r.en.trim() || name }, price: price ?? 0, dims: { fr: dims, en: r.dimsEn.trim() || (r.dimsFr.trim() ? dims : r.en.trim() || name) } };
   });

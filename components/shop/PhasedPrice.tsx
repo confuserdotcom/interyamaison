@@ -11,5 +11,5 @@ import { Price } from "./Price";
  */
 export function PhasedPrice({ prices, lang, from }: { prices: PhasePrice[]; lang: Locale; from?: string }) {
   const q = priceInPhase(prices, usePhase());
-  return <>{from ? `${from} ` : ""}<Price unit={q.unit} was={q.was} lang={lang} /></>;
+  return <>{from && q.unit ? `${from} ` : ""}<Price unit={q.unit} was={q.was} lang={lang} /></>;
 }

@@ -10,7 +10,7 @@ A product, a size, a finish or an option is data. No code changes, no deploy.
 
 1. **Admin › Produits › Nouveau.**
 2. Fill in the name, the family, the type and the description, in French and in English.
-3. **Tailles et prix**: one row per size. Type the measure once (`60x90`, `ø80`) and the page writes it out (`60 × 90 cm`) in French and in English, with its code. The first size is the one the client sees first.
+3. **Tailles et prix**: one row per size. Type the measure once (`60x90`, `ø80`) and the page writes it out (`60 × 90 cm`) in French and in English, with its code. The first size is the one the client sees first. A price of 0 on every size sells the piece **on quote** (« Sur devis »): the page asks for a request instead of an order (`onQuote`, `lib/shop/catalog.ts`).
    - A measure is what the 3D studio and the price match on: a piece drawn at that size keeps the catalogue price. Changing 60 × 90 to 70 × 100 makes it another size, so its code follows.
    - Drag a row by its handle, or focus the handle and press the up and down arrows; on a phone, the arrow buttons. Enter goes to the next row and adds one after the last.
 4. **Finitions** (optional): one row per finish, with its colour, its names and its supplement. **Ajouter une finition ▾** lists what the 3D studio can draw for this kind of piece (frames, LED tones, neon colours, woods), filled in.

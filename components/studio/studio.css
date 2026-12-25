@@ -58,7 +58,8 @@ html[data-door]:not([data-door="open"]) :is(.studio-foot, .studio-tools, .studio
 .studio-flat svg { width: 100%; max-height: 70vh; box-shadow: 0 1px 0 var(--line); }
 .studio-flat figcaption { max-width: 52ch; }
 .studio .studio-view .studio-retry { position: absolute; left: var(--gutter); top: 96px; z-index: 1; }
-.studio-panel { display: grid; gap: 20px; align-content: start; padding: 32px clamp(20px, 2.4vw, 36px) 56px; background: var(--bg); border-left: 1px solid var(--line); }
+/* minmax(0, …): nothing inside, however long its words, makes the panel wider than its place */
+.studio-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; padding: 32px clamp(20px, 2.4vw, 36px) 56px; background: var(--bg); border-left: 1px solid var(--line); }
 .studio-panel h1 { font: 400 clamp(2rem, 2.6vw, 2.75rem)/1.05 var(--font-display), system-ui, sans-serif; letter-spacing: -0.015em; text-transform: none; margin-bottom: 4px; }
 .studio-panel legend { padding: 0; margin-bottom: 10px; font-size: 0.9375rem; color: var(--muted); }
 .studio-panel .tag { color: var(--muted); }
@@ -79,14 +80,14 @@ html[data-door]:not([data-door="open"]) :is(.studio-foot, .studio-tools, .studio
 .onwall-piece:focus-visible, .onwall-remove:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .onwall-add { margin: 0; padding: 0; border: 0; }
 .onwall .chip--quiet span { border-color: transparent; color: var(--muted); }
-.onwall-open { justify-self: start; }
+.onwall-open.btn { width: 100%; }
 .onwall [role="status"]:empty { display: none; }
 .onwall-lines { display: grid; gap: 4px; margin: 4px 0 2px; font-size: 0.9375rem; }
 .onwall-lines div { display: flex; justify-content: space-between; gap: 16px; }
 .onwall-lines dt { color: var(--muted); }
 .onwall-lines .is-on dt { color: var(--ink); }
 .onwall-lines dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tabs { display: grid; gap: 8px; scroll-margin-top: var(--header-h, 73px); }
+.tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; scroll-margin-top: var(--header-h, 73px); }
 .wall-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .wall-custom .chip { position: relative; }
 .wall-custom.is-on .chip span { border-color: var(--ink); }
@@ -109,15 +110,77 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 /* a control over the view says its full name on a desktop; a phone shows the short word (CON-323) */
 .studio .chip :is(.t-long, .t-short) { font-style: normal; }
 .studio .chip .t-short { display: none; }
-.tab-panel { display: grid; gap: 20px; padding-top: 12px; }
+.tab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 14px; }
+/* the position's drop-downs stand on their own, with no family title: no air between them */
+.tab-panel > .fold + .fold { margin-top: -24px; }
 .tab-panel[hidden] { display: none; }
-.group { border-top: 1px solid var(--line); }
-.group summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; font: 400 1.375rem/1.2 var(--font-display), system-ui, sans-serif; color: var(--ink); }
-.group summary::-webkit-details-marker { display: none; }
-/* a thin plus drawn in lines, not the font's 300 weight (CON-380) */
-.group summary::after { content: ""; flex: none; width: 1.5rem; height: 1.5rem; background: linear-gradient(currentColor, currentColor) center / 0.75rem 1.75px no-repeat, linear-gradient(currentColor, currentColor) center / 1.75px 0.75rem no-repeat; color: var(--muted); transition: transform 0.3s var(--ease); }
-.group[open] summary::after { transform: rotate(45deg); }
-.group-body { display: grid; gap: 20px; padding: 4px 0 24px; }
+/* four names side by side need room: the icon goes above in the narrow column of a small laptop or a tablet */
+@media (max-width: 1360px) { .studio .tab { flex-direction: column; gap: 3px; min-height: 56px; padding: 6px 2px; font-size: 0.9375rem; } }
+/* a family of choices, then its drop-downs: closed, each row says what is chosen (CON-457) */
+.opts { display: grid; }
+.opts > .tag { margin: 0; padding-bottom: 8px; }
+.fold { border-top: 1px solid var(--line); }
+.opts > .fold:last-child, .tab-panel > .fold:last-of-type { border-bottom: 1px solid var(--line); }
+.fold > summary { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; color: var(--ink); font-size: 1rem; line-height: 1.25; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold-t { flex: none; }
+.fold-v { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--muted); transition: color 0.2s var(--ease); }
+.fold-v > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold-v > b { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
+.fold > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate 0.25s var(--ease), translate 0.25s var(--ease); }
+.fold[open] > summary::after { rotate: 225deg; translate: 0 4px; }
+.fold[open] > summary .fold-t { font-weight: 500; }
+@media (hover: hover) { .fold > summary:hover .fold-v { color: var(--ink); } }
+.fold > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.fold-body { display: grid; gap: 18px; padding: 4px 0 22px; }
+.fold-body .studio-note { margin: 0; }
+.fold-body .studio-note:empty { display: none; }
+/* it opens like a drawer where the browser can measure it; elsewhere it is simply there */
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fold { interpolate-size: allow-keywords; }
+    .fold::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.28s var(--ease), opacity 0.2s var(--ease), content-visibility 0.28s allow-discrete; }
+    .fold[open]::details-content { height: auto; opacity: 1; }
+  }
+}
+/* choices as small pictures with their names under them */
+.studio .chips.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.studio .tiles .chip { display: grid; align-items: stretch; }
+.studio .chips.tiles:has(.tile-art) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.studio .tiles .chip > span { flex-direction: column; justify-content: center; gap: 8px; min-height: 84px; padding: 10px 4px 9px; font-size: 0.875rem; text-align: center; text-wrap: balance; }
+.studio .tiles .chip b { width: 34px; height: 34px; }
+.studio .tiles .chip input:checked + span { background: var(--bg); color: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.studio .tiles .chip input:checked + span b { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+.studio .tiles .chip:active > span { scale: 0.98; }
+.tile-pic { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+svg.tile-pic[viewBox="0 0 18 18"] { stroke-width: 0.8; }
+.tile-pic .lit { stroke: #d99a3c; stroke-width: 2; }
+.tile-pic .lit--halo { stroke-width: 5; opacity: 0.45; }
+.tile-pic .lit--bulb { fill: #d99a3c; }
+.tile-pic .full { fill: color-mix(in srgb, currentColor 18%, transparent); stroke: none; }
+.tile-art { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.studio .tiles .chip > span:has(.tile-art) { padding: 5px 5px 8px; }
+.tile-format { display: block; border: 1.4px solid currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
+.tile-frame { display: block; width: 32px; height: 38px; border: 6px solid; background: var(--surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+.tile-frame[data-none] { border-width: 0; }
+.kind-switch.kind-switch .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.kind-switch .tiles .chip > span { min-height: 72px; padding: 8px 2px; gap: 6px; font-size: 0.8125rem; line-height: 1.1; }
+.kind-switch .s-icon { width: 24px; height: 24px; }
+/* the visitor's own picture: chosen or dropped, then moved inside its frame */
+.pic-drop { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 84px; padding: 10px; border: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); cursor: pointer; transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease); }
+.pic-drop:hover, .pic-drop[data-over] { border-color: var(--ink); background: var(--surface); }
+.pic-drop:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+.pic-drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pic-drop img { width: 64px; height: 64px; object-fit: cover; }
+.pic-drop svg { justify-self: center; width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.pic-drop > span { display: grid; gap: 2px; }
+.pic-drop b { font-weight: 500; }
+.pic-drop small { font-size: 0.9375rem; line-height: 1.35; color: var(--muted); }
+.pic-drop[aria-busy="true"] img, .pic-drop[aria-busy="true"] svg { opacity: 0.45; }
+.cropper { --crop-h: 240px; position: relative; justify-self: center; overflow: hidden; background: var(--surface); cursor: grab; touch-action: none; user-select: none; }
+.cropper:active { cursor: grabbing; }
+.cropper:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.cropper img { position: absolute; max-width: none; pointer-events: none; }
 .gap-top { margin-top: 10px; }
 .studio .chips { display: flex; flex-wrap: wrap; gap: 8px; overflow: visible; margin-inline: 0; padding-inline: 0; }
 .studio .chip { position: relative; display: inline-flex; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -171,7 +234,7 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .text-field span { font-size: 0.9375rem; color: var(--muted); }
 .text-field textarea { font: 400 1.5rem/1.25 var(--font-display), system-ui, sans-serif; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); resize: vertical; }
 .text-field small, .studio-note { font-size: 1rem; color: var(--muted); }
-.studio-sheet { display: grid; gap: 16px; padding: 20px 22px; background: var(--surface); }
+.studio-sheet { border-bottom: 1px solid var(--line); }
 .studio-sheet dl { margin: 0; }
 .sheet-rows { display: grid; gap: 6px; font-size: 1rem; }
 .sheet-rows div { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; }
@@ -202,9 +265,18 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .studio-save-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .studio-save-actions .btn { width: auto; }
 .studio-save-actions .link { display: inline-flex; align-items: center; min-height: 44px; }
-.studio-bar { display: none; }
+/* the price and the button stay in reach while the options scroll, on every screen */
+.studio-bar { display: flex; position: sticky; bottom: 0; z-index: 3; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)); padding: 12px clamp(20px, 2.4vw, 36px); background: var(--bg); border-top: 1px solid var(--line); }
+/* what is scrolled or focused into view stops above it, never under it */
+.studio-panel :is(input, select, textarea, summary, button, a, .chip) { scroll-margin-bottom: 96px; }
+@media (max-width: 359px) { .studio-bar .price-was { display: none; } }
+.studio-bar .price-badge { display: none; } /* the struck price beside it already says it */
+.studio-bar .btn { flex: 0 1 auto; width: auto; min-width: min-content; padding-inline: 18px; line-height: 1.15; text-wrap: balance; }
+.studio-bar .price, .studio-bar > span { font: 400 1.375rem/1 var(--font-display), system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sheet-handle { display: none; }
 @media (max-width: 900px) {
+  .cropper { --crop-h: 170px; }
+  .studio-panel > h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* one screen: the view on top, the panel a bottom sheet over it (peek, half, full) */
   .studio {
     --sheet: 50%;
@@ -257,7 +329,7 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
   .studio-panel { padding-bottom: 0; scroll-padding-bottom: 88px; }
   .studio-bar { display: flex; position: sticky; bottom: 0; z-index: 3; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
   .studio-bar span { font: 400 1.5rem/1 var(--font-display), system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .studio-bar .btn { width: auto; padding-inline: 18px; white-space: nowrap; }
+  .studio-bar .btn { width: auto; padding-inline: 18px; }
   .studio-bar .price, .studio-bar > span { white-space: nowrap; font-size: 1.25rem; }
 }
 

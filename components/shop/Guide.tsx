@@ -34,7 +34,8 @@ export function score(it: GuideItem, room: string, mood: string, budget: number)
   if (it.rooms.includes(room)) n += 3;
   const m = MOOD[mood] ?? [];
   if (m[0] === it.category) n += 3; else if (m.includes(it.category)) n += 2;
-  if (it.min <= budget) n += 2; else if (it.min <= budget * 1.25) n += 0.5; else n -= 3;
+  // a piece on quote (0) neither fits nor breaks a budget
+  if (!it.min) n += 0; else if (it.min <= budget) n += 2; else if (it.min <= budget * 1.25) n += 0.5; else n -= 3;
   if (it.featured) n += 0.5;
   return n;
 }

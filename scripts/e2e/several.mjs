@@ -31,15 +31,27 @@ async function press(at) {
 }
 /** clicks, with the mouse, the element an expression finds, once scrolled into view, only if nothing covers it */
 async function clickEl(expr) {
+  await b.unfold(expr);
   // instant: the site scrolls smoothly, and on a slow machine a smooth scroll is still under way
   // when the button is looked for, so it is off the screen and "covered by nothing" (CON-256)
   const look = `(()=>{const el=${expr};if(!el)return {miss:'not found'};el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:{miss:'covered by '+(hit?hit.outerHTML.slice(0,120):'nothing')}})()`;
   let at = await b.ev(look);
   for (let t = 0; at?.miss && t < 10; t++) { await sleep(500); at = await b.ev(look); }
   if (at?.miss) { console.log(`  (${expr}: ${at.miss})`); return false; }
-  await press(at);
-  await sleep(500);
-  return true;
+  // on a slow machine the panel can still slide between the press and the release, and the button gets no click.
+  // So the button itself says whether it was clicked: only a click that never reached it is made again. One that
+  // did reach it is never repeated, so a button that does nothing still fails the test (CON-457)
+  for (let n = 1; n <= 3; n++) {
+    await b.ev(`(()=>{const el=${expr};window.__clicked=false;el?.addEventListener('click',()=>{window.__clicked=true},{once:true,capture:true})})()`);
+    await press(at);
+    await sleep(500);
+    if (await b.ev(`window.__clicked!==false`)) return true;
+    console.log(`  (click ${n} never reached ${expr}, pressed at ${Math.round(at.x)}, ${Math.round(at.y)})`);
+    await sleep(1000);
+    at = await b.ev(look);
+    if (at?.miss) { console.log(`  (${expr}: ${at.miss})`); return false; }
+  }
+  return false;
 }
 const CODES = { ArrowLeft: 37, ArrowRight: 39, Enter: 13, z: 90 };
 async function key(k, mods = 0) {
@@ -235,7 +247,7 @@ await openWall("r=living&s=round&w=50&h=50&f=brass&x=0&y=130&q=4&gap=20&fresh=1"
 const setPrice = (await prices()).all;
 check(await clickEl(`document.querySelector('[data-split]')`), "'Set each mirror on its own' with the mouse");
 await settle();
-check(await holds(4), `the set of four is four mirrors in the list (${await count()})`);
+check(await holds(4), `the set of four is four mirrors in the list (${await count()}, ${await b.ev(`JSON.stringify({button:document.querySelector('[data-split]')?.disabled??'gone',open:document.querySelector('[data-fold=qty]')?.open,q:location.search})`)})`);
 const xs = async () => { const s = await query(); return [s, ...s.getAll("more").map((m) => new URLSearchParams(m))].map((m) => [+m.get("x"), +m.get("q")]); };
 check(JSON.stringify(await xs()) === JSON.stringify([[-105, 1], [-35, 1], [35, 1], [105, 1]]), `each hangs where it was (${JSON.stringify(await xs())})`);
 p = await prices();

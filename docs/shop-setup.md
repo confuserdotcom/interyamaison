@@ -7,7 +7,7 @@ The site works with them today. Replace them from the admin once the owner sends
 
 1. A shopper starts from one of three places:
    - **Catalogue** (`/fr/catalogue`): exact prices, filtered by family, room and budget.
-   - **Créer** (`/fr/creer`): the 3D studio for mirrors, neon, art, wood walls and wallpaper, with a live price estimate.
+   - **Créer** (`/fr/creer`): the 3D studio for mirrors, neon, art, wood walls and wallpaper, with a live price estimate. A piece composed on the home page (any piece, style and finish) opens here with its storage and its mirror: the address carries it as `made=` (`lib/boiserie/made.ts`), `components/studio/Joinery.tsx` builds it from the same layout as the flat drawing, and it is on quote.
    - **J'ai une photo** (`/fr/photo`): the AI reads the picture and rebuilds it in the 3D studio.
 2. The product page shows the price, sizes, finishes, delivery, payment, guarantee and callback promise, all next to the buy button.
 3. **Commander**: name, phone, city and address, then a delivery zone and a payment method. No account is needed.

@@ -5,7 +5,7 @@
 // test values until the owner sets the real ones.
 
 import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount, fromQuery, toQuery } from "@/lib/mirror";
-import { type CategoryId, type Finish, type Product, type Variant, finishOf } from "./catalog";
+import { type CategoryId, type Finish, type Product, type Variant, finishOf, onQuote } from "./catalog";
 import { type Choices, choicesDelta, defaultChoices, resolveChoices } from "./choices";
 import { type PieceSpec, bentLines, neonSecondColor, neonTubeM, pieceFromQuery, pieceToQuery } from "./pieces";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
@@ -95,7 +95,7 @@ const est = (raw: number, min: number, spread: number, lines: Estimate["lines"])
  */
 const CUT_AS: Record<MirrorSpec["shape"], keyof Rates["mirror"]["shapeExtra"]> = {
   arch: "arch", round: "round", rect: "rect", oval: "oval", sun: "sun", organic: "organic",
-  capsule: "oval", wavy: "organic", custom: "organic",
+  capsule: "oval", wavy: "organic", custom: "organic", halfmoon: "arch", drop: "organic", cloud: "organic",
 };
 
 export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimate {
@@ -124,6 +124,9 @@ export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimat
   return { ...e, raw: sum * s.qty };
 }
 
+/** what a wide frame, a floating one and a mat add to the slim frame's rate per metre: starting values until the atelier gives its own (CON-457) */
+const ART_EDGE = { thin: 1, wide: 1.5, float: 1.25 }, ART_MAT = 0.5;
+
 export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate {
   switch (p.kind) {
     case "neon": {
@@ -143,7 +146,7 @@ export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate 
       const a = r.art;
       const m2 = (p.width * p.height) / 10_000;
       const body = m2 * (p.image ? a.printM2 : a.paintedM2);
-      const frame = p.frame === "none" ? 0 : ((2 * (p.width + p.height)) / 100) * a.frameM;
+      const frame = p.frame === "none" ? 0 : ((2 * (p.width + p.height)) / 100) * a.frameM * (ART_EDGE[p.edge ?? "thin"] + (p.mat ? ART_MAT : 0));
       return est(body + frame, a.min, r.spread, [{ label: "art", amount: Math.round(body) }, { label: "frame", amount: Math.round(frame) }]);
     }
     case "wood": {
@@ -262,7 +265,7 @@ export function matchVariant(p: Pick<Product, "variants">, x: MirrorSpec | Piece
 /** what is made, whatever room it is shown in, wherever it hangs, however many and however bright */
 function madeKey(x: MirrorSpec | PieceSpec): string {
   const own: Record<string, unknown> = { ...x };
-  for (const k of isMirror(x) ? ["room", "wall", "floor", "decor", "style", "ww", "wh", "x", "y", "qty", "arr", "gap"] : ["glow"]) delete own[k];
+  for (const k of isMirror(x) ? ["room", "wall", "floor", "decor", "style", "ww", "wh", "x", "y", "qty", "arr", "gap"] : ["glow", "zoom", "cx", "cy"]) delete own[k];
   if (!isMirror(x) && x.kind === "neon") own.text = bentLines(x).join("\n");
   // the picture replaces the words or the artwork
   if (!isMirror(x) && "image" in x && x.image) { delete own.text; delete own.art; }
@@ -349,6 +352,9 @@ function listQuote(c: PriceConfig, r: Rates): { q: Quote; scope: LineScope } {
     return { q: fixed(v.price + (f?.delta ?? 0) + choicesDelta(p, ch), Math.max(1, c.qty ?? 1), v.id, f?.id, ch), scope: { category: p.category, slug: p.slug, estimate: false } };
   }
   const x = c.spec;
+  // composed furniture, and a piece the shop sells on quote: the atelier gives the price (CON-457)
+  if ((!isMirror(x) && x.kind === "wood" && x.made) || (c.product && onQuote(c.product)))
+    return { q: fixed(0, Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1))), scope: { category: c.product?.category ?? STUDIO_FAMILY[isMirror(x) ? "mirror" : x.kind], slug: c.product?.slug ?? null, estimate: false } };
   const qty = Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1));
   const own = c.product ? fromProduct(c.product, x, r) : null;
   if (c.product && own) {

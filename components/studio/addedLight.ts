@@ -93,7 +93,7 @@ export function useAddedLight(lands = true) {
     uniforms.uMid.value.set(box.x / 100, (box.y + box.h / 2) / 100);
     uniforms.uHalf.value.set(box.w / 200, box.h / 200);
     uniforms.uTurn.value.set(Math.cos(a), Math.sin(a));
-    const c = uniforms.uWood.value.set(WOOD_HEX[wood.wood]).multiplyScalar(SHEEN);
+    const c = uniforms.uWood.value.set(wood.hex ?? WOOD_HEX[wood.wood]).multiplyScalar(SHEEN);
     c.setRGB(Math.min(1, c.r + GLOSS), Math.min(1, c.g + GLOSS), Math.min(1, c.b + GLOSS));
   });
   const style = wood?.style;

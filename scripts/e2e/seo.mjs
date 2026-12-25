@@ -80,7 +80,9 @@ for (const url of locs) {
   const kind = path.split("/")[2] ?? "";
   if (kind === "produit") {
     const [p] = of("Product");
-    if (!p?.offers?.length || !p.offers.every((o) => o.price > 0 && o.priceCurrency === "MAD" && o.seller?.["@id"] === shop?.["@id"])) fail(`${path} product data lacks priced offers from the shop`);
+    // a piece priced on request has no price to give a search engine, and must not claim one
+    if (/data-quote/.test(h)) { if (!p || p.offers) fail(`${path} is priced on request, yet its data has an offer`); }
+    else if (!p?.offers?.length || !p.offers.every((o) => o.price > 0 && o.priceCurrency === "MAD" && o.seller?.["@id"] === shop?.["@id"])) fail(`${path} product data lacks priced offers from the shop`);
   }
   if (kind === "journal" && path.split("/")[3] && of("Article")[0]?.publisher?.["@id"] !== shop?.["@id"]) fail(`${path} article has no publisher`);
   const crumbs = of("BreadcrumbList")[0]?.itemListElement;

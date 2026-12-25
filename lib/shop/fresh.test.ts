@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import COLOURS from "@/lib/photoColours.json";
 import { CATEGORIES } from "./catalog";
+import { ATELIER_PRODUCTS } from "./seedAtelier";
 import { FRESH } from "./fresh";
 import { galleryFor, imageProblems } from "./images";
 import { openingConfiguration } from "./rules";
@@ -24,7 +25,7 @@ describe("the catalogue's pictures", () => {
   });
 
   it("every colour of every product shows that colour whole, from the side and close up, and no other colour", () => {
-    for (const p of SEED_PRODUCTS) {
+    for (const p of SEED_PRODUCTS.filter((x) => !ATELIER_PRODUCTS.includes(x))) {
       const opening = openingConfiguration(p);
       for (const finish of p.finishes?.map((f) => f.id) ?? [undefined]) {
         const g = galleryFor(p.images, { ...opening, finish }), name = `${PIECES}${p.slug}${finish ? `-${finish}` : ""}`;
@@ -38,6 +39,16 @@ describe("the catalogue's pictures", () => {
         expect(g.images.length, name).toBeLessThanOrEqual(4);
         for (const i of g.images.slice(3)) expect(i.src).toMatch(/^\/photos\//);
       }
+    }
+  });
+
+  it("a piece made for one wall opens on its five views, and says so when another wood or light is picked", () => {
+    for (const p of ATELIER_PRODUCTS) {
+      const opening = openingConfiguration(p), g = galleryFor(p.images, opening);
+      expect(g.exact, p.slug).toBe(true);
+      expect(g.images.map((i) => i.src), p.slug).toEqual(["", "-cote", "-detail", "-detail2", "-soir"].map((v) => `${PIECES}${p.slug}${v}.jpg`));
+      const group = p.options!.at(-1)!;
+      expect(galleryFor(p.images, { ...opening, choices: { ...opening.choices, [group.id]: group.values[1].id } }).exact, p.slug).toBe(false);
     }
   });
 

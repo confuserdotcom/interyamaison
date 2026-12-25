@@ -100,14 +100,9 @@ html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s va
 .site-header[data-tone="over-photo"][data-scrolled]::after { opacity: 0; }
 @keyframes rule-draw { from { transform: scaleX(0); } }
 
-/* 2. the woodwork: components/boiserie/boiserie.css. Then the wood pieces sold as they are, edge to edge */
-.wood-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--section); }
-.wood-piece { position: relative; display: block; overflow: hidden; color: var(--tadelakt); text-decoration: none; }
-.wood-piece .pic { --ar: 1 / 1; width: 100%; }
-.wood-piece .pic img, .shelf-link .pic img { transition: transform var(--dur-2) var(--ease-out-expo); }
-@media (hover: hover) { .wood-piece:hover .pic img, .shelf-link:hover .pic img { transform: scale(1.025); } }
-.wood-piece-text { position: absolute; inset: auto 0 0; display: grid; gap: 4px; padding: 120px var(--gutter) clamp(20px, 2.6vw, 36px); background: linear-gradient(0deg, color-mix(in srgb, var(--cedar) 88%, transparent), color-mix(in srgb, var(--cedar) 55%, transparent) 45%, transparent); }
-.wood-piece-text b { font: 300 clamp(2rem, 4.4vw, 4rem)/1 var(--font-display), system-ui, sans-serif; letter-spacing: -0.03em; }
+/* 2. the woodwork: components/boiserie/boiserie.css */
+.shelf-link .pic img { transition: transform var(--dur-2) var(--ease-out-expo); }
+@media (hover: hover) { .shelf-link:hover .pic img { transform: scale(1.025); } }
 
 /* 3. the mirrors: four across, edge to edge, bought from here */
 .home-mirrors { padding-top: var(--section); }
@@ -237,4 +232,4 @@ html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s va
   .atelier-b { grid-column: 8 / span 5; margin-top: 40%; }
   .atelier-copy { grid-row: 2; margin-top: 24px; }
 }
-@media (max-width: 599px) { .wood-pair { grid-template-columns: 1fr; } .wood-piece .pic { --ar: 5 / 4; } }
+.atelier-note { margin-top: 18px; font-size: 0.8125rem; opacity: 0.7; }

@@ -91,6 +91,17 @@ export async function open(w, h, { reduce = false, noWebgl = false, keep } = {})
   // where the page is, for a "not found" error: "no field input[name=email]" alone hid for days that the
   // page was /admin, a signed-in page another browser had reached on a shared port (CON-360, CON-399)
   const at = async () => ` (the page is at ${(await ev("location.pathname + location.search").catch(() => null)) ?? "an unknown address"})`;
+  /**
+   * waits until what `expr` finds has stopped moving: no drop-down opening or closing, and in the same place on
+   * six drawn frames in a row. Frames, not milliseconds: a runner without a graphics card can draw none for a
+   * second, and a place read twice in between looks still while the scroll has not begun (CON-457)
+   */
+  const rest = (expr) => ev(`new Promise((done)=>{const t0=performance.now();let was='',same=0;const look=()=>{const r=(${expr})?.getBoundingClientRect(),now=r?Math.round(r.x)+','+Math.round(r.y)+','+Math.round(r.height):'';const moving=document.getAnimations().some((a)=>a.effect?.pseudoElement==='::details-content');same=now===was&&!moving?same+1:0;was=now;const t=performance.now()-t0;if((same>=6&&t>500)||t>15000)done(t<=15000);else requestAnimationFrame(look)};requestAnimationFrame(look)})`);
+  /** opens the studio's drop-down that holds what `expr` finds, as a visitor must before reaching it (CON-457) */
+  const unfold = async (expr) => {
+    const shut = await ev(`(()=>{const e=${expr};const d=e?.closest('details.fold:not([open])');if(!d||e.closest('summary'))return false;d.querySelector('summary').click();return true})()`);
+    if (shut) await rest(expr);
+  };
   return {
     send, ev, errors,
     /** call cb with the params of every DevTools event named method */
@@ -131,8 +142,11 @@ export async function open(w, h, { reduce = false, noWebgl = false, keep } = {})
     /** run `source` in every page before its own scripts (e.g. a fake clock); returns an id for `uninit` */
     init: async (source) => (await send("Page.addScriptToEvaluateOnNewDocument", { source }))?.identifier,
     uninit: (identifier) => send("Page.removeScriptToEvaluateOnNewDocument", { identifier }),
+    unfold,
+    rest,
     /** a real mouse click in the middle of the element (scrolled into view first; block "end" under a sticky header) */
     click: async (selector, { block = "center" } = {}) => {
+      await unfold(`document.querySelector(${JSON.stringify(selector)})`);
       const find = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'${block}',behavior:'instant'});const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,fading:document.elementFromPoint(x,y)===document.documentElement}})()`);
       // a page that is still loading gets 5 s to show the element
       let box = await find();

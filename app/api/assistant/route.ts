@@ -6,7 +6,7 @@ import { advisorOffFor } from "@/lib/ai/offline";
 import { schemaFailed } from "@/lib/ai/stop";
 import { getBusiness } from "@/lib/businessFacts";
 import { fromQuery, toQuery } from "@/lib/mirror";
-import { CATEGORIES } from "@/lib/shop/catalog";
+import { CATEGORIES, onQuote } from "@/lib/shop/catalog";
 import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 import { lowestPrice, priceFor } from "@/lib/shop/pricing";
@@ -95,15 +95,15 @@ export async function POST(req: Request) {
       const hits = products.filter((p) =>
         (input.category === "any" || p.category === input.category) &&
         (input.room === "any" || !input.room || p.rooms.includes(input.room as never)) &&
-        from(p).unit <= max &&
+        (max === Infinity || (!onQuote(p) && from(p).unit <= max)) &&
         (!words.length || words.some((w) => `${p.name} ${p.kind.fr} ${p.kind.en} ${p.description.fr} ${p.description.en}`.toLowerCase().includes(w))),
       ).slice(0, 5);
       for (const p of hits.slice(0, 3)) cards.push({ kind: "product", slug: p.slug, name: `${p.name} — ${p.kind[lang]}`, price: from(p).unit, was: from(p).was, image: p.images[0].src });
       if (!hits.length) return "No matching product. Suggest a made-to-measure piece (estimate_custom) or another category.";
       return JSON.stringify(hits.map((p) => ({
         slug: p.slug, name: p.name, kind: p.kind.en, category: p.category,
-        sizes: p.variants.map((v) => { const q = priceFor({ from: "product", product: p, variant: v.id }, s.rates, deal); return `${v.label.en}: ${q.unit} DH${q.was ? ` (on promotion, list price ${q.was} DH)` : ""}`; }), finishes: p.finishes?.map((f) => `${f.label.en}${f.delta ? ` (+${f.delta} DH)` : ""}`),
-        lead_days: p.leadDays, made_to_order: p.madeToOrder, about: p.description.en,
+        sizes: onQuote(p) ? "made to measure, price on quote: the visitor asks for it on the product page" : p.variants.map((v) => { const q = priceFor({ from: "product", product: p, variant: v.id }, s.rates, deal); return `${v.label.en}: ${q.unit} DH${q.was ? ` (on promotion, list price ${q.was} DH)` : ""}`; }), finishes: p.finishes?.map((f) => `${f.label.en}${f.delta ? ` (+${f.delta} DH)` : ""}`),
+        ...(onQuote(p) ? {} : { lead_days: p.leadDays }), made_to_order: p.madeToOrder, about: p.description.en,
       })));
     }
     if (name === "estimate_custom") {

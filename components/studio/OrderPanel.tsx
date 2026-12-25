@@ -35,6 +35,12 @@ import type { StudioState } from "./useStudioState";
 import { itemName, pieceRows } from "@/lib/design/words";
 import { OPEN_KEY, openToken, parseOpen } from "@/lib/design/mine";
 
+const onQuoteWord = { fr: "Sur devis", en: "On quote" };
+const onAskNote = {
+  fr: "L’atelier vous donne le prix après avoir vu votre projet. Sans engagement.",
+  en: "The atelier gives you the price once it has seen your project. No commitment.",
+};
+
 /** one piece of the wall as the order sees it: its spec (a piece, or a mirror), its product and its price */
 type Line = { item: DesignItem; active: boolean; piece: PieceSpec | null; mirror: MirrorSpec; product: Product | null; quote: Quote };
 
@@ -74,6 +80,9 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const whole = { estimate: lines.some((l) => l.quote.estimate), price: sum((q) => q.total), low: sum((q) => q.low), high: sum((q) => q.high) };
   const shown = many ? whole : { estimate: quote.estimate, price: quote.total, low: quote.low, high: quote.high };
   const was = many ? undefined : quote.was && quote.was * quote.qty;
+  // composed furniture and the atelier's pieces on quote have no price to order at: the main button asks for one (CON-457)
+  const onAsk = lines.some((l) => l.quote.unit === 0);
+  const orderWord = onAsk ? t.config.cta : many ? pl.many.order : sc.order;
   const approx = shown.estimate ? "≈ " : "";
   const shownPrice = usePriceCount(shown.price);
   const pieceTitle = sc.types[kind];
@@ -178,7 +187,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const by = (e.nativeEvent as SubmitEvent).submitter;
-    if (!by?.hasAttribute("data-request")) { addToOrder(true); return; }
+    if (!by?.hasAttribute("data-request")) { if (onAsk) setAsking(true); else addToOrder(true); return; }
     const f = new FormData(e.currentTarget);
     const who = readContact(f);
     const message = String(f.get("message") ?? "").trim();
@@ -195,12 +204,15 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     req.send({ source: "configurator", lang, ...who, message, document: st.design, token: saved }, mail);
   };
 
+  /** a price in words; a piece on quote has none */
+  const said = (q: Quote) => (q.unit === 0 ? onQuoteWord[lang].toLowerCase() : `${q.estimate ? "≈ " : ""}${mad(q.total, lang)}`);
   const openWhatsApp = () => {
     if (!whatsapp) return;
+    const total = onAsk ? onQuoteWord[lang].toLowerCase() : `${approx}${mad(shown.price, lang)}`;
     const text = many
       // several pieces: each one named with its price, then the sum, as the summary shows them
-      ? `${lang === "fr" ? `Bonjour, j’ai composé ce mur de ${lines.length} pièces :` : `Hello, I designed this wall of ${lines.length} pieces:`}\n${lines.map((l) => `- ${itemName(l.item, lang)} — ${l.quote.estimate ? "≈ " : ""}${mad(l.quote.total, lang)}`).join("\n")}\n${lang === "fr" ? "Total :" : "Total:"} ${approx}${mad(shown.price, lang)}\n${window.location.href}`
-      : `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${handRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(shown.price, lang)}${quote.was ? (lang === "fr" ? ` (promotion, au lieu de ${mad(quote.was * quote.qty, lang)})` : ` (on promotion, instead of ${mad(quote.was * quote.qty, lang)})`) : ""}\n${window.location.href}`;
+      ? `${lang === "fr" ? `Bonjour, j’ai composé ce mur de ${lines.length} pièces :` : `Hello, I designed this wall of ${lines.length} pieces:`}\n${lines.map((l) => `- ${itemName(l.item, lang)} — ${said(l.quote)}`).join("\n")}\n${lang === "fr" ? "Total :" : "Total:"} ${total}\n${window.location.href}`
+      : `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${handRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${total}${quote.was ? (lang === "fr" ? ` (promotion, au lieu de ${mad(quote.was * quote.qty, lang)})` : ` (on promotion, instead of ${mad(quote.was * quote.qty, lang)})`) : ""}\n${window.location.href}`;
     track("whatsapp_click", { from: "/configurateur" });
     leaveTo(`https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`);
   };
@@ -208,7 +220,10 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   return (
     <form ref={formRef} className="studio-panel" onSubmit={submit} noValidate>
       {children}
-        <div className="studio-sheet">
+        {/* the drop-downs above already say it all; the whole list is one tap away */}
+        <details className="fold studio-sheet">
+          <summary><span className="fold-t">{pl.groups.summary}</span></summary>
+          <div className="fold-body">
           <dl className="sheet-rows">
             {handRows().map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
@@ -221,40 +236,41 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
               {spec.qty > 1 && <div><dt>{s.weightAll}</dt><dd>≈ {nf.format(totalKg)} kg</dd></div>}
             </dl>
           )}
-        </div>
+          </div>
+        </details>
 
         <div className="studio-price">
           <p className="tag">{many ? pl.many.total(lines.length) : quote.estimate ? sc.estimate : sc.catalogPrice}</p>
           <p className="studio-amount-wrap" aria-live="polite" data-price={shown.price}>
-            <Price className="studio-amount" unit={shown.price} was={was} approx={shown.estimate} shown={shownPrice} lang={lang} />
+            <Price className="studio-amount" unit={onAsk ? 0 : shown.price} was={was} approx={shown.estimate} shown={onAsk ? 0 : shownPrice} lang={lang} />
           </p>
           {many && (
             <dl className="onwall-lines" aria-label={pl.many.each}>
               {lines.map((l, j) => (
                 <div key={j} className={l.active ? "is-on" : undefined}>
                   <dt>{itemName(l.item, lang)}</dt>
-                  <dd data-line-price={l.quote.total}>{l.quote.estimate ? "≈ " : ""}{mad(l.quote.total, lang)}</dd>
+                  <dd data-line-price={l.quote.total}>{l.quote.unit === 0 ? onQuoteWord[lang] : said(l.quote)}</dd>
                 </div>
               ))}
             </dl>
           )}
-          {shown.estimate
+          {onAsk ? <p className="studio-note">{onAskNote[lang]}</p> : shown.estimate
             ? <p className="studio-note">{sc.estimateRange(mad(shown.low, lang), mad(shown.high, lang))}. {sc.estimateNote}</p>
-            : !many && <p className="studio-note">{sc.catalogNote(product!.name)}</p>}
+            : !many && product && <p className="studio-note">{sc.catalogNote(product.name)}</p>}
           {product && <p className="studio-note"><a className="link" href={`/${lang}/produit/${product.slug}`}>{sc.backTo(product.name)}</a></p>}
-          <p className="studio-note">{trustWords[lang].deposit(Math.round(depositPct * 100))}.</p>
+          {!onAsk && <p className="studio-note">{trustWords[lang].deposit(Math.round(depositPct * 100))}.</p>}
         </div>
 
-        <Btn type="submit" className="btn--full">{many ? pl.many.order : sc.order}</Btn>
+        <Btn type="submit" className="btn--full">{orderWord}</Btn>
         {/* on a phone the price and the button stay in reach while the options scroll */}
         <div className="studio-bar" aria-hidden="true">
-          <Price unit={shown.price} was={was} approx={shown.estimate} lang={lang} />
-          <button className="btn btn--primary" type="submit" tabIndex={-1}>{many ? pl.many.order : sc.order}</button>
+          <Price unit={onAsk ? 0 : shown.price} was={was} approx={shown.estimate} lang={lang} />
+          <button className="btn btn--primary" type="submit" tabIndex={-1}>{orderWord}</button>
         </div>
         <div className="studio-actions">
-          <Btn variant="secondary" onClick={() => addToOrder(false)}>{sc.add}</Btn>
+          {!onAsk && <Btn variant="secondary" onClick={() => addToOrder(false)}>{sc.add}</Btn>}
           {whatsapp && <Btn variant="text" onClick={openWhatsApp}>{sc.whatsapp}</Btn>}
-          {!asking && req.state.phase !== "sent" && <Btn variant="text" className="quote-open" onClick={() => setAsking(true)}>{many ? pl.many.quote : t.config.cta}</Btn>}
+          {!onAsk && !asking && req.state.phase !== "sent" && <Btn variant="text" className="quote-open" onClick={() => setAsking(true)}>{many ? pl.many.quote : t.config.cta}</Btn>}
         </div>
 
         {req.state.phase === "sent" ? (

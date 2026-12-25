@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sizeBand, specEvents } from "@/lib/analytics/events";
 import { capture } from "@/lib/analytics/send";
 import { isRound } from "@/lib/mirror";
@@ -25,23 +25,13 @@ import { type SheetSize, SheetHandle } from "./SheetHandle";
 import { type MenuItem, StudioMenu } from "./StudioMenu";
 import type { Hand } from "./hand";
 import { itemName } from "@/lib/design/words";
-import { ModelIcon, PositionIcon, ViewIcon, WallIcon } from "./icons";
+import { KindIcon, ModelIcon, PositionIcon, ViewIcon, WallIcon } from "./icons";
 import type { Capture } from "./exportImage";
 import { fieldStats } from "./fieldStats";
 import { until } from "@/lib/until";
 import { DOOR_KIND, inDoor } from "@/lib/door";
 import { type Box, type Guide, align, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
 import "./studio.css";
-
-/** the width where the panel becomes a bottom sheet; galerie.css uses the same */
-const PHONE = "(max-width: 900px)";
-const onPhoneChange = (cb: () => void) => {
-  const m = matchMedia(PHONE);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-};
-/** a phone's sheet puts the steps first; the server draws the desktop order, and a phone moves to its own before the first paint */
-const usePhone = () => useSyncExternalStore(onPhoneChange, () => matchMedia(PHONE).matches, () => false);
 
 /** how long a download waits for the room's furniture before it goes ahead with the stand-ins, ms */
 const FURNITURE_WAIT_MS = 8000;
@@ -265,19 +255,17 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     ...(box ? [{ id: "dims", label: view.dims ? m.dimsOff : m.dimsOn, onPick: () => st.show({ dims: !view.dims }) }] : []),
   ];
 
-  const phone = usePhone();
   const shownTab = box || tab !== "position" ? tab : "piece";
   const kinds = (
     <fieldset className="kind-switch">
-      <legend className="tag">{sc.type}</legend>
-      <Choice name="kind" ids={KINDS} value={kind} label={(id) => sc.types[id]} onPick={pickKind} />
+      <legend className="sr-only">{sc.type}</legend>
+      <Choice tiles name="kind" ids={KINDS} value={kind} label={(id) => sc.types[id]} icon={(id) => <KindIcon kind={id} />} onPick={pickKind} />
     </fieldset>
   );
-  // on a phone the pieces on the wall show in step 1, to pick or add one, and in step 2, to pick the one to move
+  // the pieces on the wall show in step 1, to pick or add one, and in step 2, to pick the one to move
   const onWall = <WallPieces lang={lang} st={st} />;
   // CON-125: the studio opened from the menu and gave back the last design made in this browser.
-  // Not a live region: it is there from the first paint and read in order, just before the title
-  // (on a phone, at the top of step 1); the studio keeps no live region in its panel (scripts/e2e/screen-reader.mjs)
+  // Not a live region: it is there from the first paint and read in order, at the top of step 1; the studio keeps no live region in its panel (scripts/e2e/screen-reader.mjs)
   const resumed = st.resumedNote && (
     <p className="studio-resumed" data-resumed>
       <span>{pl.resumed.text}</span>
@@ -307,11 +295,9 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
       <OrderPanel lang={lang} st={st} rates={rates} depositPct={depositPct} whatsapp={whatsapp} products={products} shoot={take}>
         <SheetHandle size={sheet} onSize={setSheet} labels={pl.sheet} />
-        {!phone && kinds}
-        {!phone && onWall}
-        {!phone && resumed}
-        {/* on a phone the title is for screen readers and search engines only: the steps come first (CON-323) */}
-        <h1 className={phone ? "sr-only" : undefined}>{kind === "mirror" ? s.h1 : `${sc.types[kind]} ${lang === "fr" ? "sur mesure" : "made to measure"}`}</h1>
+        {/* one order for every screen, so nothing moves once the page wakes up; on a phone the title is for
+            screen readers and search engines only (studio.css): the steps come first (CON-323) */}
+        <h1>{kind === "mirror" ? s.h1 : `${sc.types[kind]} ${lang === "fr" ? "sur mesure" : "made to measure"}`}</h1>
 
         <Tabs
           label={pl.tabs.label} value={shownTab}
@@ -325,8 +311,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
             if (sheet === "peek") setSheet("half");
           }}
           tabs={[
-            { id: "piece", title: pl.tabs.piece, icon: <ModelIcon />, body: <>{phone && resumed}{phone && kinds}{phone && shownTab === "piece" && onWall}<PiecePanel lang={lang} st={st} off={off} /></> },
-            ...(box ? [{ id: "position" as const, title: pl.tabs.position, icon: <PositionIcon />, body: <>{phone && shownTab === "position" && onWall}<PositionPanel lang={lang} st={st} /></> }] : []),
+            { id: "piece", title: pl.tabs.piece, icon: <ModelIcon />, body: <>{resumed}{kinds}<PiecePanel key={kind} lang={lang} st={st} off={off} />{shownTab === "piece" && onWall}</> },
+            ...(box ? [{ id: "position" as const, title: pl.tabs.position, icon: <PositionIcon />, body: <>{shownTab === "position" && onWall}<PositionPanel lang={lang} st={st} /></> }] : []),
             { id: "wall", title: pl.tabs.wall, icon: <WallIcon />, body: <WallPanel lang={lang} st={st} /> },
             { id: "view", title: pl.tabs.view, icon: <ViewIcon />, body: <CameraPanel lang={lang} st={st} /> },
           ]}

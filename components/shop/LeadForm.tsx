@@ -10,8 +10,10 @@ const T = {
 };
 
 /** the short contact form: three fields, stored for the atelier, never a mail app */
-export function LeadForm({ lang, whatsapp, kind = "contact", upload, analysis, messageLabel }: {
+export function LeadForm({ lang, whatsapp, kind = "contact", upload, analysis, messageLabel, about }: {
   lang: Locale; whatsapp: string | null; kind?: "contact" | "photo"; upload?: string; analysis?: Record<string, unknown>; messageLabel?: string;
+  /** what the request is for, written above the client's own words */
+  about?: string;
 }) {
   const t = T[lang];
   const form = useRef<HTMLFormElement>(null);
@@ -27,7 +29,7 @@ export function LeadForm({ lang, whatsapp, kind = "contact", upload, analysis, m
         const f = new FormData(e.currentTarget);
         setState("busy");
         const r = await sendLead({
-          kind, name: f.get("name"), phone: f.get("phone"), message: f.get("message") || undefined, upload, analysis, website: f.get("website") || undefined,
+          kind, name: f.get("name"), phone: f.get("phone"), message: [about, f.get("message")].filter(Boolean).join("\n\n") || undefined, upload, analysis, website: f.get("website") || undefined,
         }).catch(() => ({ ok: false as const, rate: undefined }));
         setState(r.ok ? "ok" : r.rate ? "rate" : "bad");
       }}

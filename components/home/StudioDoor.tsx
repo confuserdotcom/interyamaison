@@ -43,7 +43,7 @@ type Studio = Window & { __studioDrawn?: { last: number; set: boolean } };
  * The frame never moves in the page (that would reload it): shown in the top layer, it covers everything.
  * Without scripts, or with a modified click, the links open the studio's own page.
  */
-export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types: [string, string][]; nav: string; picture: ReactNode }) {
+export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types: [string, string, ReactNode][]; nav: string; picture: ReactNode }) {
   const t = T[lang];
   const href = (kind: string) => `/${lang}/configurateur?type=${kind}`;
   const room = `${href("mirror")}&${ROOM}`;
@@ -210,7 +210,7 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
   return (
     <>
       <nav className="wrap s3d-types" aria-label={nav}>
-        {types.map(([k, name]) => <a key={k} className="s3d-type" href={href(k)} onPointerEnter={(e) => { if (e.pointerType === "mouse") intend(k); }} onPointerLeave={forget} onClick={(e) => void enter(e, k)}>{name}</a>)}
+        {types.map(([k, name, icon]) => <a key={k} className="s3d-type" href={href(k)} onPointerEnter={(e) => { if (e.pointerType === "mouse") intend(k); }} onPointerLeave={forget} onClick={(e) => void enter(e, k)}>{icon}{name}</a>)}
       </nav>
       <div className="s3d-holder" ref={holder}>
         <div className="s3d-world" ref={world} data-stage={stage} data-ready={ready || undefined} data-live={live || undefined} role={stage === "shut" ? undefined : "dialog"} aria-modal={stage === "shut" ? undefined : true} aria-label={stage === "shut" ? undefined : t.title}>

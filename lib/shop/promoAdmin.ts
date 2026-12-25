@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import { localToUtc } from "@/lib/admin/time";
-import { type CategoryId, type Product, CATEGORIES, categoryIds, minPrice } from "./catalog";
+import { type CategoryId, type Product, CATEGORIES, categoryIds, minPrice, onQuote } from "./catalog";
 import { type Rates, priced, priceFor } from "./pricing";
 import { type Promotion, normCode, percentOff } from "./promotions";
 
@@ -181,7 +181,7 @@ export function previewPromo(p: Promotion, products: Product[], rates: Rates): P
   const deal = { promotions: [asRunning], now: new Date(1) };
   const rows: PreviewRow[] = [];
   for (const prod of products) {
-    if (prod.active === false) continue;
+    if (prod.active === false || onQuote(prod)) continue;
     const cheapest = prod.variants.find((v) => v.price === minPrice(prod)) ?? prod.variants[0];
     const q = priceFor({ from: "product", product: priced(prod), variant: cheapest.id }, rates, deal);
     if (q.promotion) rows.push({ slug: prod.slug, name: prod.name, before: q.was ?? q.unit, after: q.unit });

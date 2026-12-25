@@ -41,6 +41,7 @@ async function press(at) {
 }
 /** clicks, with the mouse, the element an expression finds, once scrolled into view, only if nothing covers it */
 async function clickEl(expr, scroll = true) {
+  await b.unfold(expr);
   if (scroll) {
     await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:'end'})})()`);
     await sleep(900);
@@ -56,7 +57,7 @@ const key = async (k, code) => {
 
 // the panel's tabs: the people live under tab 4, "Vue"; the finishes under tab 1, "Pièce"
 const tab = (id) => `document.getElementById('tab-${id}')`;
-const summary = (t) => `[...document.querySelectorAll('details.group > summary')].find(s=>s.textContent.includes(${JSON.stringify(t)}))`;
+const summary = (t) => `document.querySelector('${({ "Cadre et verre": "[data-fold=frame]", "Éclairage": "[data-fold=light]" })[t]} > summary')`;
 const chipIn = (scope, t) => `[...document.querySelectorAll(${JSON.stringify(scope)})].flatMap(e=>[...e.querySelectorAll('.chip')]).find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
 const people = `[...document.querySelectorAll('fieldset.person')]`;
 const lines = () => b.ev(`${people}.map(f=>f.querySelector('.person-seen').textContent)`);

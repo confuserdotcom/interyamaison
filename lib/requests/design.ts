@@ -66,6 +66,7 @@ export function designPicture(spec: MirrorSpec, box = { w: 220, h: 280 }) {
       case "capsule": return capsule(cx, cy, W, H);
       // the studio's own outline, in metres, scaled: its waves are sized for real centimetres
       case "wavy": return studioOutline("wavy", spec.width * sx, spec.height * sx, 96).map(([x, y]) => [cx + x * 100 * k, cy - y * 100 * k] as Pt);
+      case "halfmoon": case "drop": case "cloud": return studioOutline(spec.shape, spec.width * sx, spec.height * sx, 96).map(([x, y]) => [cx + x * 100 * k, cy - y * 100 * k] as Pt);
       case "sun": return sun(cx, cy, Math.min(W, H) / 2);
       case "custom": return spec.custom ? customPoints(spec.custom, W, H, 96).map(([x, y]) => [cx + x, cy + y] as Pt) : rect(cx, cy, W, H, 10);
       default: return rect(cx, cy, W, H, 10);

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { capture } from "@/lib/analytics/send";
-import { type Product, finishOf } from "@/lib/shop/catalog";
+import { type Product, finishOf, onQuote } from "@/lib/shop/catalog";
 import { type Choices, choiceLabels, defaultChoices, unseenInStudio } from "@/lib/shop/choices";
 import type { NeonColor } from "@/lib/neon/spectrum";
 import { neonFonts } from "@/lib/neon/fonts";
@@ -31,6 +31,7 @@ import { cart } from "./cart";
 import { StickyBuy } from "./StickyBuy";
 import { useDeal } from "./Deal";
 import { Price } from "./Price";
+import { LeadForm } from "./LeadForm";
 import { OwnSize } from "./OwnSize";
 import { Qty } from "./Qty";
 import { ReplyPromise } from "./ReplyPromise";
@@ -52,6 +53,9 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
   const [added, setAdded] = useState(false);
   const v = p.variants.find((x) => x.id === variant)!;
   const f = finishOf(p, finish);
+  const quote = onQuote(p);
+  const askBox = useRef<HTMLDivElement>(null);
+  const [asking, setAsking] = useState(false);
   const neon = p.config?.type === "neon";
   const [evening, setEvening] = useState(true);
   // the promotion running now, if any, is applied here as at the checkout (CON-81)
@@ -122,7 +126,9 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
     return `${m.rule.why[lang]} ${t.moved(what, to ?? m.to)}`;
   };
 
-  const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${p.name} (${[v.label[lang], f?.label[lang], ...choiceLabels(p, choices, lang)].filter(Boolean).join(", ")})`)}` : null;
+  // the piece as chosen: "Toubkal (300 cm, Noyer)"
+  const chosen = `${p.name} (${[v.label[lang], f?.label[lang], ...choiceLabels(p, choices, lang)].filter(Boolean).join(", ")})`;
+  const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${chosen}`)}` : null;
 
   return (
     <div className="buybox" ref={box} data-early="">
@@ -197,13 +203,23 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
 
       {largeExtra > 0 && <p className="buy-note" data-large={largeExtra}>{t.largeDelivery(large.over, mad(largeExtra, lang))}</p>}
 
-      <OwnSize p={p} lang={lang} rates={rates} chosen={{ variant, finish, choices, qty }} />
+      {!quote && <OwnSize p={p} lang={lang} rates={rates} chosen={{ variant, finish, choices, qty }} />}
 
       {/* always in the page, so a screen reader hears the change when it happens */}
       <p className="buy-moved" role="status" aria-live="polite" data-moved={moved.length ? moved.map((m) => m.key).join(" ") : undefined}>
         {moved.map((m) => <span key={m.key}>{movedText(m)}</span>)}
       </p>
 
+      {quote ? (
+        <div ref={askBox} className="buy-ask" data-quote="">
+          {asking ? (
+            <LeadForm lang={lang} whatsapp={null} about={t.ask.about(`${chosen}, ${p.slug}`)} messageLabel={t.ask.message} />
+          ) : (
+            <Btn className="buy-now" onClick={() => { setAsking(true); requestAnimationFrame(() => askBox.current?.querySelector("input")?.focus()); }}>{t.ask.cta}</Btn>
+          )}
+          <p className="buy-note">{t.ask.lede}</p>
+        </div>
+      ) : (<>
       <Btn className="buy-now" onClick={() => {
         // counted on every tap, also when "Ajouter" already put the piece in the cart
         capture({ name: "buy_now", props: { slug: p.slug } });
@@ -216,6 +232,7 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
           {added ? <><Check aria-hidden="true" strokeWidth={1.5} /> {t.added}</> : t.add}
         </Btn>
       </div>
+      </>)}
 
       {p.category === "miroirs" && <DressIt lang={lang} shape={shapeOf(p)} />}
 
@@ -230,8 +247,8 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
       </div>
       {wa && hours.length > 0 && <ReplyPromise hours={hours} lang={lang} />}
       {studio && unseen && <p id="buy-unseen-3d" className="buy-note buy-unseen-3d">{t.unseen3d(unseen)}</p>}
-      <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>
-      <StickyBuy name={p.name} price={mad(unit * qty, lang)} lang={lang} />
+      {!quote && <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>}
+      {!asking && <StickyBuy name={p.name} price={quote ? "" : mad(unit * qty, lang)} lang={lang} action={quote ? t.ask.cta : undefined} />}
     </div>
   );
 }

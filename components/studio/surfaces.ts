@@ -1,35 +1,58 @@
 "use client";
 
+import { invalidate } from "@react-three/fiber";
 import * as THREE from "three";
-import { type Surface, checker, concrete, hex, normalMap, plaster, tiles, weave, woodFloor, woodGrain } from "@/lib/procTex";
+import { hex } from "@/lib/procTex";
+import { FLAT, type Pixels, SIZE, type SurfaceId, paint } from "@/lib/surfaceMaps";
 
 /**
- * The room's surfaces as three.js textures. Each kind is generated once,
- * the first time it is asked for, and kept: they are small and every room
- * reuses them, so they are never disposed.
+ * The room's surfaces as three.js textures. Each kind is made once, the first time it is asked for, and
+ * kept: they are small and every room reuses them, so they are never disposed.
+ *
+ * Painting them takes a phone most of a second, so a worker does it: the textures are handed out at once
+ * in one flat colour, at their final size, and their pixels arrive a moment later. Nothing waits for them.
  */
-
-export type SurfaceId = "plaster" | "wood" | "tile" | "zellige" | "checker" | "concrete" | "oak" | "walnut" | "weave";
-
-const MAKE: Record<SurfaceId, () => { s: Surface; bump: number }> = {
-  // near white, so the material colour (the wall paint) shows through
-  plaster: () => ({ s: plaster(hex("#f6f6f6"), 256, 11), bump: 1.2 }),
-  wood: () => ({ s: woodFloor(hex("#dcc4a0"), hex("#a98760"), 512, 6, 12), bump: 1.5 }),
-  tile: () => ({ s: tiles(hex("#f3f1ec"), hex("#c8c3ba"), 4, 0.025, 512, 13), bump: 3 }),
-  zellige: () => ({ s: tiles(hex("#f1ede4"), hex("#d0c9bc"), 8, 0.07, 512, 14), bump: 3 }),
-  checker: () => ({ s: checker(hex("#3a3532"), hex("#efe9df"), 4, 512, 15), bump: 1 }),
-  concrete: () => ({ s: concrete(hex("#cfcbc4"), 512, 16), bump: 1.5 }),
-  oak: () => ({ s: woodGrain(hex("#d2b189"), hex("#a8835a"), 256, 17), bump: 1 }),
-  walnut: () => ({ s: woodGrain(hex("#7a5238"), hex("#4f3221"), 256, 18), bump: 1 }),
-  // near white too: the rug's wool gives the colour
-  weave: () => ({ s: weave(hex("#f4f1ec"), 32, 512, 19), bump: 2 }),
-};
-
+export type { SurfaceId };
 export type SurfaceMaps = { map: THREE.DataTexture; roughnessMap: THREE.DataTexture; normalMap: THREE.DataTexture };
 
 const cache = new Map<SurfaceId, SurfaceMaps>();
 
-function texture(data: Uint8ClampedArray, size: number, srgb: boolean) {
+let worker: Worker | null | undefined;
+const waiting = new Set<SurfaceId>();
+function askWorker(id: SurfaceId) {
+  waiting.add(id);
+  if (worker === undefined) {
+    try {
+      worker = new Worker(new URL("./surfaces.worker.ts", import.meta.url), { type: "module" });
+      worker.onmessage = (e: MessageEvent<{ id: SurfaceId; p: Pixels }>) => fill(e.data.id, e.data.p);
+      // an old or locked-down browser: painted here instead, one at a time so the page can breathe between two
+      worker.onerror = () => { worker = null; for (const w of waiting) later(w); };
+    } catch { worker = null; }
+  }
+  if (worker) worker.postMessage(id); else later(id);
+}
+const later = (id: SurfaceId) => setTimeout(() => { if (waiting.has(id)) fill(id, paint(id)); }, 0);
+
+function fill(id: SurfaceId, p: Pixels) {
+  waiting.delete(id);
+  const m = cache.get(id);
+  if (!m) return;
+  put(m.map, p.color); put(m.roughnessMap, p.rough); put(m.normalMap, p.normal);
+  invalidate();
+}
+
+/** the copies of each texture, which carry their own scale but share its pixels: they are told when those arrive */
+const copies = new Map<THREE.Texture, Set<THREE.Texture>>();
+function put(t: THREE.DataTexture, pixels: Uint8ClampedArray) {
+  (t.image.data as Uint8ClampedArray).set(pixels);
+  t.needsUpdate = true;
+  for (const c of copies.get(t) ?? []) c.needsUpdate = true;
+  copies.delete(t);
+}
+
+function texture(size: number, [r, g, b]: readonly number[], srgb: boolean) {
+  const data = new Uint8ClampedArray(size * size * 4);
+  new Uint32Array(data.buffer).fill(((255 << 24) | (b << 16) | (g << 8) | r) >>> 0);
   const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
@@ -38,6 +61,13 @@ function texture(data: Uint8ClampedArray, size: number, srgb: boolean) {
   t.anisotropy = 8;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.needsUpdate = true;
+  const all = new Set<THREE.Texture>();
+  copies.set(t, all);
+  t.clone = function () {
+    const c = THREE.DataTexture.prototype.clone.call(t) as typeof t;
+    if (copies.has(t)) { all.add(c); c.addEventListener("dispose", () => all.delete(c)); }
+    return c;
+  };
   return t;
 }
 
@@ -45,13 +75,10 @@ function texture(data: Uint8ClampedArray, size: number, srgb: boolean) {
 export function surface(id: SurfaceId): SurfaceMaps {
   let maps = cache.get(id);
   if (!maps) {
-    const { s, bump } = MAKE[id]();
-    maps = {
-      map: texture(s.color, s.size, true),
-      roughnessMap: texture(s.rough, s.size, false),
-      normalMap: texture(normalMap(s.height, s.size, bump), s.size, false),
-    };
+    const n = SIZE[id];
+    maps = { map: texture(n, hex(FLAT[id]), true), roughnessMap: texture(n, [255, 215, 0], false), normalMap: texture(n, [128, 128, 255], false) };
     cache.set(id, maps);
+    askWorker(id);
   }
   return maps;
 }

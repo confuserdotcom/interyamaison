@@ -35,16 +35,16 @@ check((await v.ev("document.cookie")) === "", `${tag} visit: no cookie in the br
 check((await v.ev("Object.keys(localStorage).filter((k) => /ph|posthog|distinct/i.test(k)).length")) === 0, `${tag} visit: nothing kept in local storage`);
 
 // the glass, then the width with the keyboard: one finish event, one size event once it rests
-// the glass sits in the closed "Cadre et verre" section: open it as a visitor would
-await v.ev(`[...document.querySelectorAll('details')].find((d) => /Cadre et verre/.test(d.querySelector('summary')?.textContent ?? ''))?.querySelector('summary')?.setAttribute('data-e2e-finish', '')`);
-await v.click("summary[data-e2e-finish]", { block: "end" }); // under the sticky 3D view on a phone
+// the glass sits in its closed drop-down: open it as a visitor would
+await v.click("[data-fold=glass] > summary", { block: "end" }); // under the sticky 3D view on a phone
 await sleep(300);
-check(await v.ev("!!document.querySelector('summary[data-e2e-finish]')?.parentElement.open"), `${tag} configurator: "Cadre et verre" opens`);
+check(await v.ev("!!document.querySelector('[data-fold=glass] > summary')?.parentElement.open"), `${tag} configurator: the glass drop-down opens`);
 await v.click('label.chip:has(input[name="glass"]:not(:checked))', { block: "end" });
 check(await v.ev("!document.querySelectorAll('input[name=glass]')[0].checked"), `${tag} configurator: another glass is chosen`);
 await sleep(500);
 const fin = await named("configurator_finish");
 check(fin.length === 1 && fin[0].properties.part === "glass", `${tag} configurator: the glass choice is counted (${JSON.stringify(fin.map((e) => e.properties))})`);
+await v.unfold(`[...document.querySelectorAll('input[type=range]')].find((e) => /largeur|diamètre/i.test(e.closest('label')?.textContent ?? e.getAttribute('aria-label') ?? ''))`);
 const focused = await v.ev(`(() => { const r = [...document.querySelectorAll('input[type=range]')].find((e) => /largeur|diamètre/i.test(e.closest('label')?.textContent ?? e.getAttribute('aria-label') ?? '')); if (!r) return false; r.focus(); return true; })()`);
 check(focused, `${tag} configurator: the width slider is there`);
 for (let i = 0; i < 4; i++) { await v.key("ArrowRight"); await sleep(100); }

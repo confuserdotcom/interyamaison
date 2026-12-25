@@ -61,7 +61,8 @@ await b.click(".s3d-type:nth-child(2)");
 check(await b.wait(`${world}.dataset.live === "true" && ${inside}.__same === 1 && /type=neon/.test(${inside}.location.search)`, 12000), `${tag}: a kind of piece opens on it, the studio kept from before`);
 await shot("porte-neon");
 await b.ev("history.back(); true");
-check(await b.wait(`${world}.dataset.stage === "shut"`, 12000), `${tag}: Back closes it`);
+// the room may still be loading its furniture: 7 s seen with the processor slowed 20 times
+check(await b.wait(`${world}.dataset.stage === "shut"`, 30000), `${tag}: Back closes it`);
 
 // the language: one tap, on the page the visitor is on
 await b.go(`${base}/${lang}/atelier`, { wait: 1500 });

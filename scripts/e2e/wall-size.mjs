@@ -16,7 +16,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const b = await open(w, h);
 
 const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
-const field = (label) => `[...document.querySelectorAll('.wall-size .slider')].find(l=>l.textContent.includes(${JSON.stringify(label)}))?.querySelector('.cm-input input')`;
+const field = (label) => `[...document.querySelectorAll('[data-fold=wall-size] .slider')].find(l=>l.textContent.includes(${JSON.stringify(label)}))?.querySelector('.cm-input input')`;
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
 const canvasBox = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
 
@@ -46,6 +46,7 @@ async function load(q) {
 
 /** a person clicks in the field, selects what is there, types and leaves it with Tab or Enter */
 async function typeIn(label, text, leave = "Tab") {
+  await b.unfold(field(label));
   // on a phone the view stays stuck at the top: bring the field into the part of the screen below it
   // (the page scrolls smoothly: wait for it to stop before aiming). On a desktop the panel scrolls
   // on its own and the wall's size sits below the floor and décor choices: bring it up there first

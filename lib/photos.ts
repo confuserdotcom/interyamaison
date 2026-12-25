@@ -27,6 +27,9 @@ export const PHOTOS = {
   artMedina: p("tableau-medina", 1200, 1600, "Tableau : la foule devant une porte de médina", "Painting of a crowd at a medina gate"),
   artGoldFlowers: p("tableau-fleurs-or", 1200, 1600, "Tableau de fleurs blanches et or dans son cadre doré", "White and gold flower painting in its gold frame"),
   showroom: p("showroom-arche", 1200, 1600, "Le showroom à Oujda : une grande arche, des miroirs et des tableaux aux murs", "The showroom in Oujda: a large arch, mirrors and paintings on the walls"),
+  // the hands on the home page (CON-457): made pictures, not photographs of the atelier's team, and said so in their words
+  handsLight: p("mains-led", 1120, 1400, "Image d’ambiance : des mains posent un ruban LED au dos d’un miroir rond", "Ambiance picture: hands fitting an LED strip to the back of a round mirror"),
+  handsWood: p("mains-bois", 1120, 1400, "Image d’ambiance : des mains poncent une latte de chêne", "Ambiance picture: hands sanding an oak slat"),
   showroomLadder: p("showroom-echelle", 1200, 1600, "Une échelle déco en bambou dans le showroom", "A bamboo decorative ladder in the showroom"),
   prayerCorner: p("cnc-coin-priere", 1279, 1600, "Organiseur de coin prière en bois découpé à la CNC, motifs ajourés", "CNC-cut wooden prayer-corner organiser with fretwork patterns"),
 } satisfies Record<string, Photo>;

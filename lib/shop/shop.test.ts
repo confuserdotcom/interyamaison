@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
 import { parseProduct, toValues } from "@/lib/admin/productForm";
 import { cmiHash, readCmiCallback } from "@/lib/payments/cmi";
-import { categoryIds } from "./catalog";
+import { categoryIds, onQuote } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, ORDER_REF, allowedPayments, orderRef, priceLine, totals } from "./order";
 import { defaultPiece, pieceFromQuery, pieceToQuery } from "./pieces";
@@ -14,13 +14,13 @@ const line = (p: Partial<CartLine>): CartLine => ({
 });
 
 describe("catalogue", () => {
-  it("has unique slugs, valid families and positive prices", () => {
+  it("has unique slugs, valid families and prices: every size has one, or none has (on quote)", () => {
     const slugs = SEED_PRODUCTS.map((p) => p.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const p of SEED_PRODUCTS) {
       expect(categoryIds).toContain(p.category);
       expect(p.variants.length).toBeGreaterThan(0);
-      for (const v of p.variants) expect(v.price).toBeGreaterThan(0);
+      if (!onQuote(p)) for (const v of p.variants) expect(v.price).toBeGreaterThan(0);
       expect(p.images.length).toBeGreaterThan(0);
     }
   });

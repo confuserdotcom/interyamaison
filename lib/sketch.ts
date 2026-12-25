@@ -217,6 +217,24 @@ export function sun(cx: number, cy: number, r: number, n = 72): Pt[] {
   });
 }
 
+/** half a circle, its straight side on the left, against the slats */
+export function halfMoon(cx: number, cy: number, w: number, h: number, n = 72): Pt[] {
+  const x0 = cx - w / 2;
+  return resample(Array.from({ length: 97 }, (_, i) => { const a = (i / 96 - 0.5) * Math.PI; return [x0 + w * Math.cos(a), cy + (h / 2) * Math.sin(a)] as Pt; }), n, true);
+}
+
+/** a pebble stood on end: narrow at the top, wide at the bottom; to be fitted in a box */
+export const drop = (n = 72): Pt[] => Array.from({ length: n }, (_, i) => {
+  const t = (i / n) * Math.PI * 2;
+  return [Math.sin(t) * (1 - 0.3 * Math.cos(t)), -Math.cos(t)] as Pt;
+});
+
+/** a wide free shape with soft lobes, never the same twice round; to be fitted in a box */
+export const cloud = (n = 72): Pt[] => Array.from({ length: n }, (_, i) => {
+  const t = (i / n) * Math.PI * 2, k = 1 + 0.1 * Math.cos(3 * t + 0.6) + 0.07 * Math.cos(5 * t + 2.1);
+  return [Math.sin(t) * 1.5 * k, -Math.cos(t) * k] as Pt;
+});
+
 export function sparkle(x: number, y: number, r: number): Pt[] {
   const q = r * 0.24;
   return [

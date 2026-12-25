@@ -32,6 +32,8 @@ export async function POST(req: Request) {
   // kept in the private bucket so the atelier sees it with the order; the client gets its site address (CON-209)
   const stored = await storeClientPhoto(mime, bytes);
   const url = stored && photoUrl(stored);
+  // a picture chosen in the studio only has to be kept: nothing reads it
+  if (form?.get("read") === "0") return Response.json({ upload: url, reading: null });
   const ai = textAI();
   if (!ai) return Response.json({ upload: url, reading: null, off: true });
 

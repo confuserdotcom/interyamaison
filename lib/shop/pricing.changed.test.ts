@@ -4,13 +4,15 @@
 import { describe, expect, it } from "vitest";
 import { type MirrorSpec, fromQuery, toQuery } from "@/lib/mirror";
 import { fromAddress } from "@/lib/design/document";
+import { onQuote } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, priceLine } from "./order";
 import { type PieceSpec, pieceFromQuery, pieceToQuery } from "./pieces";
 import { pieceEstimate, priceFor, priced, studioQuery, variantSize } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
 
-const sized = SEED_PRODUCTS.filter((p) => p.config && p.config.type !== "wallpaper" && p.variants.some((v) => variantSize(v.id)));
+// a piece on quote has no price to change (CON-457)
+const sized = SEED_PRODUCTS.filter((p) => !onQuote(p) && p.config && p.config.type !== "wallpaper" && p.variants.some((v) => variantSize(v.id)));
 const read = (type: string, q: URLSearchParams): MirrorSpec | PieceSpec => (type === "mirror" ? { ...fromQuery(q), qty: 1 } : pieceFromQuery(type as PieceSpec["kind"], q));
 /** each product as its page opens it, at each size and finish it is sold in */
 const asSold = sized.flatMap((p) => p.variants.filter((v) => variantSize(v.id)).flatMap((v) => [undefined, ...(p.finishes ?? []).map((f) => f.id)].map((f) => ({ p, v, f, q: new URLSearchParams(studioQuery(p, v.id, f)!) }))));

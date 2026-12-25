@@ -188,6 +188,7 @@ export const CATALOGUE: Record<string, string> = {
   "{kind}, {n} taille": "{kind}, {n} size",
   "{kind}, {n} tailles": "{kind}, {n} sizes",
   "dès": "from",
+  "Sur devis": "On quote",
   "Le catalogue du site : prix, tailles, finitions, photos.": "The website's catalogue: prices, sizes, finishes, photos.",
   "Le site montre le catalogue de test": "The website shows the test catalogue",
   "Importez-le pour le modifier, puis remplacez les prix, photos et textes par les vrais, ou masquez les produits qui n’existent pas.": "Import it to edit it, then replace the prices, photos and texts with the real ones, or hide the products that do not exist.",
@@ -344,7 +345,7 @@ export const CATALOGUE: Record<string, string> = {
   "Un montant en dirhams entiers, 0 ou plus.": "An amount in whole dirhams, 0 or more.",
   "Ajoutez au moins une taille avec son prix.": "Add at least one size with its price.",
   "Écrivez la taille, par exemple 60 × 90.": "Write the size, for example 60 × 90.",
-  "Un prix en dirhams entiers, plus grand que 0.": "A price in whole dirhams, more than 0.",
+  "Un prix en dirhams entiers. Pour une pièce sur devis, 0 à toutes les tailles.": "A price in whole dirhams. For a piece on quote, 0 on every size.",
   "Une option a au moins deux choix, par exemple « Sans » et « Avec ».": "An option has at least two choices, for example “Without” and “With”.",
   // CON-170 part 2: the rules editor
   "« {code} » n’est plus un choix de ce produit : choisissez-en un autre.": "“{code}” is no longer a choice of this product: pick another.",

@@ -6,6 +6,8 @@
  * A box: `x` is its centre, in cm from the middle of the wall (left is negative);
  * `y` is its bottom edge, in cm from the floor; `w` and `h` its size.
  */
+import { footOf } from "./boiserie/made";
+import type { Work } from "./boiserie/options";
 import { ROOMS, ROOM_SIZE, type RoomId, type WallSize } from "./rooms";
 import { type PieceSpec, neonHeight } from "./shop/pieces";
 
@@ -209,7 +211,7 @@ export function pieceHome(p: PieceSpec): { x: number; y: number } | null {
   switch (p.kind) {
     case "neon": return { x: 0, y: 160 - h / 2 };
     case "art": return { x: 0, y: Math.max(150, h / 2 + 90) - h / 2 };
-    case "wood": return { x: 0, y: h >= 200 ? 0 : 145 - h / 2 };
+    case "wood": return { x: 0, y: p.made ? footOf({ work: p.made.split(".")[0] as Work, height: h }) : h >= 200 ? 0 : 145 - h / 2 };
     default: return null;
   }
 }
@@ -251,7 +253,7 @@ export const WOOD_FACE: Record<Extract<PieceSpec, { kind: "wood" }>["style"], nu
 export const SLAT = 0.027, SLAT_GAP = 0.013;
 
 /** a wood wall on the wall: its place in cm, its tilt in degrees, its style and its wood */
-export type WoodOnWall = Pick<Extract<PieceSpec, { kind: "wood" }>, "style" | "wood"> & { box: Box; rot: number };
+export type WoodOnWall = Pick<Extract<PieceSpec, { kind: "wood" }>, "style" | "wood"> & { box: Box; rot: number; /** its true colour, when it is not one of the four plain woods */ hex?: string };
 
 /** the wood wall a piece hangs on: the one under any part of it (the one standing out most), null on the bare wall */
 export const woodUnder = <T extends Pick<WoodOnWall, "box" | "style">>(piece: Box, woods: T[]): T | null =>

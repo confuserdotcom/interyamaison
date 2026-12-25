@@ -237,6 +237,7 @@ check(turned > 3, `turning the room changes the view (${turned.toFixed(1)} grey 
 // options change in place, and the room comes back where it was
 /** clicks, with the mouse, the element an expression finds, once scrolled into view */
 async function clickEl(expr, scroll = true) {
+  await b.unfold(expr);
   // the page scrolls smoothly: bring the element in, let the scroll settle, then aim
   // (on a phone the panel is a bottom sheet whose foot holds the price bar: aim mid-sheet)
   if (scroll) {
@@ -249,7 +250,7 @@ async function clickEl(expr, scroll = true) {
   for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
   return true;
 }
-const summary = (t) => `[...document.querySelectorAll('details.group > summary')].find(s=>s.textContent.includes(${JSON.stringify(t)}))`;
+const summary = (t) => `document.querySelector('${({ "Cadre et verre": "[data-fold=frame]", "Éclairage": "[data-fold=light]" })[t]} > summary')`;
 const tabBtn = (t) => `[...document.querySelectorAll('.studio-panel [role=tab]')].find(s=>s.textContent.includes(${JSON.stringify(t)}))`;
 const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
 
@@ -359,8 +360,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
     return shot(`art-${art}`, [0.42, 0.35, 0.16, 0.3]);
   };
   const boat = await closeUp("boat");
-  const said = await b.ev(`[...document.querySelectorAll('dt')].find(d=>d.textContent.trim()==="Œuvre")?.nextElementSibling?.textContent.trim()`);
-  check(said === "Voilier", `the order says the painting's name, not its key (Œuvre: ${said})`);
+  const said = await b.ev(`[...document.querySelectorAll('dt')].find(d=>d.textContent.trim()==="Image")?.nextElementSibling?.textContent.trim()`);
+  check(said === "Voilier", `the order says the painting's name, not its key (Image: ${said})`);
   const peony = await closeUp("peony");
   check(boat.sd > 6 && peony.sd > 6, `the print shows a picture, not one flat colour (grey spread ${boat.sd.toFixed(1)}, ${peony.sd.toFixed(1)})`);
   check(boat.mean > 30 && peony.mean > 30, `the print is not black (mean ${boat.mean.toFixed(0)}, ${peony.mean.toFixed(0)})`);
@@ -511,6 +512,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.still();
   const pink = await shot("neon-pink");
   const hexField = `document.querySelector('[data-neon-picker] .np-hex-field input')`;
+  await b.unfold(hexField);
   await b.ev(`document.querySelector('[data-neon-picker] .np-more').open=true`);
   check(await b.ev(`(()=>{const el=${hexField};if(!el)return false;el.focus();return document.activeElement===el})()`), "the neon picker has a colour code field");
   await b.ev(`${hexField}.select()`);
@@ -540,6 +542,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await b.still(); return shot(name); };
   const cream = await top("wall-cream");
   const hexField = `document.querySelector('.hex-input input')`;
+  await b.unfold(hexField);
   check(await b.ev(`(()=>{const el=${hexField};if(!el)return false;el.scrollIntoView({block:'nearest'});el.focus();return document.activeElement===el})()`), "the Wall tab has a colour code field");
   await b.ev(`${hexField}.select()`);
   await b.send("Input.insertText", { text: "#3A5F7D" });
@@ -563,7 +566,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await sleep(400);
   const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await b.still(); return shot(name); };
   const usual = await top("wall-600");
-  const wwField = `document.querySelector('.wall-size input[aria-label^="Largeur du mur"]')`;
+  const wwField = `document.querySelector('[data-fold=wall-size] input[aria-label^="Largeur du mur"]')`;
+  await b.unfold(wwField);
   check(await b.ev(`(()=>{const el=${wwField};if(!el)return false;el.scrollIntoView({block:'nearest'});el.focus();return document.activeElement===el})()`), "the Wall tab has a wall width field");
   await b.ev(`${wwField}.select()`);
   await b.send("Input.insertText", { text: "130" });
@@ -577,7 +581,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await load("r=bedroom&ww=300&wh=240");
   await clickEl(tabBtn("Mur"));
   await sleep(400);
-  check((await b.ev(`${wwField}?.value`)) === "300" && (await b.ev(`document.querySelector('.wall-size input[aria-label^="Hauteur du mur"]')?.value`)) === "240", "a link with a wall size opens with it");
+  check((await b.ev(`${wwField}?.value`)) === "300" && (await b.ev(`document.querySelector('[data-fold=wall-size] input[aria-label^="Hauteur du mur"]')?.value`)) === "240", "a link with a wall size opens with it");
 }
 // the floor and how furnished the room is: chips in the Wall tab, carried by the link and kept from room to room
 {

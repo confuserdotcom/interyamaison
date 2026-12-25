@@ -1,4 +1,4 @@
-import type { CategoryId, Product } from "./shop/catalog";
+import { type CategoryId, type Product, onQuote } from "./shop/catalog";
 import { mad as madRaw } from "./shop/money";
 import { lowestPrice, priced } from "./shop/pricing";
 import type { Deal } from "./shop/promotions";
@@ -29,10 +29,13 @@ export type CategoryFacts = { count: number; from: number | null; lead: [number,
 export function categoryFacts(cat: CategoryId, products: Product[], deal?: Deal): CategoryFacts {
   const mine = products.filter((p) => p.category === cat && p.active !== false);
   if (!mine.length) return { count: 0, from: null, lead: null };
+  // a piece on quote has no price to start from, and its time to make comes with the quote
+  const timed = mine.filter((p) => !onQuote(p));
+  const cheapest = timed.map((p) => lowestPrice(priced(p), undefined, deal).unit);
   return {
     count: mine.length,
-    from: Math.min(...mine.map((p) => lowestPrice(priced(p), undefined, deal).unit)),
-    lead: [Math.min(...mine.map((p) => p.leadDays[0])), Math.max(...mine.map((p) => p.leadDays[1]))],
+    from: cheapest.length ? Math.min(...cheapest) : null,
+    lead: timed.length ? [Math.min(...timed.map((p) => p.leadDays[0])), Math.max(...timed.map((p) => p.leadDays[1]))] : null,
   };
 }
 
@@ -224,9 +227,10 @@ const ASK: L<string[]> = {
  * if it is still short; a long one is cut on a word.
  */
 export function productDescription(p: Pick<Product, "description" | "leadDays">, from: number, lang: Locale): string {
+  // 0: a piece on quote (onQuote)
   const facts = lang === "fr"
-    ? `Dès ${mad(from)}, fabriqué à Oujda en ${span(p.leadDays, "fr")} jours, livré dans tout le Maroc.`
-    : `From ${mad(from, "en")}, made in Oujda in ${span(p.leadDays, "en")} days, delivered across Morocco.`;
+    ? `${from ? `Dès ${mad(from)}` : "Sur devis"}, fabriqué à Oujda${from ? ` en ${span(p.leadDays, "fr")} jours` : ""}, livré dans tout le Maroc.`
+    : `${from ? `From ${mad(from, "en")}` : "On quote"}, made in Oujda${from ? ` in ${span(p.leadDays, "en")} days` : ""}, delivered across Morocco.`;
   const own = p.description[lang].trim();
   let text = own.length >= 120 ? own : `${own}${/[.!?…]$/.test(own) ? "" : "."} ${facts}`;
   if (text.length < 120) text = ASK[lang].map((a) => `${text} ${a}`).find((x) => x.length <= 155) ?? text;
@@ -292,8 +296,8 @@ export type SeoPage = "catalogue" | "conseil" | "configurateur" | "pieces" | "re
  */
 export const pageSeo: Record<SeoPage, L<{ title: string; description: string }>> = {
   catalogue: {
-    fr: { title: "Catalogue déco murale : miroirs, néons, bois | Interya", description: "Miroirs, néons LED, murs en bois, papier peint et tableaux, faits dans notre atelier d’Oujda. Prix affichés, livrés partout au Maroc." },
-    en: { title: "Wall decor shop: mirrors, LED neon, wood walls | Interya", description: "Mirrors, LED neon, wood walls, wallpaper and art, made in our Oujda atelier. Prices shown on every piece, delivered anywhere in Morocco." },
+    fr: { title: "Catalogue déco murale : miroirs, néons, bois | Interya", description: "Miroirs, néons LED, murs en bois, papier peint et tableaux, faits dans notre atelier d’Oujda. Au prix affiché ou sur devis, livrés partout au Maroc." },
+    en: { title: "Wall decor shop: mirrors, LED neon, wood walls | Interya", description: "Mirrors, LED neon, wood walls, wallpaper and art, made in our Oujda atelier. At the price shown or on quote, delivered anywhere in Morocco." },
   },
   conseil: {
     fr: { title: "Quel miroir ou quelle déco choisir ? Conseil | Interya", description: "Trois questions sur votre pièce, votre mur et votre style, et l’atelier d’Oujda vous montre les miroirs et décors qui iront le mieux chez vous." },

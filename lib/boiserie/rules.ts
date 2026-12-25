@@ -1,7 +1,7 @@
-import type { Locale } from "@/lib/site";
+import type { Why } from "./words";
 import {
   FAMILIES, SLIDE_MIN, START, STEP, WORKS, type Core, type Light, type Material, type MirrorShape, type Opening, type Panel, type Room, type Storage, type Wall, type Wood, type Work,
-  cores, familyOf, lights, materials, mirrorShapes, openings, panels, rooms, storages, wallWords, woods, works,
+  cores, familyOf, lights, materials, mirrorShapes, openings, panels, rooms, storages, woods, works,
 } from "./options";
 
 /** the choices the owner switched off (lib/shop/options.ts), as ids per list; none by default */
@@ -18,27 +18,6 @@ export const opens = (w: Pick<Wall, "storage" | "work" | "unit">) => holds(w) &&
 /** whether there is a piece of furniture to put storage in: a dressed wall may be left bare */
 export const holds = (w: Pick<Wall, "work" | "unit">) => !WORKS[w.work].unit || w.unit;
 
-/** why not, in the visitor's words */
-const WHY = {
-  textileWork: ["Le plaquage textile va sur un mur ou une tête de lit.", "Upholstery goes on a wall or a headboard."],
-  textileWet: ["Pas de tissu dans une pièce d’eau.", "No fabric in a wet room."],
-  screenWork: ["Un claustra laisse passer la lumière : il ne ferme pas un meuble.", "A cut screen lets light through: it cannot close a unit."],
-  wallOnly: ["Ce style habille un mur, pas un meuble.", "This style dresses a wall, not a unit."],
-  fabric: ["Le tissu va avec le plaquage textile.", "Fabric goes with the upholstered style."],
-  onlyFabric: ["Le plaquage textile se fait en tissu.", "The upholstered style is made in fabric."],
-  solidWet: ["Le bois massif travaille avec l’humidité.", "Solid wood moves with humidity."],
-  marble: ["Un décor marbre se pose sur un panneau lisse.", "A marble decor needs a smooth panel."],
-  hydro: ["Pièce d’eau : MDF hydrofuge.", "Wet room: moisture-resistant MDF."],
-  slides: ["Portes coulissantes : à partir de 140 cm de large.", "Sliding doors: from 140 cm wide."],
-  place: ["Cet ouvrage n’en a pas la place.", "This piece has no room for it."],
-  unit: ["Ajoutez d’abord le meuble.", "Add the unit first."],
-  soft: ["La fermeture amortie va avec des portes ou des tiroirs.", "Soft close goes with doors or drawers."],
-  room: ["Cette pièce ne convient pas à cet ouvrage.", "This room does not suit this piece."],
-  light: ["Rien à éclairer à cet endroit.", "Nothing to light there."],
-} as const;
-type Why = keyof typeof WHY;
-export const whyWords = (why: Why, lang: Locale) => WHY[why][lang === "fr" ? 0 : 1];
-
 /** null when `value` can be made with the rest of the wall, else the reason */
 export function why<K extends Key>(w: Wall, key: K, value: Values[K]): Why | null {
   const info = WORKS[w.work];
@@ -46,6 +25,7 @@ export function why<K extends Key>(w: Wall, key: K, value: Values[K]): Why | nul
     case "room": return info.rooms.includes(value as Room) ? null : "room";
     case "panel": {
       const p = value as Panel;
+      if (w.work === "separation") return p === "slats" || p === "screen" || p === "smooth" ? null : "divider";
       if (p === "textile") return !(w.work === "mur" || w.work === "lit") ? "textileWork" : isWet(w) ? "textileWet" : null;
       if (p === "screen") return w.work === "entree" || w.work === "mur" || w.work === "tv" || w.work === "lit" ? null : "screenWork";
       if (p === "dado") return w.work === "mur" || w.work === "entree" ? null : "wallOnly";
@@ -150,14 +130,3 @@ export const startWall = (off: WallOff = NO_WALL_OFF): Wall => {
   const work = offered("work", off)[0] ?? START.work;
   return choose(START, work === START.work ? {} : { work }, off).wall;
 };
-
-/** "Finition : Chêne naturel", one line per change, for the visitor */
-export function movedWords(w: Wall, moved: Key[], lang: Locale): string {
-  const t = wallWords(lang), fr = lang === "fr";
-  const said: Partial<Record<Key, string>> = {
-    room: t.rooms[w.room], panel: t.panels[w.panel], material: t.materials[w.material], wood: t.woods[w.wood], core: t.cores[w.core], opening: t.openings[w.opening],
-    storage: w.storage.length ? w.storage.map((s) => t.storage[s]).join(", ") : fr ? "aucun" : "none",
-  };
-  const list = moved.flatMap((k) => (said[k] ? [said[k]] : []));
-  return list.length ? `${fr ? "Ajusté : " : "Adjusted: "}${list.join(" · ")}` : "";
-}

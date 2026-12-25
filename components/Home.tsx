@@ -5,7 +5,6 @@ import { MirrorShelf } from "@/components/home/MirrorShelf";
 import { More } from "@/components/home/More";
 import { NeonBand } from "@/components/home/NeonBand";
 import { Reviews } from "@/components/home/Reviews";
-import { WoodPair } from "@/components/home/WoodPair";
 import { MirrorLooks } from "@/components/looks/MirrorLooks";
 import { BeforeAfter } from "@/components/looks/BeforeAfter";
 import { Studio3D } from "@/components/home/Studio3D";
@@ -15,7 +14,7 @@ import { getHeroFilm } from "@/lib/heroChoice";
 import { getOwnReviews } from "@/lib/publicReviews";
 import { HERO_FILMS } from "@/lib/heroFilm";
 import { studioLooks } from "@/lib/studioLooks";
-import { minPrice } from "@/lib/shop/catalog";
+import { minPrice, onQuote } from "@/lib/shop/catalog";
 import { getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/money";
@@ -25,9 +24,9 @@ import "./home/home.css";
 /** The home page: hero, the woods in pictures, the wood wall composed on the spot, mirrors bought on the spot with their frames and lights in pictures, neon, the atelier, the rest, reviews; the footer closes it (CON-448). The rest slides up over the pinned hero like a curtain. */
 export async function Home({ lang }: { lang: Locale }) {
   const [products, reviews, settings, own, film] = await Promise.all([getProducts(), getReviews(), getShopSettings(), getOwnReviews(), getHeroFilm()]);
-  const from = mad(Math.min(...products.map(minPrice)), lang);
+  const from = mad(Math.min(...products.filter((p) => !onQuote(p)).map(minPrice)), lang);
   const c = shopCopy[lang].home;
-  const mirrors = products.filter((p) => p.category === "miroirs").slice(0, 4);
+  const mirrors = products.filter((p) => p.category === "miroirs" && !onQuote(p)).slice(0, 4);
   return (
     <>
       <Hero lang={lang} from={from} film={HERO_FILMS[film]} />
@@ -35,7 +34,6 @@ export async function Home({ lang }: { lang: Locale }) {
         <WoodLooks lang={lang} />
         <WoodWall lang={lang} />
         <BeforeAfter lang={lang} pairs={["salon"]} />
-        <WoodPair lang={lang} products={products} />
         {mirrors.length > 0 && (
           <section className="home-mirrors" id="miroirs" aria-labelledby="mir-h">
             <div className="wrap home-head"><Title id="mir-h" lines={[c.mirrors.h2]} align="center" /></div>

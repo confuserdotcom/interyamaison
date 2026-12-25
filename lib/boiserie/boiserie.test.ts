@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { pieceFromQuery } from "@/lib/shop/pieces";
+import { fromAddress, parseDocument, toAddress } from "@/lib/design/document";
+import { madeOf, pieceFromQuery } from "@/lib/shop/pieces";
+import { priceFor } from "@/lib/shop/pricing";
 import {
   FAMILIES, MESSAGE_MAX, NO_WALL_OFF, START, WORKS, type Key, type Storage, type Wall, type WallOff,
-  choose, cores, dressUrl, families, familyOf, finishPaint, finishes, isWet, materials, mirrorShapes, movedWords, offered, openings, panels, readShape, readWood, rooms, shapeOf, startWall, storages, studioUrl, wallText, wallWords, whyWords, why, woods, works,
+  choose, cores, dressUrl, families, familyOf, finishPaint, finishes, isWet, materials, mirrorShapes, MIRROR_CM, footOf, readMade, studioAddress, movedWords, offered, openings, panels, readShape, readWood, rooms, shapeOf, startWall, storages, studioUrl, wallText, wallWords, whyWords, why, woods, works,
 } from ".";
 import { layout } from "./layout";
 
@@ -116,12 +118,49 @@ describe("a wood piece composed on the page", () => {
     expect(new Set(Object.values(FAMILIES).flat())).toEqual(new Set(families));
   });
 
-  it("opens in the 3D studio only what the studio draws, as it was composed", () => {
-    const w = choose(START, { work: "mur", wood: "oak", width: 220, height: 240 }).wall;
-    const url = new URL(studioUrl(w, "fr")!, "https://x");
-    expect(pieceFromQuery("wood", url.searchParams)).toMatchObject({ style: "slats", wood: "oak", width: 220, height: 240, led: true });
-    expect(studioUrl(choose(START, { work: "dressing" }).wall, "fr")).toBeNull();
-    expect(studioUrl(choose(w, { panel: "geo" }).wall, "fr")).toBeNull();
+  const in3D = (w: ReturnType<typeof startWall>) => fromAddress(new URL(studioUrl(w, "fr"), "https://x").searchParams);
+
+  it("opens in the 3D studio exactly as it was composed, whatever the piece, the style and the finish (CON-457)", () => {
+    const all = [...works.map((work) => ({ work })), ...panels.map((panel) => ({ work: "mur" as const, panel })), ...woods.map((wood) => ({ work: "mur" as const, wood }))];
+    for (const patch of all) {
+      const w = choose(START, { ...patch, storage: patch.work && WORKS[patch.work].storage }).wall, doc = in3D(w), p = doc.items[0].piece;
+      if (p.kind !== "wood") throw new Error("not the wood");
+      // the mirror is a piece of its own there, and so is the light around it
+      expect(madeOf(p), JSON.stringify(patch)).toEqual({ ...w, mirror: "none", light: w.light.filter((l) => l !== "around") });
+      expect(doc.items[0].at).toEqual({ x: 0, y: footOf(w) });
+      // the studio writes the same address back
+      expect(fromAddress(new URLSearchParams(toAddress(doc)))).toEqual(doc);
+      expect(parseDocument(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
+      expect(new URL(studioUrl(w, "fr"), "https://x").search.length).toBeLessThan(600);
+    }
+  });
+
+  it("brings the mirror along, in its shape, over the console and with its light (CON-457)", () => {
+    for (const mirror of mirrorShapes) {
+      const w = choose(START, { mirror }).wall, items = in3D(w).items;
+      if (mirror === "none") { expect(items).toHaveLength(1); continue; }
+      const m = items[1];
+      if (m?.piece.kind !== "mirror") throw new Error("no mirror");
+      expect(m.piece).toMatchObject({ shape: MIRROR_CM[mirror].s, width: MIRROR_CM[mirror].w, height: MIRROR_CM[mirror].h, led: "back", mount: "wall" });
+      expect(m.at!.x).toBe(0);
+      expect(m.at!.y).toBeGreaterThan(80);
+    }
+    expect(in3D(choose(START, { work: "vasque", mirror: "round" }).wall).items[1].piece.kind).toBe("mirror");
+    expect(in3D(choose(START, { light: ["top"] }).wall).items[1].piece).toMatchObject({ led: "none" });
+    expect(in3D(choose(START, { work: "tv" }).wall).items).toHaveLength(1);
+  });
+
+  it("reads nothing but a real code, and takes the finish a product page writes beside it", () => {
+    expect([readMade("", 200, 240), readMade("x.y", 200, 240), readMade("a".repeat(300), 1, 1)]).toEqual([null, null, null]);
+    expect(readMade("tv", 9999, 1)).toMatchObject({ work: "tv", width: WORKS.tv.width.max, height: WORKS.tv.height.min });
+    const q = new URLSearchParams(studioAddress(startWall())); q.set("mw", "oak-grey");
+    const p = pieceFromQuery("wood", q);
+    expect(p.kind === "wood" && madeOf(p)?.wood).toBe("oak-grey");
+  });
+
+  it("has no price of its own: the atelier gives it (CON-457)", () => {
+    const p = in3D(startWall()).items[0].piece;
+    expect(p.kind === "wood" && priceFor({ from: "studio", spec: p })).toMatchObject({ unit: 0, total: 0, estimate: false });
   });
 
   it("finds the shape of a mirror sold in the shop, and keeps the links that exist", () => {

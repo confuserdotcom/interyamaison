@@ -62,7 +62,15 @@ describe("sizes", () => {
     const read = (price: string) => { const f = faults(); const [v] = readSizes([size({ fr: "60 cm", price })], f.fault); return f.list["variants.0.price"] ? null : v.price; };
     expect(read("1 890")).toBe(1890);
     expect(read("1890 DH")).toBe(1890);
-    for (const bad of ["", "0", "-5", "18,90", "1.890", "abc"]) expect(read(bad), bad).toBeNull();
+    expect(read("0")).toBe(0);
+    for (const bad of ["", "-5", "18,90", "1.890", "abc"]) expect(read(bad), bad).toBeNull();
+  });
+  it("takes 0 on every size as a piece on quote, and refuses 0 on one size only (CON-457)", () => {
+    const f = faults();
+    expect(readSizes([size({ fr: "60 cm", price: "0" }), size({ fr: "80 cm", price: "0" })], f.fault).map((v) => v.price)).toEqual([0, 0]);
+    expect(f.list).toEqual({});
+    readSizes([size({ fr: "60 cm", price: "0" }), size({ fr: "80 cm", price: "900" })], f.fault);
+    expect(Object.keys(f.list)).toEqual(["variants.0.price"]);
   });
   it("points at the line that is wrong, counting the empty ones it leaves out", () => {
     const f = faults();
