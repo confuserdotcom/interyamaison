@@ -4,7 +4,8 @@ import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMen
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StickyAction } from "@/components/admin/ui/StickyAction";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { formatPhone, toE164 } from "@/lib/admin/phone";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { can } from "@/lib/admin/permissions/matrix";
 import { ORDER_STATUS, PAYMENT_LABEL, customerWhatsApp } from "@/lib/admin/orders";
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
@@ -33,7 +34,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
   const { ref } = await params;
   const sb = await supabaseServer();
   const { data: o } = await sb.from("shop_orders").select("*").eq("ref", ref).maybeSingle();
-  if (!o) notFound();
+  if (!o) return <AdminNotFound />;
   // the atelier order made from this one, if any (CON-24). If the lookup fails (e.g. the link
   // column is not migrated yet), offer nothing rather than a button that cannot work.
   // the money, from the one payments ledger (CON-52, ADR 0020); `paid` beyond the rows was typed
@@ -84,7 +85,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
       <StickyAction>{primary}{more}</StickyAction>
       <section className="card stack">
         <h2>{t("Client")}</h2>
-        <p>{o.customer_name}<br />{o.phone}{o.email ? <><br />{o.email}</> : null}<br />{o.city}{o.address ? `, ${o.address}` : ""}<br />{t("Livraison : {zone}", { zone: o.zone })}</p>
+        <p>{o.customer_name}<br /><a className="link" href={tel}>{formatPhone(toE164(o.phone) ?? o.phone)}</a>{o.email ? <><br />{o.email}</> : null}<br />{o.city}{o.address ? `, ${o.address}` : ""}<br />{t("Livraison : {zone}", { zone: o.zone })}</p>
         {o.note && <p className="muted">« {o.note} »</p>}
       </section>
       <section className="card stack">

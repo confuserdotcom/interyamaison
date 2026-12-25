@@ -10,7 +10,8 @@ import {
   useChartPortalContainer,
   useChartStable,
 } from "./chart-context";
-import { shortDateFmt } from "./chart-formatters";
+import { useKitLang } from "@/lib/admin/lang-context";
+import { DATES } from "./chart-formatters";
 import { DEFAULT_Y_DOMAIN_TWEEN_MS } from "./chart-phase";
 import { useDatePillPresent } from "./date-pill-store";
 import { LINE_LOADING_PULSE_EASE } from "./line-loading-timing";
@@ -205,7 +206,8 @@ function dedupeIndicesByLabel(
   indices: number[],
   data: Record<string, unknown>[],
   dateLabels: string[],
-  xAccessor: (d: Record<string, unknown>) => Date
+  xAccessor: (d: Record<string, unknown>) => Date,
+  dates: Intl.DateTimeFormat
 ): number[] {
   const seenLabels = new Set<string>();
   const deduped: number[] = [];
@@ -215,7 +217,7 @@ function dedupeIndicesByLabel(
     if (!point) {
       continue;
     }
-    const label = dateLabels[index] ?? shortDateFmt.format(xAccessor(point));
+    const label = dateLabels[index] ?? dates.format(xAccessor(point));
     if (seenLabels.has(label)) {
       continue;
     }
@@ -352,6 +354,7 @@ export function selectEvenlySpacedIndices(
   options?: {
     data?: Record<string, unknown>[];
     dateLabels?: string[];
+    dates?: Intl.DateTimeFormat;
     xAccessor?: (d: Record<string, unknown>) => Date;
     resolveXPx?: (index: number) => number;
   }
@@ -378,12 +381,13 @@ export function selectEvenlySpacedIndices(
   for (let tickCount = minCount; tickCount <= maxCount; tickCount++) {
     for (const rawIndices of allIndexLayouts(length, tickCount)) {
       const indices =
-        options?.data && options.dateLabels && options.xAccessor
+        options?.data && options.dateLabels && options.dates && options.xAccessor
           ? dedupeIndicesByLabel(
               rawIndices,
               options.data,
               options.dateLabels,
-              options.xAccessor
+              options.xAccessor,
+              options.dates
             )
           : rawIndices;
 
@@ -413,6 +417,7 @@ export function selectEvenlySpacedIndices(
 }
 
 function buildDataAlignedTicks({
+  dates,
   data,
   dateLabels,
   marginLeft,
@@ -422,6 +427,7 @@ function buildDataAlignedTicks({
 }: {
   data: Record<string, unknown>[];
   dateLabels: string[];
+  dates: Intl.DateTimeFormat;
   marginLeft: number;
   targetTickCount: number;
   xAccessor: (d: Record<string, unknown>) => Date;
@@ -441,6 +447,7 @@ function buildDataAlignedTicks({
   for (const index of selectEvenlySpacedIndices(data.length, targetTickCount, {
     data,
     dateLabels,
+    dates,
     resolveXPx,
     xAccessor,
   })) {
@@ -449,7 +456,7 @@ function buildDataAlignedTicks({
       continue;
     }
     const date = xAccessor(point);
-    const label = dateLabels[index] ?? shortDateFmt.format(date);
+    const label = dateLabels[index] ?? dates.format(date);
     if (seenLabels.has(label)) {
       continue;
     }
@@ -465,10 +472,12 @@ function buildDataAlignedTicks({
 }
 
 function buildDomainTicks({
+  dates,
   marginLeft,
   numTicks,
   xScale,
 }: {
+  dates: Intl.DateTimeFormat;
   marginLeft: number;
   numTicks: number;
   xScale: {
@@ -494,7 +503,7 @@ function buildDomainTicks({
   for (let i = 0; i < tickCount; i++) {
     const t = i / (tickCount - 1);
     const date = new Date(startTime + t * timeRange);
-    const label = shortDateFmt.format(date);
+    const label = dates.format(date);
     if (seenLabels.has(label)) {
       continue;
     }
@@ -535,7 +544,8 @@ function appendProjectionTailTicks(
     (date: Date): number | undefined;
   },
   marginLeft: number,
-  maxExtraTicks: number
+  maxExtraTicks: number,
+  dates: Intl.DateTimeFormat
 ): AxisTick[] {
   if (data.length === 0 || maxExtraTicks <= 0) {
     return ticks;
@@ -562,7 +572,7 @@ function appendProjectionTailTicks(
     const date = new Date(
       startTime + (i / (extraCount + 1)) * (endTime - startTime)
     );
-    const label = shortDateFmt.format(date);
+    const label = dates.format(date);
     if (seenLabels.has(label)) {
       continue;
     }
@@ -574,7 +584,7 @@ function appendProjectionTailTicks(
     });
   }
 
-  const endLabel = shortDateFmt.format(domainEnd);
+  const endLabel = dates.format(domainEnd);
   if (!seenLabels.has(endLabel)) {
     extras.push({
       date: domainEnd,
@@ -633,12 +643,14 @@ const XAxisInner = memo(function XAxisInner({
     [numTicks, width]
   );
 
+  const dates = DATES[useKitLang()].short;
   const labelsToShow = useMemo(() => {
     const projectionExtendsScale =
       tickMode === "data" && domainExtendsPastData(data, xAccessor, xScale);
 
     if (tickMode === "domain") {
       return buildDomainTicks({
+        dates,
         marginLeft: margin.left,
         numTicks: resolvedNumTicks,
         xScale,
@@ -648,6 +660,7 @@ const XAxisInner = memo(function XAxisInner({
     // No brush: evenly spaced ticks across the full domain (data + projection).
     if (projectionExtendsScale && xDomain == null) {
       return buildDomainTicks({
+        dates,
         marginLeft: margin.left,
         numTicks: resolvedNumTicks,
         xScale,
@@ -657,6 +670,7 @@ const XAxisInner = memo(function XAxisInner({
     const dataTicks = buildDataAlignedTicks({
       data,
       dateLabels,
+      dates,
       marginLeft: margin.left,
       targetTickCount: resolvedNumTicks,
       xAccessor,
@@ -671,7 +685,8 @@ const XAxisInner = memo(function XAxisInner({
         xAccessor,
         xScale,
         margin.left,
-        Math.max(1, resolvedNumTicks - dataTicks.length + 1)
+        Math.max(1, resolvedNumTicks - dataTicks.length + 1),
+        dates
       );
     }
 
@@ -681,6 +696,7 @@ const XAxisInner = memo(function XAxisInner({
     xDomain,
     data,
     dateLabels,
+    dates,
     xAccessor,
     xScale,
     margin.left,
@@ -691,7 +707,7 @@ const XAxisInner = memo(function XAxisInner({
     tooltipData && effect !== "none" ? tooltipData.x + margin.left : null;
   const hoveredLabel = tooltipData
     ? (dateLabels[tooltipData.index] ??
-      shortDateFmt.format(xAccessor(tooltipData.point)))
+      dates.format(xAccessor(tooltipData.point)))
     : null;
 
   return createPortal(

@@ -76,7 +76,7 @@ export function RequestRecord({ id, title, status, assigned, me, team, whatsapp,
 
   return (
     <RecordLayout
-      back={{ label: t("Demandes"), href: "/admin/requests" }}
+      back={{ label: t("Boîte de réception"), href: "/admin/requests" }}
       title={title}
       status={<span data-status={status}><Badge label={t(STATUS[status])} variant={TONE[status]} /></span>}
       primary={primary}

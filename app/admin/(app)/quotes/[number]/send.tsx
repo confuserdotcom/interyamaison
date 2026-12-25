@@ -29,6 +29,17 @@ const start: ActState = { seq: 0 };
 const icon = (I: typeof Mail) => <I aria-hidden="true" strokeWidth={1.75} />;
 
 /**
+ * The button that sent the quote leaves the page once it is sent, and the keyboard would start again
+ * from the top: it goes on from the record's title. Only if nothing else has the focus by then.
+ */
+function focusRecord(tries = 20) {
+  window.setTimeout(() => {
+    if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-record-title]")?.focus({ preventScroll: true });
+    else if (tries > 0) focusRecord(tries - 1);
+  }, 100);
+}
+
+/**
  * Sending a quote, on the record page (spec D8, D10). A draft's first send asks: it shows the
  * server's total and who gets it, because a sent quote no longer changes. Sending the same quote
  * again does not ask. `first` is the client's usual way (WhatsApp, else e-mail, else by hand).
@@ -46,8 +57,12 @@ export function useSendQuote({ id, number, version, send, total, unpriced, draft
   const [error, setError] = useState<string>();
   const [, run] = useTransition();
   const canShare = useCanSharePdf();
-  const done = useCallback(() => setWriting(false), []);
-  const mark = async (channel: Channel) => setError((await markSent(id, version, channel)).error);
+  const done = useCallback(() => { setWriting(false); focusRecord(); }, []);
+  const mark = async (channel: Channel) => {
+    const { error: refused } = await markSent(id, version, channel);
+    setError(refused);
+    if (!refused) focusRecord();
+  };
   const mailto = send.email ? `mailto:${send.email}?subject=${encodeURIComponent(send.subject)}&body=${encodeURIComponent(send.body)}` : null;
 
   // the app opens inside the tap itself, or the browser blocks it; the note follows

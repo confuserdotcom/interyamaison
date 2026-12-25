@@ -32,7 +32,8 @@ import {
   type TooltipData,
 } from "./chart-context";
 import { isGradientDefComponent, isPatternDefComponent } from "./chart-defs";
-import { shortDateFmt } from "./chart-formatters";
+import { useKitLang } from "@/lib/admin/lang-context";
+import { DATES } from "./chart-formatters";
 import { ParentSize } from "./chart-parent-size";
 import {
   type ChartPhase,
@@ -236,16 +237,17 @@ const ChartCore = memo(function ChartCore({
   const innerWidth = width - margin.left - margin.right;
   const innerHeight = height - margin.top - margin.bottom;
 
+  const dates = DATES[useKitLang()].short;
   // Category accessor function - returns string for categorical scale
   const categoryAccessor = useCallback(
     (d: Record<string, unknown>): string => {
       const value = d[xDataKey];
       if (value instanceof Date) {
-        return shortDateFmt.format(value);
+        return dates.format(value);
       }
       return String(value ?? "");
     },
-    [xDataKey]
+    [xDataKey, dates]
   );
 
   // For compatibility with ChartContext, provide a Date-based xAccessor

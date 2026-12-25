@@ -8,6 +8,7 @@ import { checker, open, sleep } from "./browser.mjs";
 const [base, shots] = process.argv.slice(2);
 const { check, done } = checker();
 const all = (r) => r.count;
+if (/^\d+$/.test(shots ?? "")) throw new Error("the second argument is a folder for screenshots, not a width: both sizes are run");
 if (shots) mkdirSync(shots, { recursive: true });
 
 for (const [w, h] of [[1440, 900], [390, 844]]) {

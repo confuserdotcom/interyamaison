@@ -4,7 +4,7 @@ import type { T } from "@/lib/admin/i18n";
 import { Ban, Banknote, Camera, FileText, FileMinus, Hammer, CircleDollarSign, CreditCard, Flag, MessageCircle, Phone, Mail, PackageCheck, StickyNote, Truck, CalendarDays, Undo2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { dayKey, formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
 import type { CaseKind, CaseStatus } from "@/lib/aftersales/labels";
@@ -66,12 +66,12 @@ function galleryText(t: T, ok: boolean, client: boolean, removed: number): strin
 export async function OrderRecordPage({ number, asked, missing }: { number: string; asked?: string; /** shown instead of the 404 page, in the pane */ missing?: ReactNode }) {
   const t = await adminT();
   const me = await requireCan("sales.read");
-  if (!ORDER_NUMBER.test(number)) notFound();
+  if (!ORDER_NUMBER.test(number)) return <AdminNotFound />;
   const sb = await supabaseServer();
   const { data: o } = await sb.from("orders").select("*, clients(id, name, phone, email, city, lang, kind), quotes(number, deposit_pct), requests(number)").eq("number", number).maybeSingle();
   if (!o || !o.clients) {
     if (missing) return missing;
-    notFound();
+    return <AdminNotFound />;
   }
   const c = o.clients;
 

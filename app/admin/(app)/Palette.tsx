@@ -1,4 +1,5 @@
 "use client";
+import { formatPhone } from "@/lib/admin/phone";
 import { useT } from "@/app/admin/Providers";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
@@ -56,7 +57,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
         try {
           const r = await searchAction(term);
           const found = groupHits(r.hits).flatMap((g) =>
-            g.hits.map((h) => row(h.href, g.label, h.title, [h.ref, h.subtitle].filter(Boolean).join(", "))));
+            g.hits.map((h) => row(h.href, g.label, h.title, [formatPhone(h.ref), h.subtitle].filter(Boolean).join(", "))));
           return [...found, ...go, ...help, all];
         } catch {
           // the search page says what went wrong and lets them retry
@@ -100,11 +101,11 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
       input={
         <div className="flex items-center gap-1 pr-2">
           <div className="min-w-0 flex-1">
-            <CommandPaletteInput placeholder="Nom, téléphone, C-2026-…, page" aria-label="Rechercher un client, une commande, un devis, ou une page" data-palette-input />
+            <CommandPaletteInput placeholder={t("Nom, téléphone, C-2026-…, page")} aria-label={t("Rechercher un client, une commande, un devis, ou une page")} data-palette-input />
           </div>
           {/* a phone has no Esc key and the palette fills the screen: this is the way out */}
           <button type="button" onClick={onClose} className="min-h-11 shrink-0 px-2 text-sm font-medium text-[var(--color-text-secondary)] md:hidden" data-palette-close>
-            Annuler
+            {t("Annuler")}
           </button>
         </div>
       }
@@ -119,10 +120,10 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
         // the keys are no use on a phone: the footer shows from tablet up
         <CommandPaletteFooter className="hidden md:flex">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-secondary)]">
-            <span><Kbd keys="up" /> <Kbd keys="down" /> choisir</span>
-            <span><Kbd keys="enter" /> ouvrir</span>
-            <span className="hidden md:inline"><Kbd keys="mod+enter" /> nouvel onglet</span>
-            <span><Kbd keys="escape" /> fermer</span>
+            <span><Kbd keys="up" /> <Kbd keys="down" /> {t("choisir")}</span>
+            <span><Kbd keys="enter" /> {t("ouvrir")}</span>
+            <span className="hidden md:inline"><Kbd keys="mod+enter" /> {t("nouvel onglet")}</span>
+            <span><Kbd keys="escape" /> {t("fermer")}</span>
           </span>
         </CommandPaletteFooter>
       }

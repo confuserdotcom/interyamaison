@@ -25,7 +25,7 @@ const T = {
     title: "Commandes",
     summary: (n: number, left: string, late: number) =>
       [n <= 1 ? `${n} commande` : `${n} commandes`, left && `${left} à encaisser`, late && (late === 1 ? "1 en retard" : `${late} en retard`)].filter(Boolean).join(" · "),
-    search: "Nom, téléphone, ville, C-2026-… ou référence web",
+    search: "Nom, téléphone, ville ou référence",
     first: {
       title: "Pas encore de commande.",
       line: "Un devis accepté devient une commande, un achat sur le site aussi. Chacune se suit ici jusqu'à la livraison et au solde.",
@@ -53,7 +53,7 @@ const T = {
     title: "Orders",
     summary: (n: number, left: string, late: number) =>
       [n === 1 ? "1 order" : `${n} orders`, left && `${left} to collect`, late && `${late} late`].filter(Boolean).join(" · "),
-    search: "Name, phone, city, C-2026-… or web reference",
+    search: "Name, phone, city or reference",
     first: {
       title: "No orders yet.",
       line: "An accepted quote becomes an order, and so does a purchase on the site. Each one is followed here up to delivery and the balance.",

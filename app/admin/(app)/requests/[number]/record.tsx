@@ -4,7 +4,7 @@ import { REQUEST_NUMBER } from "@/lib/admin/split";
 import { CalendarCheck, ExternalLink, FileText, Flag, Mail, MessageCircle, Phone, Plus, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, todayLocal, utcToLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
@@ -56,12 +56,12 @@ function MirrorPicture({ spec, label }: { spec: MirrorSpec; label: string }) {
 export async function RequestRecordPage({ number, erreur, missing }: { number: string; erreur?: string; /** shown instead of the 404 page, in the pane */ missing?: ReactNode }) {
   const t = await adminT();
   const me = await requireCan("sales.read");
-  if (!REQUEST_NUMBER.test(number)) notFound();
+  if (!REQUEST_NUMBER.test(number)) return <AdminNotFound />;
   const sb = await supabaseServer();
   const { data: r } = await sb.from("requests").select("*, clients(*)").eq("number", number).maybeSingle();
   if (!r || !r.clients) {
     if (missing) return missing;
-    notFound();
+    return <AdminNotFound />;
   }
   const c = r.clients;
 

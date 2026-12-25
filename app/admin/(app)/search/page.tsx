@@ -1,3 +1,4 @@
+import { formatPhone } from "@/lib/admin/phone";
 import { adminT } from "@/lib/admin/lang-server";
 import { Search } from "lucide-react";
 import Link from "next/link";
@@ -44,7 +45,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     <span />
                     <span className="search-hit-text">
                       <strong>{h.title}</strong>
-                      <span className="meta">{[h.ref, h.subtitle].filter(Boolean).join(", ")}</span>
+                      <span className="meta">{[formatPhone(h.ref), h.subtitle].filter(Boolean).join(", ")}</span>
                     </span>
                     <span />
                   </Link>

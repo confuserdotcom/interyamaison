@@ -18,7 +18,8 @@ import {
   useChartPortalContainer,
   useChartStable,
 } from "../chart-context";
-import { formatBandRange, weekdayDateFmt } from "../chart-formatters";
+import { useKitLang } from "@/lib/admin/lang-context";
+import { DATES, formatBandRange } from "../chart-formatters";
 import { registerDatePill } from "../date-pill-store";
 import type { IndicatorFadeEdges } from "../indicator-fade";
 import {
@@ -515,6 +516,7 @@ const ChartTooltipInner = memo(function ChartTooltipInner({
       ? resolveTopmostPointY(tooltipData, lines)
       : undefined;
 
+  const dates = DATES[useKitLang()].weekday;
   // Title from date or category
   const title = useMemo(() => {
     if (!tooltipData) {
@@ -525,8 +527,8 @@ const ChartTooltipInner = memo(function ChartTooltipInner({
       return barXAccessor(tooltipData.point);
     }
     // For line/area charts, use the date
-    return weekdayDateFmt.format(xAccessor(tooltipData.point));
-  }, [tooltipData, barXAccessor, xAccessor]);
+    return dates.format(xAccessor(tooltipData.point));
+  }, [tooltipData, barXAccessor, xAccessor, dates]);
 
   const tooltipContent = (
     <>

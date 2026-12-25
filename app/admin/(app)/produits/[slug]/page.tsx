@@ -1,5 +1,5 @@
 import { adminT } from "@/lib/admin/lang-server";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { type ProductValues, toValues } from "@/lib/admin/productForm";
 import { requireCan } from "@/lib/auth/session";
 import type { Product } from "@/lib/shop/catalog";
@@ -24,7 +24,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (slug !== "nouveau") {
     const sb = await supabaseServer();
     const { data } = await sb.from("products").select("id, version, position, data").eq("slug", slug).maybeSingle();
-    if (!data) notFound();
+    if (!data) return <AdminNotFound />;
     id = data.id; version = data.version;
     initial = toValues(data.data as unknown as Product, data.position);
   }
