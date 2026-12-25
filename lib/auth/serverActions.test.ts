@@ -147,6 +147,6 @@ describe("server actions", () => {
 
   it("no admin action is open, except signing in, out and the password reset", () => {
     const openAdmin = Object.entries(OPEN).flatMap(([file, names]) => (file.startsWith("app/admin/") ? Object.keys(names) : []));
-    expect(openAdmin.sort()).toEqual(["openLink", "sendReset", "signIn", "signOut"]);
+    expect(openAdmin.sort()).toEqual(["openLink", "openReset", "sendReset", "signIn", "signOut"]);
   });
 });
