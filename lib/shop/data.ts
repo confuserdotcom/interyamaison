@@ -4,6 +4,7 @@ import { supabasePublic } from "@/lib/supabase/public";
 import { type Product } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
 import { promotionsByCode } from "@/lib/server/privileged/promotions";
+import { freshPictures } from "./fresh";
 import { withPlaceholder } from "./images";
 import { cleanOff } from "./options";
 import { type Promotion, normCode } from "./promotions";
@@ -41,10 +42,10 @@ const productsFromDb = unstable_cache(
  */
 export async function getCatalogue(): Promise<{ products: Product[]; unreadable: boolean }> {
   try {
-    return { products: (await productsFromDb()) ?? SEED_PRODUCTS, unreadable: false };
+    return { products: ((await productsFromDb()) ?? SEED_PRODUCTS).map(freshPictures), unreadable: false };
   } catch (e) {
     console.warn("[getCatalogue] catalogue unreadable, using test catalogue:", e instanceof Error ? e.message : e);
-    return { products: SEED_PRODUCTS, unreadable: true };
+    return { products: SEED_PRODUCTS.map(freshPictures), unreadable: true };
   }
 }
 
