@@ -35,6 +35,8 @@
 .s3d-wait path { stroke-dasharray: 1; animation: s3d-arch 1.6s var(--ease) infinite alternate; }
 @keyframes s3d-wait { from { opacity: 0; } }
 @keyframes s3d-arch { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-html[data-immersed] { overflow: hidden; }
+/* no strip kept for a scrollbar beside the open room (galerie.css keeps one on every page) */
+html[data-immersed] { overflow: hidden; scrollbar-gutter: auto; }
+html[data-immersed] body { padding-right: var(--bar, 0px); }
 @media (max-width: 699px) { .s3d-holder { height: min(66svh, 560px); } }
 @media (prefers-reduced-motion: reduce) { .s3d-film { transition: none; } .s3d-wait path { animation: none; } }

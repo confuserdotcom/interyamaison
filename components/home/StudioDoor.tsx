@@ -146,6 +146,7 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     if (w.hasAttribute("popover")) { w.hidePopover?.(); w.removeAttribute("popover"); }
     delete w.dataset.top;
     document.documentElement.removeAttribute("data-immersed");
+    document.documentElement.style.removeProperty("--bar");
     unshelve();
     flushSync(() => setStage("shut"));
     from.current?.focus({ preventScroll: true });
@@ -177,8 +178,11 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     // most of it out of sight: bring it in first, so the visitor sees where they go in
     let r = h.getBoundingClientRect();
     if (r.top > window.innerHeight * 0.55 || r.bottom < window.innerHeight * 0.35) { h.scrollIntoView({ block: "center", behavior: "instant" }); r = h.getBoundingClientRect(); }
+    // the strip kept for a scrollbar (Windows, Linux) goes to the room; the page behind keeps its width meanwhile
+    const root = document.documentElement;
+    root.style.setProperty("--bar", `${window.innerWidth - root.clientWidth}px`);
+    root.setAttribute("data-immersed", "");
     const start = fit();
-    document.documentElement.setAttribute("data-immersed", "");
     // everything else on the page is behind it: out of reach of the keyboard
     shelve(w);
     w.dataset.top = "1";

@@ -10,6 +10,7 @@ html[data-framed] :is(.site-header, .site-footer, .promo-banner, .skip, .studio-
 html[data-framed] .studio { min-height: 100svh; }
 /* behind the home page's door (lib/door.ts): the view alone until the visitor comes in, then the panel slides beside it */
 html[data-door], html[data-door] body { overflow-x: clip; }
+html[data-door] { scrollbar-gutter: auto; }
 html[data-door] .studio-view { margin-top: 0; }
 html[data-door]:not([data-door="open"]) { overflow: hidden; }
 html[data-door]:not([data-door="open"]) :is(.studio-foot, .studio-tools, .studio-refine, .studio-back, .studio-panel) { visibility: hidden; }
