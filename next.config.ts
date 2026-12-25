@@ -100,6 +100,11 @@ const config: NextConfig = {
       },
     ];
   },
+  /** the stand-ins' addresses, gone since CON-456: earlier orders and carts kept in browsers still ask for them */
+  async rewrites() {
+    const now = { "neon-standin-1": "neon-salam-pink", "neon-standin-2": "neon-logo-warm", "bois-standin-1": "tasseaux-chene-oak", "bois-standin-2": "claustra-moucharabieh-oak", "pp-standin-1": "papier-peint-arches-terracotta", "pp-standin-2": "papier-peint-zellige-green" };
+    return Object.entries(now).map(([old, name]) => ({ source: `/catalog/${old}.jpg`, destination: `/catalog/pieces/${name}.jpg` }));
+  },
   async redirects() {
     if (maintenance)
       return [

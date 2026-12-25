@@ -35,14 +35,14 @@ const s = settings();
 const all = backends(s);
 const wanted = opt("backend", "");
 
-const room = readPicture(join(repo, "public/catalog/test-renders/miroir-rond-led/room-1ac1f251a504.jpg"));
+const room = readPicture(join(repo, "scripts/imagegen/inputs/room-round-mirror.jpg"));
 const paintingPhoto = readPicture(join(repo, "public/photos/tableau-medina.jpg"));
 // the painting alone: its canvas, cropped from the shop photo (a rectangle, so fully opaque)
 const painting = { mime: "image/png", bytes: new Uint8Array(await sharp(paintingPhoto.bytes).extract({ left: 112, top: 66, width: 1030, height: 1366 }).ensureAlpha().png().toBuffer()) };
 // the round LED mirror, measured on the studio render: centre (996, 1244), radii 668 x 692
 // (shot slightly from the side). `mirror` is the whole glass, the model's view of the product;
 // `rim` is only its thin metal edge, the part locked, so the model paints this room's reflection
-const mirrorSrc = readPicture(join(repo, "public/catalog/test-renders/miroir-rond-led/angle-863dc92198ad.jpg"));
+const mirrorSrc = readPicture(join(repo, "scripts/imagegen/inputs/round-mirror.jpg"));
 const box = { left: 996 - 668, top: 1244 - 692, width: 2 * 668, height: 2 * 692 };
 const shape = (svg) => Buffer.from(`<svg width="${box.width}" height="${box.height}">${svg}</svg>`);
 const cutMirror = (svg) => sharp(mirrorSrc.bytes).extract(box).ensureAlpha().composite([{ input: shape(svg), blend: "dest-in" }]).png().toBuffer();

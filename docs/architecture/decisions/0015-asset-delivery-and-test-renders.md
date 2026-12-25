@@ -14,6 +14,8 @@
 
 ## Decision
 
+> Point 1 no longer applies since CON-456 (2026-12-25): the test renders and `catalogue:fixtures` are gone, and the test catalogue shows the pictures of `lib/shop/fresh.ts`. The rest stands.
+
 1. **Test renders are fixtures, kept apart and labelled.**
    - The Blender script `scripts/renders/render.py` makes a batch from the worklist, in the format of [RENDERS.md](../../catalogue/RENDERS.md), with no hand step.
    - `npm run catalogue:fixtures -- <batch>` runs the same checks as the live import, then writes the pictures to `public/catalog/test-renders/<slug>/<shot>-<hash12>.jpg` and records them in `lib/shop/testRenders.ts` (generated, never edited by hand).

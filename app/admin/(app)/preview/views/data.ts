@@ -13,7 +13,7 @@ export type DemoClient = {
   last: string;
 };
 
-const P = ["/photos/tableau-pivoine.jpg", "/photos/showroom-arche.jpg", "/catalog/neon-standin-1.jpg", "/photos/organique-laiton.jpg", "/catalog/bois-standin-1.jpg", "/photos/tableau-arbre.jpg", "/catalog/pp-standin-1.jpg", "/photos/bain-organique-meuble.jpg"];
+const P = ["/photos/tableau-pivoine.jpg", "/photos/showroom-arche.jpg", "/catalog/pieces/neon-salam-pink.jpg", "/photos/organique-laiton.jpg", "/catalog/pieces/tasseaux-chene-oak.jpg", "/photos/tableau-arbre.jpg", "/catalog/pieces/papier-peint-arches-terracotta.jpg", "/photos/bain-organique-meuble.jpg"];
 
 const ROWS: [string, DemoClient["city"], DemoClient["stage"], string, number, string][] = [
   ["Client A. Démo", "oujda", "new", "Miroir arche 120", 0, "2026-12-08"],

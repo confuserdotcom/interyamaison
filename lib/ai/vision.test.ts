@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bentLines, pieceFromQuery } from "@/lib/shop/pieces";
 import { type Reading, studioQuery } from "./vision";
 
-// the reading written by hand for public/catalog/neon-standin-1.jpg (CON-325): "Hello" above "Gorgeous"
+// the reading written by hand for a photo of a pink neon (CON-325): "Hello" above "Gorgeous"
 const neon = (text: string): Reading => ({
   type: "neon", confidence: 0.9, summary_fr: "Néon rose « Hello Gorgeous »", summary_en: "Pink \"Hello Gorgeous\" neon",
   mirror: null, art: null, wood: null, wallpaper: null,

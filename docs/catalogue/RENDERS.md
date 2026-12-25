@@ -1,16 +1,15 @@
 # Render batches: how pictures from a pipeline reach a product
 
-ADR 0013 sets the rules, ADR 0015 the delivery. This page is the round trip: which pictures are missing (the worklist), how they are made (Blender, a studio, an AI tool), the format they come back in (the batch), and where they go (the live catalogue after approval, or the test catalogue as labelled fixtures). Nothing reaches the live shop by itself: a person approves each picture in Admin › Produits › Studio photo.
+ADR 0013 sets the rules, ADR 0015 the delivery. This page is the round trip: which pictures are missing (the worklist), how they are made (Blender, a studio, an AI tool), the format they come back in (the batch), and where they go (the live catalogue, after approval). Nothing reaches the live shop by itself: a person approves each picture in Admin › Produits › Studio photo.
 
-## The round trip, in four commands
+## The round trip, in three commands
 
 Once per machine, fetch what the renderer photographs with (about 60 MB, kept outside the repo in `~/Library/Caches/interya-renders`, each file checked against Poly Haven's MD5): `node scripts/renders/hdri.mjs`.
 
 ```sh
 npm run catalogue:worklist -- --test miroir-rond-led --out wl.json     # 1. what is missing (--test: the test catalogue; without it, the live one)
 blender -b --factory-startup -P scripts/renders/render.py -- wl.json renders/lune   # 2. render it, writes renders/lune/batch.json
-npm run catalogue:fixtures -- renders/lune                              # 3a. test catalogue: labelled fixtures in the repo
-node scripts/catalogue/import-batch.mjs renders/lune --upload           # 3b. live catalogue: uploaded and proposed for approval
+node scripts/catalogue/import-batch.mjs renders/lune --upload           # 3. live catalogue: uploaded and proposed for approval
 ```
 
 1. **Worklist.** For each product, each required shot (`lib/ai/shotPlan.ts` `REQUIRED`) and each configuration that no picture covers yet (`lib/shop/coverage.ts`). Only what shows in a picture counts: size, finish, and every option group unless it is marked invisible (an anti-fog film; in the admin, "invisible" as 5th part of the group's `#` line). Configurations the rules forbid (ADR 0014) are not asked for. Each item is a batch item without `file` and `sha256`; a mirror's item also carries `model`, the mirror exactly as the 3D studio draws it.
@@ -24,8 +23,7 @@ node scripts/catalogue/import-batch.mjs renders/lune --upload           # 3b. li
    - *A camera's traces.* Depth of field at f/4 to f/5.6, a trace of lateral colour at the corners, fine sensor grain. A denoised render is too clean to be a photograph.
 
    Judge every batch at full size against a real product photograph before importing it. If anything reads as computer graphics, it is not done.
-3. **a. Test catalogue.** `catalogue:fixtures` runs the batch checks against the test products, writes JPEGs named by their hash under `public/catalog/test-renders/<slug>/`, and regenerates `lib/shop/testRenders.ts`. Each alt text says "illustration" and "test render". Commit both. Running it again for a product replaces that product's pictures.
-3. **b. Live catalogue.** Below: the checks, the upload, the approval.
+3. **Live catalogue.** Below: the checks, the upload, the approval.
 
 Check what changed with `npm run catalogue:worklist -- --test <slug>`: the count should drop to 0 for the shots you rendered.
 
@@ -98,7 +96,7 @@ The Blender renders did not pass for photographs, so Lune's pictures were made i
 1. **Make each shot in Gemini.** Start from a real reference photo of the piece, then build each next shot by attaching the previous picture ("same mirror, same wall, now ..."), so the scene stays the same across shots. One picture per look (e.g. warm and neutral LED); one room picture per size. Name files `<shot>[-<size>]-<finish>.jpeg`.
 2. **Check the size by eye.** Gemini does not hit an exact size. Measure the piece against something of known size in the picture (a basin is about 48 cm). Throw away a picture that shows the wrong size: Lune's 100 cm room came out 80 cm and was not used.
 3. **Upscale.** The free app gives 1K pictures (895×1120, 1344×756); the batch needs at least 2000 px wide. Real-ESRGAN (`realesrgan-ncnn-vulkan -n realesrgan-x4plus -m <its folder>/models`, free, open source) ×4, then blend 80 % upscaled with 20 % plain lanczos resize (keeps the wall grain) and crop to 2000×2500 (4:5) or 2000×1125 (16:9) with sharp.
-4. **Batch and import.** A `batch.json` as above with `"source": "ai"`, then `npm run catalogue:fixtures -- <folder>` for the test catalogue, or `import-batch.mjs` for the live one. `fixtures.mjs` keeps each item's `source`, so the site labels the pictures as illustrations.
+4. **Batch and import.** A `batch.json` as above with `"source": "ai"`, then `import-batch.mjs` for the live catalogue. Each item keeps its `source`, so the site labels the pictures as illustrations. The test catalogue takes no batch since CON-456: its pictures are listed in `lib/shop/fresh.ts`.
 
 Lune still lacks its straight-on packshot and its 100 cm room pictures (Gemini kept giving an angle and an 80 cm mirror); the gallery shows the closest pictures meanwhile (CON-179).
 

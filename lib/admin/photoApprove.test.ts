@@ -43,7 +43,7 @@ describe("photo approval", () => {
     const once = withApproved(p.images, a);
     expect(once[0].src).toBe("u1");
     const twice = withApproved(once, b);
-    expect(twice.filter((i) => i.shot === "packshot")).toHaveLength(1);
+    expect(twice.filter((i) => i.shot === "packshot" && i.source !== "ambiance")).toHaveLength(1);
     expect(twice[0].src).toBe("u2");
   });
   it("keeps ambiance pictures last and apart from the atelier's of the same shot (CON-453)", () => {
@@ -57,9 +57,9 @@ describe("photo approval", () => {
     expect(amb("a").alt.fr).toMatch(/\(image d’ambiance\)$/);
     expect(amb("a").alt.en).toMatch(/\(ambiance picture\)$/);
   });
-  it("adds other shots at the end", () => {
+  it("adds other shots at the end of the atelier's own pictures", () => {
     const r = withApproved(p.images, approvedImage(p, "room", 1, 1, "room"));
-    expect(r.at(-1)?.src).toBe("room");
+    expect(r.filter((i) => i.source !== "ambiance").at(-1)?.src).toBe("room");
     expect(r).toHaveLength(p.images.length + 1);
   });
 });
