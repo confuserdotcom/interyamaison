@@ -238,3 +238,4 @@ html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s va
   .atelier-copy { grid-row: 2; margin-top: 24px; }
 }
 @media (max-width: 599px) { .wood-pair { grid-template-columns: 1fr; } .wood-piece .pic { --ar: 5 / 4; } }
+.atelier-note { margin-top: 18px; font-size: 0.8125rem; opacity: 0.7; }

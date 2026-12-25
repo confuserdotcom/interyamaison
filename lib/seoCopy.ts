@@ -296,8 +296,8 @@ export type SeoPage = "catalogue" | "conseil" | "configurateur" | "pieces" | "re
  */
 export const pageSeo: Record<SeoPage, L<{ title: string; description: string }>> = {
   catalogue: {
-    fr: { title: "Catalogue déco murale : miroirs, néons, bois | Interya", description: "Miroirs, néons LED, murs en bois, papier peint et tableaux, faits dans notre atelier d’Oujda. Prix affichés, livrés partout au Maroc." },
-    en: { title: "Wall decor shop: mirrors, LED neon, wood walls | Interya", description: "Mirrors, LED neon, wood walls, wallpaper and art, made in our Oujda atelier. Prices shown on every piece, delivered anywhere in Morocco." },
+    fr: { title: "Catalogue déco murale : miroirs, néons, bois | Interya", description: "Miroirs, néons LED, murs en bois, papier peint et tableaux, faits dans notre atelier d’Oujda. Au prix affiché ou sur devis, livrés partout au Maroc." },
+    en: { title: "Wall decor shop: mirrors, LED neon, wood walls | Interya", description: "Mirrors, LED neon, wood walls, wallpaper and art, made in our Oujda atelier. At the price shown or on quote, delivered anywhere in Morocco." },
   },
   conseil: {
     fr: { title: "Quel miroir ou quelle déco choisir ? Conseil | Interya", description: "Trois questions sur votre pièce, votre mur et votre style, et l’atelier d’Oujda vous montre les miroirs et décors qui iront le mieux chez vous." },
