@@ -18,23 +18,19 @@ export function RoomIndex({ lang }: { lang: Locale }) {
   return (
     <>
       <Head h1={r.index.h1} lede={r.index.lede} lang={lang} />
-      <Block>
-        <ul className="room-index">
-          {roomSlugs.map((slug) => {
-            const ph = roomPhotos[slug][0];
-            return (
-              <li key={slug}>
-                <Link href={`/${lang}/pieces/${slug}`} data-cursor="view">
-                  {ph && <Pic src={ph.src} alt={ph.alt[lang]} w={ph.w} h={ph.h} sizes="(min-width:1025px) 30vw, (min-width:601px) 50vw, 100vw" />}
-                  <h2>{names[slug].h1}</h2>
-                  <p>{names[slug].lede}</p>
-                  <span className="link-more">{r.index.open}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </Block>
+      <ul className="room-index">
+        {roomSlugs.map((slug) => {
+          const ph = roomPhotos[slug][0];
+          return (
+            <li key={slug}>
+              <Link href={`/${lang}/pieces/${slug}`} data-cursor="view">
+                <Pic src={ph.src} alt="" w={ph.w} h={ph.h} sizes="(min-width:1025px) 34vw, (min-width:601px) 50vw, 100vw" />
+                <span className="room-index-text"><h2>{names[slug].h1}</h2><span className="link-more">{r.index.open}</span></span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
       <Cta p={pages[lang]} lang={lang} />
     </>
   );
@@ -47,7 +43,7 @@ export async function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale })
   const photos = roomPhotos[slug];
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} photo={photos[0]} lang={lang}>
+      <Head h1={c.h1} lede={c.lede} photos={photos.slice(0, 3)} lang={lang}>
         <div className="actions">
           <Btn plain href={configLink(lang, slug)}>{r.ui.compose}</Btn>
           <Btn variant="secondary" href={mailto(b, `${r.ui.subject} : ${c.h1}`)}>{pages[lang].cta.write}</Btn>
@@ -93,7 +89,7 @@ export async function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale })
         </ul>
       </Block>
 
-      {photos.length > 1 && <Strip photos={photos.slice(1)} lang={lang} />}
+      <Strip photos={photos.slice(3)} lang={lang} />
 
       <Block h2={r.ui.othersH} tint>
         <ul className="room-others">
