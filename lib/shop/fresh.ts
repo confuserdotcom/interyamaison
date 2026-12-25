@@ -133,7 +133,7 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
     side: ["Le mur TV vu de côté, l’épaisseur des tasseaux et du meuble suspendu", "The TV wall from the side, showing the depth of the slats and cabinet"],
     close: ["La rencontre des tasseaux de chêne et du fond effet marbre, de près", "Where the oak slats meet the marble-look back, up close"],
     close2: ["L’angle du meuble noir brillant devant les tasseaux, de près", "The corner of the gloss black cabinet in front of the slats, up close"],
-    evening: ["Le même mur TV le soir, sous un lampadaire", "The same TV wall in the evening, by a floor lamp"],
+    evening: ["Le même mur TV le soir, éclairé d’en haut", "The same TV wall in the evening, lit from above"],
   }),
   "bardage-mural": five("bardage-mural", { wood: "walnut" }, {
     whole: ["Mur entier en bardage rainuré ton noyer derrière un canapé en lin", "Whole wall in walnut-tone grooved cladding behind a linen sofa"],
@@ -152,15 +152,15 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
   "separation-ajouree": five("separation-ajouree", { wood: "walnut" }, {
     whole: ["Séparation ouverte en noyer, cinq casiers décalés entre deux montants", "Open walnut divider, five staggered boxes between two posts"],
     side: ["La séparation ouverte vue de côté, la profondeur des casiers", "The open divider from the side, showing the depth of its boxes"],
-    close: ["Deux casiers en noyer contre leur montant, de près", "Two walnut boxes against their post, up close"],
-    close2: ["Un casier en noyer avec un bol en céramique, de près", "A walnut box holding a ceramic bowl, up close"],
+    close: ["Un casier en noyer et son angle assemblé, de près", "A walnut box and its joined corner, up close"],
+    close2: ["Le casier du haut et le montant qui rejoint le plafond", "The top box and the post meeting the ceiling"],
     evening: ["La même séparation le soir, une lampe allumée derrière", "The same divider in the evening, a lamp lit behind it"],
   }),
   "entree-lune": five("entree-lune", { wood: "oak", light: "warm" }, {
     whole: ["Entrée en chêne : tasseaux, miroir rond rétroéclairé et console suspendue", "Oak hallway set: slats, round backlit mirror and floating console"],
     side: ["L’entrée vue de côté, le miroir décollé du mur", "The hallway set from the side, the mirror held off the wall"],
     close: ["Le bord lumineux du miroir sur les tasseaux de chêne, de près", "The glowing edge of the mirror on the oak slats, up close"],
-    close2: ["Un tiroir ouvert de la console suspendue, de près", "An open drawer of the floating console, up close"],
+    close2: ["La console suspendue, son plateau en chêne et ses tiroirs sans poignée, de près", "The floating console, its oak top and handleless drawers, up close"],
     evening: ["La même entrée le soir, éclairée par le miroir seul", "The same hallway in the evening, lit by the mirror alone"],
   }),
   "entree-demi-lune": five("entree-demi-lune", { wood: "walnut", light: "warm" }, {
@@ -168,7 +168,7 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
     side: ["L’entrée au miroir demi-lune vue de côté", "The half-moon hallway set from the side"],
     close: ["Le miroir demi-lune contre les tasseaux de noyer, de près", "The half-moon mirror against the walnut slats, up close"],
     close2: ["Le bout de la console suspendue, de près", "The end of the floating console, up close"],
-    evening: ["La même entrée le soir, éclairée par le miroir seul", "The same hallway in the evening, lit by the mirror alone"],
+    evening: ["La même entrée le soir, miroir et console éclairés", "The same hallway in the evening, mirror and console lit"],
   }),
   "miroir-hollywood": five("miroir-hollywood", { light: "warm" }, {
     whole: ["Miroir Hollywood à cadre blanc et ampoules allumées, au-dessus d’une coiffeuse", "Hollywood mirror with a white frame and lit bulbs, above a dressing table"],
