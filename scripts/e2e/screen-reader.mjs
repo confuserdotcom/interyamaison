@@ -39,7 +39,7 @@ for (const p of pages) {
   // a page that really has none still fails below
   await b.wait(`location.pathname === ${JSON.stringify(p)} && document.readyState === "complete" && !!document.querySelector("h1")`, 20000);
   // the sizes sit in their drop-down: opened, as a visitor would, before the tree is read
-  if (p.endsWith("/configurateur")) { await b.wait(`!!document.querySelector("canvas")`, 20000); await b.unfold(`document.querySelector("[data-fold=size] input[type=range]")`); }
+  if (p.endsWith("/configurateur")) { await b.wait(`!!document.querySelector("canvas")`, 20000); await b.still(); for (let i = 0; i < 5 && !(await b.ev(`!!document.querySelector("[data-fold=size]")?.open`)); i++) { await b.unfold(`document.querySelector("[data-fold=size] input[type=range]")`); await sleep(500); } }
   await sleep(800);
   const nodes = await tree();
 

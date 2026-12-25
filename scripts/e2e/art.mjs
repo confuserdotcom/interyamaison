@@ -50,8 +50,10 @@ try {
   check(await till("h", (v) => v === "60"), `${tag}: a common size in one tap`);
 
   await openFold("crop");
-  await b.wait(`document.querySelector('.cropper img')?.complete`, 5000);
-  await sleep(700); // the drop-down brings itself to the top of a phone's panel
+  // the picture's own shape is measured once it has loaded: until then it fits its frame exactly, with nothing to drag
+  check(await b.wait(`(()=>{const i=document.querySelector('.cropper img');return !!i&&i.complete&&parseFloat(i.style.height)>101})()`, 15000), `${tag}: the picture is taller than its square frame, so it can be moved`);
+  // the drop-down brings itself to the top of a phone's panel: wait until it has stopped moving
+  for (let i = 0, was = ""; i < 40; i++) { const now = await b.ev(`JSON.stringify(document.querySelector('.cropper').getBoundingClientRect())`); if (i > 2 && now === was) break; was = now; await sleep(250); }
   const r = await b.ev(`(()=>{const r=document.querySelector('.cropper').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+40}})()`);
   for (const [type, dy] of [["mousePressed", 0], ["mouseMoved", 10], ["mouseMoved", 24], ["mouseReleased", 24]]) { await b.send("Input.dispatchMouseEvent", { type, x: r.x, y: r.y + dy, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }); await sleep(80); }
   check(await till("crop", (v) => /^100\.50\.\d+$/.test(v ?? "") && +v.split(".")[2] < 50), `${tag}: dragging the picture down shows more of its top (${await param("crop")})`);
