@@ -8,10 +8,11 @@
 .looks { padding-top: var(--section); }
 .looks-head { display: grid; justify-items: center; margin-bottom: clamp(32px, 4vw, 56px); text-align: center; }
 .looks-head .title-h { font-size: clamp(2.75rem, 7.4vw, 6.5rem); line-height: 0.98; }
-/* a wide picture and a square one, side by side at one height */
-.looks-walls { display: grid; grid-template-columns: 1344fr 756fr; gap: 2px; }
-.looks-entree { aspect-ratio: 1344 / 756; }
-.looks-tv { min-height: 100%; }
+/* the two walls side by side at the same size, each panel in the middle of its picture */
+.looks-walls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.looks-entree, .looks-tv { aspect-ratio: 6 / 5; }
+.looks-entree img { object-position: 92% 50%; }
+.looks-tv img { object-position: 50% 62%; }
 .looks-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 20px clamp(28px, 4vw, 64px); margin-top: 28px; }
 .looks-note { flex-basis: 100%; margin: 0; font-size: 1rem; color: var(--muted); text-align: center; }
 
@@ -63,10 +64,7 @@ i[data-frame="black"] { background: linear-gradient(160deg, #3a3633, #211e1c); }
 @media (max-width: 699px) {
   .looks-walls, .looks-pair { grid-template-columns: 1fr; }
   /* the wood is on the right of the wide picture: a narrower crop keeps the whole mirror and its console */
-  .looks-entree { aspect-ratio: 4 / 3; }
-  .looks-entree img { object-position: 92% 50%; }
-  .looks-tv { aspect-ratio: 4 / 3; min-height: 0; }
-  .looks-tv img { object-position: 50% 62%; }
+  .looks-entree, .looks-tv { aspect-ratio: 4 / 3; }
   .looks-bar { display: grid; justify-items: start; }
   .looks-bar .btn { width: 100%; }
   .looks-note { text-align: start; }

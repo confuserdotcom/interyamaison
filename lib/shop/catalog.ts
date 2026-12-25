@@ -1,4 +1,4 @@
-import { PHOTOS, type Photo } from "@/lib/photos";
+import type { Photo } from "@/lib/photos";
 import type { RoomSlug } from "@/lib/roomPages";
 import { RGB, colorLabel, neonHex, parseNeonColor } from "@/lib/neon/spectrum";
 
@@ -27,6 +27,8 @@ export type ImgSource = "photo" | "standin" | "ai" | "render" | "ambiance";
 export type Img = {
   src: string; w: number; h: number; alt: T; shot?: string; finish?: string;
   shows?: Record<string, string>; source?: ImgSource; sha256?: string; bytes?: number; bg?: string;
+  /** opens the gallery, before the packshot (lib/shop/fresh.ts) */
+  lead?: boolean;
 };
 /** a picture waiting for approval: its file is in Storage, these are its details. from: the pipeline and version that made it */
 export type ProposedImg = {
@@ -94,13 +96,16 @@ export const img = (p: Photo): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt 
 // Licensed stand-in photographs (see docs/shop-setup.md); the owner's own photos replace them in Admin.
 export const stand = (name: string, w: number, h: number, fr: string, en: string): Img => ({ src: `/catalog/${name}.jpg`, w, h, alt: { fr, en } });
 
+/** a picture of the 2026 catalogue (lib/shop/fresh.ts), 4:5 */
+const piece = (name: string, w: number, fr: string, en: string): Img => ({ src: `/catalog/pieces/${name}.jpg`, w, h: (w / 4) * 5, alt: { fr, en } });
+
 export const CATEGORIES: Category[] = [
-  { id: "miroirs", name: { fr: "Miroirs", en: "Mirrors" }, line: { fr: "Coupés, encadrés et posés à Oujda", en: "Cut, framed and hung in Oujda" }, config: "mirror", cover: img(PHOTOS.organicBrass) },
-  { id: "bois", name: { fr: "Boiserie", en: "Woodwork" }, line: { fr: "Entrées, murs TV, tasseaux et claustras", en: "Entrances, TV walls, slats and screens" }, config: "wood", cover: stand("bois-standin-1", 928, 1152, "Mur en tasseaux de chêne derrière un canapé", "Oak slat wall behind a sofa") },
-  { id: "neons", name: { fr: "Néons LED", en: "LED neon" }, line: { fr: "Votre mot, votre logo, en lumière", en: "Your word, your logo, in light" }, config: "neon", cover: stand("neon-standin-1", 1200, 823, "Néon rose en écriture manuscrite sur un mur de briques blanches", "Pink script neon on a white brick wall") },
-  { id: "papier-peint", name: { fr: "Papier peint", en: "Wallpaper" }, line: { fr: "Motifs, panoramiques et impressions sur mesure", en: "Patterns, murals and custom prints" }, config: "wallpaper", cover: stand("pp-standin-1", 928, 1152, "Papier peint à arches terre cuite", "Terracotta arch wallpaper") },
-  { id: "tableaux", name: { fr: "Tableaux", en: "Art" }, line: { fr: "Peints, en relief ou imprimés d’après votre image", en: "Painted, textured or printed from your image" }, config: "art", cover: img(PHOTOS.artPeony) },
-  { id: "sur-mesure", name: { fr: "Sur mesure", en: "Made to measure" }, line: { fr: "Votre dessin, votre photo, notre atelier", en: "Your drawing, your photo, our atelier" }, config: null, cover: img(PHOTOS.prayerCorner) },
+  { id: "miroirs", name: { fr: "Miroirs", en: "Mirrors" }, line: { fr: "Coupés, encadrés et posés à Oujda", en: "Cut, framed and hung in Oujda" }, config: "mirror", cover: piece("miroir-organique-laiton", 920, "Miroir galet au fin cadre laiton au-dessus d’une console", "Pebble mirror with a thin brass frame above a console") },
+  { id: "bois", name: { fr: "Boiserie", en: "Woodwork" }, line: { fr: "Entrées, murs TV, tasseaux et claustras", en: "Entrances, TV walls, slats and screens" }, config: "wood", cover: piece("tasseaux-chene", 1120, "Mur en tasseaux de chêne derrière un canapé en lin", "Oak slat wall behind a linen sofa") },
+  { id: "neons", name: { fr: "Néons LED", en: "LED neon" }, line: { fr: "Votre mot, votre logo, en lumière", en: "Your word, your logo, in light" }, config: "neon", cover: piece("neon-salam", 1120, "Néon rose « salam » au-dessus d’un canapé, le soir", "Pink “salam” neon above a sofa, in the evening") },
+  { id: "papier-peint", name: { fr: "Papier peint", en: "Wallpaper" }, line: { fr: "Motifs, panoramiques et impressions sur mesure", en: "Patterns, murals and custom prints" }, config: "wallpaper", cover: piece("papier-peint-arches", 1120, "Papier peint à arches terre cuite dans une chambre", "Terracotta arch wallpaper in a bedroom") },
+  { id: "tableaux", name: { fr: "Tableaux", en: "Art" }, line: { fr: "Peints, en relief ou imprimés d’après votre image", en: "Painted, textured or printed from your image" }, config: "art", cover: piece("tableau-pivoine", 1120, "La pivoine blanche et or accrochée au-dessus d’un salon marocain", "The white and gold peony hung above a Moroccan sofa") },
+  { id: "sur-mesure", name: { fr: "Sur mesure", en: "Made to measure" }, line: { fr: "Votre dessin, votre photo, notre atelier", en: "Your drawing, your photo, our atelier" }, config: null, cover: piece("coin-priere-cnc", 1120, "Organiseur de coin prière en bois ajouré, dans un salon", "Prayer-corner organiser in pierced wood, in a living room") },
 ];
 
 /**

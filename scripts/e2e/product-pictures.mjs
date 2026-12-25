@@ -8,13 +8,15 @@ import "../catalogue/ts.mjs";
 import { checker, open, sleep } from "./browser.mjs";
 
 const { SEED_PRODUCTS } = await import("@/lib/shop/seed");
+const { freshPictures } = await import("@/lib/shop/fresh");
 const { galleryFor, keepView } = await import("@/lib/shop/images");
 
 const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
 const tag = `${w}px`;
 const { check, done } = checker();
-const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led");
+// as the shop shows it: the piece whole, from the side and close up first (CON-455, warm light), then the test pictures
+const lune = freshPictures(SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led"));
 
 // what the page should show for a configuration, computed by the same function, in order
 const pictures = (size, finish, antifog = "no") => galleryFor(lune.images, { size, finish, choices: { antifog } }).images;
@@ -39,10 +41,11 @@ try {
 
     const open0 = await shown(b);
     check(same(open0, expected("60", "warm")), `${tag} ${lang}: opens on the warm 60 cm pictures (${open0.length})`);
-    check(open0.every((s) => s.startsWith("/catalog/test-renders/miroir-rond-led/")), `${tag} ${lang}: only test renders, no stock picture`);
+    const own = ["", "-cote", "-detail"].map((v) => `/catalog/pieces/miroir-rond-led${v}.jpg`);
+    check(same(open0.slice(0, 3), own) && open0.slice(3).every((s) => s.startsWith("/catalog/test-renders/miroir-rond-led/")), `${tag} ${lang}: the piece whole, from the side, close up, then only test renders, no stock picture`);
     check(await b.ev(`document.querySelector(".gal-caption[role=status]").hidden`), `${tag} ${lang}: no "no exact picture" line when one exists`);
-    const alt = await b.ev(`document.querySelector(".gal-track img").alt`);
-    check(lang === "fr" ? /illustration générée par IA, rendu de test/.test(alt) : /AI-generated illustration, test render/.test(alt), `${tag} ${lang}: the alt text says AI-generated illustration and test render (CON-416)`);
+    const alt = await b.ev(`document.querySelectorAll(".gal-track img")[3].alt`);
+    check(lang === "fr" ? /illustration générée par IA, rendu de test/.test(alt) : /AI-generated illustration, test render/.test(alt), `${tag} ${lang}: a test render's alt text says AI-generated illustration and test render (CON-416)`);
     // Lune's test pictures are AI-made: the caption says so in so many words (FLUX licence, CON-405)
     const label = await b.ev(`document.querySelector(".gal-caption[data-label]")?.textContent ?? null`);
     check(lang === "fr" ? /^Images générées par IA/.test(label) : /^AI-generated images/.test(label), `${tag} ${lang}: the gallery caption says AI-generated (${label})`);
@@ -80,10 +83,11 @@ try {
       const after = pictures("100", "warm", "yes");
       const want = keepView(before, 1, after);
       // the picture on screen is changed in place, so the old one stays until the new one is ready
+      // (it may move along the strip: the warm look opens on its 2026 picture, the neutral one has none)
       await b.ev(`document.querySelectorAll(".gal-track li")[1].dataset.was = "1"; true`);
       await pick(b, "finish", 0);
       await sleep(400);
-      check(await b.ev(`document.querySelectorAll(".gal-track li")[1]?.dataset.was === "1"`), `${tag} ${lang}: the new tone swaps the picture in place (no empty frame)`);
+      check(await b.ev(`document.querySelectorAll(".gal-track li")[${want}]?.dataset.was === "1"`), `${tag} ${lang}: the new tone swaps the picture in place (no empty frame)`);
       const at = await b.ev(`[...document.querySelectorAll(".gal-track li")].findIndex((li) => !li.hasAttribute("aria-hidden"))`);
       const left = await b.ev(`(() => { const t = document.querySelector(".gal-track"); return Math.round(t.scrollLeft / t.clientWidth); })()`);
       check(at === want && left === want, `${tag} ${lang}: a new tone keeps the ${before[1].shot ?? "second"} picture (on ${at}, strip at ${left}, want ${want})`);

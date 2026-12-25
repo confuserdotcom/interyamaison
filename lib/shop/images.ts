@@ -169,12 +169,12 @@ const specific = (img: Pick<Img, "shows" | "finish">) => Object.keys(imgShows(im
  * The pictures the gallery shows for one configuration (ADR 0013, CON-159), in the admin's order:
  * 1. only pictures that match; a picture of another configuration is never shown as this one;
  * 2. of several matching pictures of the same shot, the one naming the most choices wins (ties: the first);
- * 3. the packshot opens the gallery when there is one, otherwise the first matching picture does.
+ * 3. a picture marked `lead` opens the gallery (CON-455), else the packshot, else the first matching picture.
  * `exact` is false when the product has pictures of particular choices but none of this one:
  * the page then says a photo of this exact choice is still to come. The list can be empty
  * (every picture shows another choice); the gallery then shows its placeholder.
  */
-export function galleryFor<I extends Pick<Img, "shot" | "shows" | "finish" | "source">>(images: I[], c: Configuration): { images: I[]; exact: boolean } {
+export function galleryFor<I extends Pick<Img, "shot" | "shows" | "finish" | "source" | "lead">>(images: I[], c: Configuration): { images: I[]; exact: boolean } {
   const matching = images.filter((im) => matchesConfiguration(im, c));
   const best = new Map<string, I>();
   for (const im of matching) {
@@ -184,7 +184,7 @@ export function galleryFor<I extends Pick<Img, "shot" | "shows" | "finish" | "so
     if (!was || Object.keys(imgShows(im)).length > Object.keys(imgShows(was)).length) best.set(slot, im);
   }
   const kept = matching.filter((im) => !im.shot || best.get(slotOf(im)!) === im);
-  const lead = best.get("packshot");
+  const lead = kept.find((im) => im.lead) ?? best.get("packshot");
   const out = lead ? [lead, ...kept.filter((im) => im !== lead)] : kept;
   return { images: out, exact: !images.some(specific) || out.some(specific) };
 }

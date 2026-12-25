@@ -3,6 +3,7 @@
 // marks no line gone, and the checkout answers "try again", not "gone".
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { freshPictures } from "./fresh";
 import { SEED_PRODUCTS } from "./seed";
 import { cartLines } from "./cartLines";
 import type { CartLine } from "./order";
@@ -36,13 +37,13 @@ describe("getCatalogue", () => {
   it("says unreadable when the products query fails, and stands in with the test catalogue", async () => {
     db.result = { data: null, error: { message: "timeout" } };
     const { getCatalogue } = await import("./data");
-    expect(await getCatalogue()).toEqual({ products: SEED_PRODUCTS, unreadable: true });
+    expect(await getCatalogue()).toEqual({ products: SEED_PRODUCTS.map(freshPictures), unreadable: true });
   });
 
   it("an empty table is not unreadable: the test catalogue is the shop", async () => {
     db.result = { data: [], error: null };
     const { getCatalogue } = await import("./data");
-    expect(await getCatalogue()).toEqual({ products: SEED_PRODUCTS, unreadable: false });
+    expect(await getCatalogue()).toEqual({ products: SEED_PRODUCTS.map(freshPictures), unreadable: false });
   });
 });
 

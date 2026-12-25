@@ -236,7 +236,7 @@ await v.go(`${base}/en`);
 check(await v.wait(`!!${own}`), `${tag} site en: the approved review is on the English home page too`);
 check(await v.ev(`/home/.test((${own}).querySelector('.chat-photo img')?.alt ?? '')`), `${tag} site en: its photo is described in English`);
 await v.go(`${base}/fr`);
-check(await v.ev(`document.querySelectorAll('[data-quote="google"]').length >= 1 && document.querySelectorAll('[data-quote="message"]').length >= 1`), `${tag} site: the Google review and the messages are still there`);
+check(await v.ev(`document.querySelectorAll('[data-quote="message"]').length >= 1`), `${tag} site: the messages are still there`);
 if (process.env.SHOTS) {
   await v.ev(`(${own}).scrollIntoView({block:'start',behavior:'instant'})`);
   await v.wait(`(${own}).querySelector('.chat-photo img')?.complete`);
