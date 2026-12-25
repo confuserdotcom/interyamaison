@@ -79,6 +79,16 @@ try {
 
   await b.ev(`[...document.querySelectorAll('input[name=art]')].find((i) => i.parentElement.textContent.trim() === 'Arbre').click()`);
   check(await till("img", (v) => v === null) && (await param("crop")) === null && (await param("art")) === "tree", `${tag}: back to a canvas of the atelier, the picture and its crop are gone`);
+  // every kind's options stay inside their column, on this screen and on a small laptop's: long words wrap, nothing is cut
+  for (const width of [+W, +W > 1000 ? 1180 : 320]) {
+    await b.send("Emulation.setDeviceMetricsOverride", { width, height: +H, deviceScaleFactor: 1, mobile: +W < 700 });
+    for (const q of ["type=wallpaper", "type=wood", "type=art", "type=neon", "r=living", "type=wood&made=entree.entree.slats.veneer.walnut.standard.groove..top_under.1&w=150&h=240"]) {
+      await b.go(`${base}/fr/configurateur?${q}`);
+      await sleep(500);
+      const cut = await b.ev(`(() => { const p = document.querySelector('.studio-panel'), end = Math.min(p.getBoundingClientRect().right, innerWidth) + 1; return [...p.querySelectorAll('button, summary, label, input, .price')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().width > 1 && e.getBoundingClientRect().right > end).map((e) => e.textContent.trim().slice(0, 24)).slice(0, 3); })()`);
+      check(cut.length === 0, `${tag}: at ${width}px nothing is cut off beside "${q.slice(0, 16)}"${cut.length ? ` (${cut.join(" | ")})` : ""}`);
+    }
+  }
   check(b.errors.length === 0, `${tag}: no errors in the console${b.errors.length ? ` (${b.errors.slice(0, 2).join(" | ")})` : ""}`);
 } finally { b.close(); }
 process.exit(done() ? 1 : 0);

@@ -58,7 +58,8 @@ html[data-door]:not([data-door="open"]) :is(.studio-foot, .studio-tools, .studio
 .studio-flat svg { width: 100%; max-height: 70vh; box-shadow: 0 1px 0 var(--line); }
 .studio-flat figcaption { max-width: 52ch; }
 .studio .studio-view .studio-retry { position: absolute; left: var(--gutter); top: 96px; z-index: 1; }
-.studio-panel { display: grid; gap: 20px; align-content: start; padding: 32px clamp(20px, 2.4vw, 36px) 56px; background: var(--bg); border-left: 1px solid var(--line); }
+/* minmax(0, …): nothing inside, however long its words, makes the panel wider than its place */
+.studio-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; padding: 32px clamp(20px, 2.4vw, 36px) 56px; background: var(--bg); border-left: 1px solid var(--line); }
 .studio-panel h1 { font: 400 clamp(2rem, 2.6vw, 2.75rem)/1.05 var(--font-display), system-ui, sans-serif; letter-spacing: -0.015em; text-transform: none; margin-bottom: 4px; }
 .studio-panel legend { padding: 0; margin-bottom: 10px; font-size: 0.9375rem; color: var(--muted); }
 .studio-panel .tag { color: var(--muted); }
@@ -86,7 +87,7 @@ html[data-door]:not([data-door="open"]) :is(.studio-foot, .studio-tools, .studio
 .onwall-lines dt { color: var(--muted); }
 .onwall-lines .is-on dt { color: var(--ink); }
 .onwall-lines dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tabs { display: grid; gap: 8px; scroll-margin-top: var(--header-h, 73px); }
+.tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; scroll-margin-top: var(--header-h, 73px); }
 .wall-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .wall-custom .chip { position: relative; }
 .wall-custom.is-on .chip span { border-color: var(--ink); }
@@ -109,10 +110,12 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 /* a control over the view says its full name on a desktop; a phone shows the short word (CON-323) */
 .studio .chip :is(.t-long, .t-short) { font-style: normal; }
 .studio .chip .t-short { display: none; }
-.tab-panel { display: grid; gap: 24px; padding-top: 14px; }
+.tab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 14px; }
 /* the position's drop-downs stand on their own, with no family title: no air between them */
 .tab-panel > .fold + .fold { margin-top: -24px; }
 .tab-panel[hidden] { display: none; }
+/* four names side by side need room: the icon goes above in the narrow column of a small laptop or a tablet */
+@media (max-width: 1360px) { .studio .tab { flex-direction: column; gap: 3px; min-height: 56px; padding: 6px 2px; font-size: 0.9375rem; } }
 /* a family of choices, then its drop-downs: closed, each row says what is chosen (CON-457) */
 .opts { display: grid; }
 .opts > .tag { margin: 0; padding-bottom: 8px; }
@@ -266,7 +269,9 @@ svg.tile-pic[viewBox="0 0 18 18"] { stroke-width: 0.8; }
 .studio-bar { display: flex; position: sticky; bottom: 0; z-index: 3; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)); padding: 12px clamp(20px, 2.4vw, 36px); background: var(--bg); border-top: 1px solid var(--line); }
 /* what is scrolled or focused into view stops above it, never under it */
 .studio-panel :is(input, select, textarea, summary, button, a, .chip) { scroll-margin-bottom: 96px; }
-.studio-bar .btn { width: auto; white-space: nowrap; }
+.studio-bar { flex-wrap: wrap; }
+.studio-bar .price-badge { display: none; } /* the struck price beside it already says it */
+.studio-bar .btn { flex: 0 1 auto; width: auto; min-width: min-content; padding-inline: 18px; line-height: 1.15; text-wrap: balance; }
 .studio-bar .price, .studio-bar > span { font: 400 1.375rem/1 var(--font-display), system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sheet-handle { display: none; }
 @media (max-width: 900px) {
@@ -324,7 +329,7 @@ svg.tile-pic[viewBox="0 0 18 18"] { stroke-width: 0.8; }
   .studio-panel { padding-bottom: 0; scroll-padding-bottom: 88px; }
   .studio-bar { display: flex; position: sticky; bottom: 0; z-index: 3; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
   .studio-bar span { font: 400 1.5rem/1 var(--font-display), system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .studio-bar .btn { width: auto; padding-inline: 18px; white-space: nowrap; }
+  .studio-bar .btn { width: auto; padding-inline: 18px; }
   .studio-bar .price, .studio-bar > span { white-space: nowrap; font-size: 1.25rem; }
 }
 
