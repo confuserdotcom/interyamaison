@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/site";
-import { WORKS, type Wall, wallWords } from "./options";
+import { WORKS, type Wall } from "./options";
+import { wallWords } from "./words";
 import { holds, opens } from "./rules";
 
 /** the most a request may hold (app/[lang]/leads.ts) */

@@ -1,4 +1,4 @@
-import { START, WORKS, type MirrorShape, type Wall, type Work, cores, lights, materials, openings, panels, rooms, storages, woods, works } from "./options";
+import { START, WORKS, type MirrorShape, type Panel, type Wall, type Wood, type Work, cores, familyOf, lights, materials, openings, panels, rooms, storages, woods, works } from "./options";
 import { choose } from "./rules";
 
 /**
@@ -35,4 +35,12 @@ export const footOf = (w: Pick<Wall, "work" | "height">) => (w.work === "vasque"
 export const MIRROR_CM: Record<Exclude<MirrorShape, "none">, { w: number; h: number; s: string }> = {
   round: { w: 90, h: 90, s: "round" }, arch: { w: 75, h: 130, s: "arch" }, capsule: { w: 60, h: 130, s: "capsule" }, organic: { w: 90, h: 110, s: "organic" },
   halfmoon: { w: 60, h: 120, s: "halfmoon" }, rect: { w: 100, h: 70, s: "rect" }, drop: { w: 65, h: 100, s: "drop" }, cloud: { w: 110, h: 75, s: "cloud" },
+};
+
+/** the studio's plain wood wall nearest to a style and a finish: what an old reader of the address would draw */
+export const nearStyle = (panel: Panel) => (panel === "slats" ? "slats" : panel === "screen" ? "screen" : "panel");
+export const nearWood = (id: Wood) => {
+  const f = familyOf(id);
+  if (id === "black") return "black";
+  return f === "walnuts" ? "walnut" : f === "oaks" || f === "greys" || f === "fabrics" ? "oak" : f === "lights" || f === "marbles" ? "white" : "black";
 };

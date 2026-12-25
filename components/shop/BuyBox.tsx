@@ -211,7 +211,7 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
       </p>
 
       {quote ? (
-        <div ref={askBox} className="buy-ask">
+        <div ref={askBox} className="buy-ask" data-quote="">
           {asking ? (
             <LeadForm lang={lang} whatsapp={null} about={t.ask.about(`${chosen}, ${p.slug}`)} messageLabel={t.ask.message} />
           ) : (

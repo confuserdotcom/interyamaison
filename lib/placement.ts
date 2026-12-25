@@ -6,7 +6,8 @@
  * A box: `x` is its centre, in cm from the middle of the wall (left is negative);
  * `y` is its bottom edge, in cm from the floor; `w` and `h` its size.
  */
-import { type Work, footOf } from "./boiserie";
+import { footOf } from "./boiserie/made";
+import type { Work } from "./boiserie/options";
 import { ROOMS, ROOM_SIZE, type RoomId, type WallSize } from "./rooms";
 import { type PieceSpec, neonHeight } from "./shop/pieces";
 

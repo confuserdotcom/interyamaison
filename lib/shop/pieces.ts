@@ -7,7 +7,9 @@ import { type NeonColor, TUBES, TUBE_IDS, neonHex, parseNeonColor } from "@/lib/
 import { toCurrentLink } from "@/lib/linkVersion";
 import { LAYOUT, neonLines, wordsBox } from "@/lib/neon/size";
 import { type NeonIcon, iconTube, neonIcons } from "@/lib/neon/icons";
-import { type Wall, madeCode, nearStyle, nearWood, readMade, withFinish } from "@/lib/boiserie";
+// from their own files, not the whole of lib/boiserie: every shop page loads this one
+import { madeCode, nearStyle, nearWood, readMade, withFinish } from "@/lib/boiserie/made";
+import type { Wall } from "@/lib/boiserie/options";
 import { photoRef } from "@/lib/uploads/photo";
 
 export type { NeonColor };

@@ -199,3 +199,13 @@ describe("frame extras (CON-84)", () => {
     expect(e.lines.find((l) => l.label === "spacers")?.amount).toBe(8 * 55);
   });
 });
+
+describe("a picture's frame build (CON-457)", () => {
+  const price = (q: string) => priceFor({ from: "studio", spec: pieceFromQuery("art" as PieceKind, new URLSearchParams(`art=boat&w=80&h=60&frame=oak&${q}`)) }).unit;
+  it("a wide or floating frame and a mat cost more, the crop costs nothing", () => {
+    expect(price("edge=float")).toBeGreaterThan(price(""));
+    expect(price("edge=wide")).toBeGreaterThan(price("edge=float"));
+    expect(price("mat=1")).toBeGreaterThan(price(""));
+    expect(price("crop=160.10.90")).toBe(price(""));
+  });
+});

@@ -1,8 +1,8 @@
 import type { Product } from "@/lib/shop/catalog";
 import type { Locale } from "@/lib/site";
-import { MIRROR_CM, footOf, madeCode } from "./made";
+import { MIRROR_CM, footOf, madeCode, nearStyle, nearWood } from "./made";
 import { layout } from "./layout";
-import { type Room, type MirrorShape, type Panel, type Wall, type Wood, type Work, familyOf, mirrorShapes, panels, woods, works } from "./options";
+import { type Room, type MirrorShape, type Panel, type Wall, type Wood, type Work, mirrorShapes, panels, woods, works } from "./options";
 
 /** the composer's shape nearest to a mirror sold in the shop, from its 3D link */
 export function shapeOf(p: Pick<Product, "config">): MirrorShape {
@@ -26,13 +26,6 @@ export const readPick = (v: unknown): { work?: Work; panel?: Panel } => {
 export const readWood = (v: unknown): Wood | null => ((woods as readonly unknown[]).includes(v) ? (v as Wood) : null);
 export const readShape = (v: unknown): MirrorShape | null => ((mirrorShapes as readonly unknown[]).includes(v) ? (v as MirrorShape) : null);
 
-/** the studio's plain wood wall nearest to a style and a finish: what an old reader of the address would draw */
-export const nearStyle = (panel: Panel) => (panel === "slats" ? "slats" : panel === "screen" ? "screen" : "panel");
-export const nearWood = (id: Wood) => {
-  const f = familyOf(id);
-  if (id === "black") return "black";
-  return f === "walnuts" ? "walnut" : f === "oaks" || f === "greys" || f === "fabrics" ? "oak" : f === "lights" || f === "marbles" ? "white" : "black";
-};
 const STUDIO_ROOM: Record<Room, string> = { salon: "living", entree: "hall", chambre: "bedroom", bureau: "office", enfant: "bedroom", bain: "bath", cuisine: "living" };
 
 /** the studio address of a composed piece, without the page: the wood, and the mirror hung on it when it has one */

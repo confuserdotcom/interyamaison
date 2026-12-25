@@ -1,4 +1,3 @@
-import type { Locale } from "@/lib/site";
 
 /**
  * What the visitor can ask for in wood (CON-451): the piece, the room, the style, the material and its
@@ -32,7 +31,8 @@ export type Family = (typeof families)[number];
  * The finishes, by generic name: a stand-in for the atelier's sample list until the owner sends it.
  * `tex`: a picture in public/finitions (and its "-s" thumbnail); without one the finish is a plain colour.
  */
-const F = {
+/** the finishes: family, French name, English name, colour, and whether it has a picture */
+export const F = {
   walnut: ["walnuts", "Noyer naturel", "Natural walnut", "#7b5a45", 1],
   "walnut-dark": ["walnuts", "Noyer foncé", "Dark walnut", "#41291f", 1],
   "walnut-light": ["walnuts", "Noyer miel", "Honey walnut", "#b9804f", 1],
@@ -125,27 +125,3 @@ export const START: Wall = {
   storage: WORKS.entree.start, opening: "groove", light: ["top", "under", "around"], mirror: "round", unit: true,
   width: WORKS.entree.width.start, height: WORKS.entree.height.start,
 };
-
-const names = <K extends string>(o: Record<K, readonly [string, string]>, i: 0 | 1) => Object.fromEntries(Object.entries<readonly [string, string]>(o).map(([k, v]) => [k, v[i]])) as Record<K, string>;
-const W = {
-  works: { entree: ["Entrée", "Entrance"], mur: ["Habillage mural", "Wall cladding"], tv: ["Meuble TV", "TV wall"], lit: ["Tête de lit", "Headboard"], niche: ["Niche", "Niche"], biblio: ["Bibliothèque", "Bookcase"], bureau: ["Bureau", "Desk"], commode: ["Commode", "Chest of drawers"], dressing: ["Dressing, placard", "Wardrobe"], vasque: ["Meuble de salle de bain", "Bathroom unit"], cuisine: ["Cuisine", "Kitchen"], separation: ["Séparation", "Room divider"] },
-  rooms: { salon: ["Salon", "Living room"], entree: ["Entrée, couloir", "Hallway"], chambre: ["Chambre", "Bedroom"], bureau: ["Bureau", "Office"], enfant: ["Chambre d’enfant", "Child’s room"], bain: ["Salle de bain", "Bathroom"], cuisine: ["Cuisine", "Kitchen"] },
-  panels: { slats: ["Tasseaux", "Slats"], flute: ["Cannelé", "Fluted"], geo: ["Panneaux géométriques", "Geometric panels"], frames: ["Moulures", "Mouldings"], smooth: ["Aplat lisse", "Smooth"], clad: ["Bardage", "Boarding"], dado: ["Soubassement", "Half-height panels"], screen: ["Claustra", "Cut screen"], textile: ["Plaquage textile", "Upholstered"] },
-  materials: { veneer: ["Placage bois naturel", "Natural wood veneer"], solid: ["Bois massif", "Solid wood"], melamine: ["MDF mélaminé", "Melamine MDF"], laminate: ["Stratifié décor", "Decor laminate"], lacquer: ["MDF laqué", "Lacquered MDF"], fabric: ["Tissu", "Fabric"] },
-  cores: { standard: ["MDF standard", "Standard MDF"], hydro: ["MDF hydrofuge", "Moisture-resistant MDF"] },
-  storage: { niches: ["Niches ouvertes", "Open niches"], shelves: ["Étagères", "Shelves"], doors: ["Portes battantes", "Hinged doors"], slides: ["Portes coulissantes", "Sliding doors"], glass: ["Portes vitrées", "Glass doors"], mirrored: ["Portes miroir", "Mirror doors"], drawers: ["Tiroirs", "Drawers"], rail: ["Penderie", "Hanging rail"], soft: ["Fermeture amortie", "Soft close"] },
-  openings: { groove: ["Sans poignée, à gorge", "Handleless groove"], push: ["Push", "Push to open"], handle: ["Poignée en applique", "Surface handle"], grip: ["Prise de main", "Cut-out grip"] },
-  lights: { top: ["En haut", "Along the top"], niches: ["Dans les niches", "In the niches"], under: ["Sous le meuble", "Under the unit"], around: ["Autour du miroir", "Around the mirror"] },
-  mirrors: { round: ["Rond", "Round"], arch: ["Arche", "Arch"], capsule: ["Capsule", "Capsule"], organic: ["Organique", "Organic"], halfmoon: ["Demi-lune", "Half-moon"], rect: ["Rectangle", "Rectangle"], drop: ["Goutte", "Drop"], cloud: ["Nuage", "Cloud"], none: ["Sans miroir", "No mirror"] },
-  families: { walnuts: ["Noyers", "Walnuts"], oaks: ["Chênes", "Oaks"], greys: ["Bois grisés", "Greyed woods"], lights: ["Unis clairs", "Light plains"], deeps: ["Unis soutenus", "Deep plains"], marbles: ["Marbres", "Marbles"], fabrics: ["Tissus", "Fabrics"] },
-} as const;
-const unit = { entree: ["Console suspendue", "Floating console"], tv: ["Meuble bas suspendu", "Floating low unit"], lit: ["Chevets suspendus", "Floating bedside units"] } as const;
-
-const build = (i: 0 | 1) => ({
-  works: names(W.works, i), rooms: names(W.rooms, i), panels: names(W.panels, i), materials: names(W.materials, i), cores: names(W.cores, i),
-  storage: names(W.storage, i), openings: names(W.openings, i), lights: names(W.lights, i), mirrors: names(W.mirrors, i), families: names(W.families, i),
-  woods: Object.fromEntries(woods.map((id) => [id, F[id][1 + i]])) as Record<Wood, string>,
-  unit: names(unit, i) as Partial<Record<Work, string>>,
-});
-const words = { fr: build(0), en: build(1) };
-export const wallWords = (lang: Locale) => words[lang];

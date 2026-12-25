@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARTWORKS, artworkName, neonHeight, neonIcon, neonSecondColor, neonTubeM, pieceFromQuery, pieceToQuery } from "./pieces";
+import { ARTWORKS, type ArtSpec, artworkName, cropBox, matOf, neonHeight, neonIcon, neonSecondColor, neonTubeM, pieceFromQuery, pieceToQuery } from "./pieces";
 
 const INTERYA = [["script", 384, 128], ["signature", 279, 98], ["loop", 257, 122], ["romance", 271, 100], ["retro", 235, 112], ["natural", 333, 111], ["sans", 305, 90], ["serif", 282, 88]] as const;
 
@@ -106,5 +106,43 @@ describe("a shape beside a neon's words (CON-266)", () => {
       const plain = neon(q);
       for (const icon of ["heart", "moon", "star", "bolt", "crescent"]) expect(neonTubeM(neon(`${q}&icon=${icon}`))).toBeGreaterThan(neonTubeM(plain));
     }
+  });
+});
+
+describe("a picture's frame, mat and crop (CON-457)", () => {
+  const art = (q: string) => pieceFromQuery("art", new URLSearchParams(q)) as ArtSpec;
+  it("keeps every choice through a link", () => {
+    for (const q of ["frame=oak&edge=wide&mat=1&crop=140.20.80", "frame=walnut&edge=float", "frame=none&crop=300.0.100"]) {
+      const p = art(`art=boat&w=80&h=60&${q}`);
+      expect(art(pieceToQuery(p))).toEqual(p);
+    }
+    expect(art("frame=oak&edge=wide&mat=1&crop=140.20.80")).toMatchObject({ edge: "wide", mat: true, zoom: 140, cx: 20, cy: 80 });
+  });
+  it("leaves a plain piece as it was, so older links and orders do not change", () => {
+    for (const k of ["edge", "mat", "zoom", "cx", "cy"]) expect(art("frame=oak&edge=thin&crop=100.50.50")).not.toHaveProperty(k);
+  });
+  it("drops what cannot be made: no frame has no mount, a floating frame has no mat", () => {
+    expect(art("frame=none&edge=wide&mat=1")).not.toHaveProperty("edge");
+    expect(art("frame=none&edge=wide&mat=1")).not.toHaveProperty("mat");
+    expect(art("frame=oak&edge=float&mat=1")).not.toHaveProperty("mat");
+  });
+  it("refuses a broken crop and holds a wild one inside its limits", () => {
+    expect(art("crop=x.1.2")).not.toHaveProperty("zoom");
+    const p = art("crop=999.999.0");
+    expect(p.cx).toBe(100);
+    expect(p.zoom).toBeLessThan(999);
+  });
+  it("the part shown has the piece's shape and never leaves the picture", () => {
+    for (const picture of [0.5, 1, 1.78]) for (const piece of [0.66, 1, 1.5]) for (const zoom of [100, 170, 300]) for (const at of [0, 50, 100]) {
+      const b = cropBox(picture, piece, { zoom, cx: at, cy: at });
+      expect((b.w * picture) / b.h).toBeCloseTo(piece, 6);
+      expect(Math.min(b.x, b.y)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(b.x + b.w, b.y + b.h)).toBeLessThanOrEqual(1 + 1e-9);
+    }
+  });
+  it("the mat grows with the piece, between 4 and 10 cm", () => {
+    expect(matOf({ width: 80, height: 60 })).toBe(0);
+    expect(matOf({ mat: true, width: 20, height: 30 })).toBe(4);
+    expect(matOf({ mat: true, width: 200, height: 150 })).toBe(10);
   });
 });
