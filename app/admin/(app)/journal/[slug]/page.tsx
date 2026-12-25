@@ -1,5 +1,5 @@
 import { adminT } from "@/lib/admin/lang-server";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { PageHeader, linkLook } from "@/components/admin/ui";
 import type { ArticleValues } from "@/lib/admin/journalForm";
 import { requireCan } from "@/lib/auth/session";
@@ -27,7 +27,7 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
     const { data } = await sb.from("journal_articles")
       .select("id, version, slug, status, published_on, room, title_fr, title_en, description_fr, description_en, body_fr, body_en")
       .eq("slug", slug).maybeSingle();
-    if (!data) notFound();
+    if (!data) return <AdminNotFound />;
     const { id: i, version: ver, room, status, ...rest } = data;
     id = i; version = ver;
     initial = { ...rest, room: room ?? "", status: status as JournalStatus };

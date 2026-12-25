@@ -41,7 +41,8 @@ import {
   type Margin,
 } from "./chart-context";
 import { isGradientDefComponent, isPatternDefComponent } from "./chart-defs";
-import { lazyLabels, shortDateFmt } from "./chart-formatters";
+import { useKitLang } from "@/lib/admin/lang-context";
+import { DATES, lazyLabels } from "./chart-formatters";
 import {
   type ChartPhase,
   type ChartStatus,
@@ -594,14 +595,15 @@ export const TimeSeriesChartInner = memo(function TimeSeriesChartCore({
   );
   const yScale = getPrimaryYScale(yScales, fallbackYScale);
 
+  const dates = DATES[useKitLang()].short;
   const dateLabels = useMemo(
     () =>
       lazyLabels(visiblePlotData.length, (index) =>
-        shortDateFmt.format(
+        dates.format(
           xAccessor(visiblePlotData[index] as Record<string, unknown>)
         )
       ),
-    [visiblePlotData, xAccessor]
+    [visiblePlotData, xAccessor, dates]
   );
 
   const canInteract = isLoaded && isChartInteractionPhase(chartPhase);

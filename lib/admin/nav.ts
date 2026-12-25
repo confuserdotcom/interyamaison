@@ -31,7 +31,7 @@ export const isGroup = (e: NavEntry): e is NavGroup => "items" in e;
 
 const P = {
   today: { href: "/admin", label: "Aujourd'hui", en: "Today", icon: "house" },
-  inbox: { href: "/admin/requests", label: "Boîte", en: "Inbox", icon: "inbox", cap: "sales.read", also: ["/admin/demandes"] },
+  inbox: { href: "/admin/requests", label: "Boîte de réception", en: "Inbox", icon: "inbox", cap: "sales.read", also: ["/admin/demandes"] },
   orders: { href: "/admin/orders", label: "Commandes", en: "Orders", icon: "package", cap: "sales.read", also: ["/admin/commandes"] },
   clients: { href: "/admin/clients", label: "Clients", en: "Clients", icon: "users", cap: "sales.read", also: ["/admin/reviews"] },
   quotes: { href: "/admin/quotes", label: "Devis", en: "Quotes", icon: "file-text", cap: "sales.read" },

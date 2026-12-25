@@ -50,5 +50,14 @@ for (const [w, h, mobile] of [[1440, 900, false], [390, 844, true]]) {
   }
 }
 
+// an order that does not exist: the way out is on screen, and nothing is reported as an error (CON-437)
+{
+  const before = b.errors.length;
+  await b.go(`${base}/admin/orders/C-1999-0001`);
+  check(await b.wait("!!document.querySelector('[data-not-found] a[href=\"/admin\"]')"), "a missing order says so, with a way out");
+  const errs = b.errors.slice(before);
+  check(errs.length === 0, `a missing order logs no console error${errs.length ? `: ${errs.slice(0, 2).join(" | ")}` : ""}`);
+}
+
 console.log(`admin smoke took ${Math.round((Date.now() - started) / 1000)} s`);
 b.close(); await sleep(100); process.exit(done());

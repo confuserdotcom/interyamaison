@@ -13,7 +13,7 @@ const outline = (l: NavEntry[]) => l.map((e) => (isGroup(e) ? `${e.key}(${e.item
 describe("primaryFor (the phone's bottom bar)", () => {
   it("gives the sales team Today, Inbox, Orders, Clients", () => {
     for (const r of ["owner", "manager", "staff"] as const)
-      expect(labels(primaryFor(r))).toEqual(["Aujourd'hui", "Boîte", "Commandes", "Clients"]);
+      expect(labels(primaryFor(r))).toEqual(["Aujourd'hui", "Boîte de réception", "Commandes", "Clients"]);
   });
 
   it("gives the artisan the work and the accountant the books", () => {

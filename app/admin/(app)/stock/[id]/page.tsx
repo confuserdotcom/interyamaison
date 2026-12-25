@@ -1,6 +1,6 @@
 import { adminT } from "@/lib/admin/lang-server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { formatDateTime } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { can } from "@/lib/admin/permissions/matrix";
@@ -29,10 +29,10 @@ export default async function Material({ params, searchParams }: { params: Promi
   const me = await requireCan("stock.read");
   const { id } = await params;
   const { ok } = await searchParams;
-  if (!UUID.test(id)) notFound();
+  if (!UUID.test(id)) return <AdminNotFound />;
   const sb = await supabaseServer();
   const { data: m } = await sb.from("material_list").select("*").eq("id", id).maybeSingle();
-  if (!m) notFound();
+  if (!m) return <AdminNotFound />;
   const unit = m.unit as Unit, kind = m.kind as MaterialKind;
   const [{ data: moves }, { data: held }, { data: suppliers }, costs] = await Promise.all([
     sb.from("move_list").select("id, kind, qty, reason, created_at, by_name, number").eq("material_id", id).order("created_at", { ascending: false }).limit(60),

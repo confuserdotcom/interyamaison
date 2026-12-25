@@ -1,21 +1,12 @@
-// Interya: the admin reads in French, so every Bklit date and number speaks fr-FR (was en-US upstream).
-export const shortDateFmt = new Intl.DateTimeFormat("fr-FR", {
-  month: "short",
-  day: "numeric",
+import type { AdminLang } from "@/lib/admin/lang";
+
+const formats = (locale: string) => ({
+  short: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }),
+  weekday: new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric" }),
 });
 
-export const weekdayDateFmt = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-});
-
-export const hmsTimeFmt = new Intl.DateTimeFormat("fr-FR", {
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hour12: false,
-});
+/** Interya: dates in the person's language (CON-437); numbers below read the same on every admin page */
+export const DATES: Record<AdminLang, ReturnType<typeof formats>> = { fr: formats("fr-FR"), en: formats("en-GB") };
 
 // `Intl.NumberFormat.prototype.format` is a bound getter — safe to extract.
 export const intFmt = new Intl.NumberFormat("fr-FR").format;

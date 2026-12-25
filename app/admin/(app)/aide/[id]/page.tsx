@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { PageHeader } from "@/components/admin/ui";
 import { linkLook, quietLook } from "@/components/admin/ui/looks";
 import { ARTICLES, TOPICS } from "@/lib/admin/help/articles";
@@ -27,7 +27,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ id
   const t = await adminT();
   const lang = t.lang;
   const a = await find((await params).id);
-  if (!a) notFound();
+  if (!a) return <AdminNotFound />;
   const me = await requireCan("team");
   const topic = TOPICS.find((x) => x.id === a.topic)!;
   const mine = new Set(articlesFor(me.role).map((x) => x.id));

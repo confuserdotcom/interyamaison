@@ -2,7 +2,7 @@ import { adminT } from "@/lib/admin/lang-server";
 import { fr } from "@/lib/admin/i18n/core";
 import { Ban, FileText, PackageCheck, Phone, Send } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, formatDay } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
@@ -38,10 +38,10 @@ export default async function Purchase({ params, searchParams }: { params: Promi
   const seeCost = can(me.role, "purchasing.read");
   const { number } = await params;
   const { ok } = await searchParams;
-  if (!PURCHASE_NUMBER.test(number)) notFound();
+  if (!PURCHASE_NUMBER.test(number)) return <AdminNotFound />;
   const sb = await supabaseServer();
   const { data: p } = await sb.from("purchase_list").select("*").eq("number", number).maybeSingle();
-  if (!p?.id) notFound();
+  if (!p?.id) return <AdminNotFound />;
   const [{ data: rows }, costs, b] = await Promise.all([
     sb.from("purchase_line_list").select("id, material_id, material_name, qty, received_qty, unit").eq("purchase_id", p.id).order("position"),
     seeCost ? sb.rpc("purchase_costs", { p_id: p.id }).then((r) => r.data ?? []) : Promise.resolve([]),

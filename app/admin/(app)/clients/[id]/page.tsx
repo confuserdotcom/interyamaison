@@ -2,7 +2,7 @@ import { adminT } from "@/lib/admin/lang-server";
 import { fr } from "@/lib/admin/i18n/core";
 import { Banknote, CalendarPlus, FileText, Mail, MessageCircle, MessageSquareReply, Package, PackageCheck, PencilLine, Phone, Plus, Send } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import type { ReactNode } from "react";
 import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
@@ -53,7 +53,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   await requireCan("sales.read");
   const { id } = await params;
   const { erreur } = await searchParams;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return <AdminNotFound />;
   const sb = await supabaseServer();
   const [{ data: c }, { data: reqs }, { data: quotes }, { data: atelier }, { data: team }, b] = await Promise.all([
     sb.from("clients").select("*").eq("id", id).maybeSingle(),
@@ -63,7 +63,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     sb.from("profiles").select("id, full_name, active").order("full_name"),
     getBusiness(),
   ]);
-  if (!c) notFound();
+  if (!c) return <AdminNotFound />;
   const now = new Date();
   const phone = c.phone ? toE164(c.phone) : null;
   const like = phone ? phoneLike(phone) : null;

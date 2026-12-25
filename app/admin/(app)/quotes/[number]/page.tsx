@@ -1,6 +1,6 @@
 import { adminT } from "@/lib/admin/lang-server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
@@ -30,10 +30,10 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const me = await requireCan("sales.read");
   const { number } = await params;
   const { erreur } = await searchParams;
-  if (!/^DV-\d{4}-\d{4,}$/.test(number)) notFound();
+  if (!/^DV-\d{4}-\d{4,}$/.test(number)) return <AdminNotFound />;
   const sb = await supabaseServer();
   const { data: q } = await sb.from("quotes").select("*, clients(id, name, phone, email), requests(number)").eq("number", number).maybeSingle();
-  if (!q || !q.clients) notFound();
+  if (!q || !q.clients) return <AdminNotFound />;
   const c = q.clients;
 
   const [{ data: rows }, { data: older }, { data: newer }, { data: order }, b, { data: track }] = await Promise.all([

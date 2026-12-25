@@ -44,7 +44,8 @@ describe("a wood piece composed on the page", () => {
       // fronts never lie on each other
       l.fronts.forEach((a, i) => l.fronts.slice(i + 1).forEach((b) => expect(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01, `${tag} ${a.id} ${b.id}`).toBe(true)));
     }
-  });
+  // over a second of work, and past the usual 5 s limit when the whole suite runs on a busy machine
+  }, 30_000);
 
   it("shows each kind of door or drawer that was asked for, at the usual size", () => {
     const kind: Partial<Record<Storage, string>> = { doors: "door", slides: "slide", glass: "glass", mirrored: "mirrored", drawers: "drawer" };

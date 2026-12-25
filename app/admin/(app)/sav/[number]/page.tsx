@@ -4,7 +4,7 @@ import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMen
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StickyAction } from "@/components/admin/ui/StickyAction";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import AdminNotFound from "@/app/admin/(app)/not-found";
 import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill, covered } from "@/lib/aftersales/labels";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
@@ -23,12 +23,12 @@ export default async function CasePage({ params }: { params: Promise<{ number: s
   const t = await adminT();
   await requireCan("sales.read");
   const { number } = await params;
-  if (!/^S-\d{4}-\d{4,}$/.test(number)) notFound();
+  if (!/^S-\d{4}-\d{4,}$/.test(number)) return <AdminNotFound />;
   const sb = await supabaseServer();
   const { data: c } = await sb.from("aftersales_cases")
     .select("*, orders(number, clients(id, name, phone, email, city))")
     .eq("number", number).maybeSingle();
-  if (!c || !c.orders) notFound();
+  if (!c || !c.orders) return <AdminNotFound />;
   const client = c.orders.clients;
   const links = await viewLinks(c.photos);
   const today = todayLocal();
