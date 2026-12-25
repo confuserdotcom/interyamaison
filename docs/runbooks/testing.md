@@ -17,6 +17,7 @@ It runs, in order:
 - `npm run test`: Vitest unit tests, the `*.test.ts` files next to the code in `lib/` (and `components/motion/`). The database tests are separate, in `tests/db/`.
 - `node scripts/rooms/budget.mjs`: every room set stays under its download budget (see `assets.md`).
 - `node scripts/rooms/check-manifest.mjs`: every file `lib/roomFiles.json` names exists, is reachable and is the size it claims (see `assets.md`). With the base pointing at storage it makes 75 HEAD requests; with `/rooms/` it only checks the shape.
+- `npm run eval:assistant -- --replay`: the assistant's eval on hand-written conversations, free (see `assistant-eval.md`). It checks the runner, the tools' inputs and the checkers, not the model.
 
 Two kinds of unit test need a word:
 - **Property tests** (`*.property.test.ts`) throw hundreds of generated inputs at the real functions with a fixed seed. On failure the message holds the seed and the input: paste the input into a plain test to replay it.

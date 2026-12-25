@@ -32,7 +32,8 @@ jobs:
           key: rooms-${{ hashFiles('lib/roomFiles.json') }}
       - run: node scripts/rooms/download.mjs
       # the same gate as on a laptop: lint, types, unit tests, admin capabilities and
-      # colour tokens, Astryx theme, room size budget. One source of truth in package.json,
+      # colour tokens, Astryx theme, room size budget, the assistant's eval on recorded
+      # replies (free, no AI call). One source of truth in package.json,
       # so a gate added there runs here too (CON-49).
       - run: npm run check
       - run: npm run build

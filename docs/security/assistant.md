@@ -6,7 +6,7 @@ CON-342, 2026-12-23. What was tried against the assistant, what was wrong, what 
 
 - **changes made by the assistant** (CON-337): the tap, the recent two-step code, undo;
 - **the panel** (CON-335, merged after this review): how answers and links are drawn on screen, its server actions, and its photos;
-- **the red-team part of the eval** (CON-336): whether the real model resists. Everything below uses a stand-in, no real call was made.
+- **the red-team part of the eval** (CON-336): whether the real model resists. Everything below uses a stand-in, no real call was made. The six hostile tasks and their checkers exist (`docs/runbooks/assistant-eval.md`); they have not been put to a real model yet.
 
 CON-342 stays open until then.
 
