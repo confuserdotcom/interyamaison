@@ -41,7 +41,14 @@ await b.go(`${base}/fr/atelier`, { wait: 1000 });
 // click only once the link is live (a click before hydration reloads the whole page) and Next has
 // prefetched the catalogue (a click before that waits on the server, CON-398). A busy CI runner
 // clicked too early now and then, and the old 1.5 s window was too short for it (CON-397).
-const live = `(() => { const a = [...document.querySelectorAll("a")].find((x) => x.getAttribute("href") === "/fr/catalogue"); return !!a && Object.keys(a).some((k) => k.startsWith("__reactProps")); })()`;
+const catalogueLink = `[...document.querySelectorAll('a[href="/fr/catalogue"]')].find((a) => a.offsetWidth > 0)`;
+const live = `(() => { const a = ${catalogueLink}; return !!a && Object.keys(a).some((k) => k.startsWith("__reactProps")); })()`;
+// Mobile waits for intent. Exercise the same link as the click below, keeping the
+// prefetched navigation case separate from the cold navigation in slow-arrival.mjs.
+if (phone) {
+  check(await b.wait(live, 15000), `${tag}: the Catalogue link is ready for touch`);
+  await b.ev(`${catalogueLink}.dispatchEvent(new Event("touchstart", { bubbles: true }))`);
+}
 // Next prefetches a page in two requests (its route tree, then its data): wait for both
 const fetched = `performance.getEntriesByType("resource").filter((e) => /\\/fr\\/catalogue\\?_rsc=/.test(e.name) && e.responseEnd > 0).length >= 2`;
 check(await b.wait(`${live} && ${fetched}`, 15000), `${tag}: the Catalogue link is live and prefetched before the click`);
@@ -53,7 +60,7 @@ await b.ev(`(() => {
     if (!document.querySelector("main h1")) window.__skel = true;
     if (window.__early < 0 && location.pathname === "/fr/catalogue" && document.querySelector(".cat-hero, .cgrid")) window.__early = document.querySelectorAll(".cgrid > *").length;
   }).observe(document.body, { childList: true, subtree: true });
-  [...document.querySelectorAll("a")].find((x) => x.getAttribute("href") === "/fr/catalogue").click();
+  ${catalogueLink}.click();
   return true;
 })()`);
 check(await b.wait("window.__early >= 0", 10000), `${tag}: the catalogue arrives after the click`);
