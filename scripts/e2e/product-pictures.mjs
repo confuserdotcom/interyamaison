@@ -117,7 +117,13 @@ try {
     for (const [group, index, file] of picks) {
       await pick(b, "opt-" + group, index);
       const src = `/catalog/pieces/${slug}-${file}.jpg`;
-      check(same(await shown(b), [src]) && await b.ev('document.querySelector(".gal-track img").naturalWidth > 0'), `${tag}: ${slug} shows ${file}`);
+      const loaded = await b.wait(`(() => {
+        const img = document.querySelector(".gal-track img");
+        if (!img?.complete || !img.naturalWidth || !img.currentSrc) return false;
+        const url = new URL(img.currentSrc);
+        return (url.searchParams.get("url") || url.pathname) === ${JSON.stringify(src)};
+      })()`);
+      check(loaded && same(await shown(b), [src]), `${tag}: ${slug} shows ${file}`);
     }
   }
   // any neon tube can be picked: one without pictures keeps the sign on screen, and a line says so
