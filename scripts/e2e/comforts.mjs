@@ -66,8 +66,8 @@ check(prices.length > 5 && prices.every((p, i) => !i || p >= prices[i - 1]), `${
 // pieces made in the studio have no photograph: each line of the order draws its own
 const line = (id, type, query) => ({ id, kind: "custom", config: { type, query }, title: type, detail: "", qty: 1, unit: 900, estimate: true, madeToOrder: true, fragile: false });
 const lines = [line("1", "mirror", "s=arch&w=80&h=160&f=brass&l=back"), line("2", "neon", "type=neon&text=salam&color=pink&w=90&icon=heart"), line("3", "wood", "type=wood&style=slats&wood=oak&w=120&h=240"), line("4", "wallpaper", "type=wallpaper&pattern=arches&color=terracotta&area=10"), line("5", "art", "type=art&art=peony&w=60&h=80&frame=brass")];
-await b.ev(`sessionStorage.setItem("interya-last-order", ${JSON.stringify(JSON.stringify({ ref: "INT-7RVTRTHA2M", lines, totals: { total: 4500, deposit: 1350, delivery: 0, estimate: true }, payment: "cod", name: "Test", stored: true }))}); true`);
-await b.go(`${base}/${lang}/commande/INT-7RVTRTHA2M`);
+await b.ev(`sessionStorage.setItem("interya-last-order", ${JSON.stringify(JSON.stringify({ ref: "INT-TESTTEST22", lines, totals: { total: 4500, deposit: 1350, delivery: 0, estimate: true }, payment: "cod", name: "Test", stored: true }))}); true`);
+await b.go(`${base}/${lang}/commande/INT-TESTTEST22`);
 check(await b.wait(`document.querySelectorAll(".lines svg[data-drawn]").length === 5`, 8000), `${tag}: the order draws its five pieces`);
 const drawn = await b.ev(`[...document.querySelectorAll(".lines svg[data-drawn]")].map((s) => { const g = s.lastElementChild.getBBox(), r = s.getBoundingClientRect(); return { kind: s.dataset.drawn, w: Math.round(r.width), h: Math.round(r.height), ink: g.width > 5 && g.height > 5 }; })`);
 check(drawn.every((d) => d.w > 40 && d.h > 50 && d.ink), `${tag}: each with something in it (${drawn.map((d) => `${d.kind} ${d.w}×${d.h}`).join(", ")})`);
