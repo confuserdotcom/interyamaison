@@ -9,7 +9,7 @@ import { open, sleep } from "./browser.mjs";
 
 const [base = "http://localhost:3112", w = "1440", h = "900", shots] = process.argv.slice(2);
 const b = await open(+w, +h);
-// the site scrolls smoothly; the clicks below need the element where it lands at once
+// the clicks below need the element where it lands at once
 const go = b.go;
 b.go = async (url) => { await go(url); await b.ev("document.documentElement.style.scrollBehavior='auto'"); };
 let failed = 0;
@@ -46,7 +46,10 @@ if (+w <= 600) {
   ok(!(await b.ev("document.querySelector('.fsheet').open")), "phone: the sheet closes on its button");
   await snap("catalogue-filtered");
 } else {
-  ok(!(await visible(".fsheet-open")) && await visible(".cat-filters .chip"), "the filters sit in the page");
+  ok(!(await visible(".fsheet-open")) && await visible(".cat-pick") && !(await visible(".cat-choices .chip")), "the filters sit in the page, their choices put away");
+  await b.click(".cat-pick");
+  await sleep(300);
+  ok(await visible(".cat-choices .chip"), "a filter opens on its choices");
 }
 
 // a catalogue piece, a size, the order
