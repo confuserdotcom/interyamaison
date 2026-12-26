@@ -107,16 +107,32 @@ try {
     }
     check(!wrong.length, `${tag}: ${p.slug} shows each of its ${p.finishes.length} colours (${wrong.join("; ")})`);
   }
+  // Count actual requests, including background downloads outside the visible gallery.
+  const requested = new Set();
+  await b.send("Network.enable");
+  b.on("Network.requestWillBeSent", ({ request, type }) => {
+    if (type !== "Image") return;
+    const url = new URL(request.url);
+    requested.add(url.searchParams.get("url") || url.pathname);
+  });
   // Change options while looking at an evening shot. The whole strip must change without losing the view.
   for (const [slug, picks] of [
     ["miroir-goutte-led", [["light", 1, "neutral"]]],
     ["entree-lune", [["wood", 2, "black-warm"], ["light", 1, "black-neutral"]]],
     ["mur-tv-niche", [["wood", 1, "oak-white"], ["panel", 1, "oak-dark"], ["panel", 2, "oak-plain"]]],
   ]) {
+    requested.clear();
     await b.go(`${base}/fr/produit/${slug}`);
     await b.wait('document.querySelectorAll(".gal-track img").length === 5', 30000);
     await b.ev(`[...document.querySelectorAll(".gal-dots button, .gal-rail button")].filter(el => el.offsetParent)[4].click()`);
     await b.wait('document.querySelectorAll(".gal-track li")[4]?.getAttribute("aria-hidden") !== "true"');
+    if (w <= 900 && slug === "mur-tv-niche") {
+      await sleep(1500);
+      const selected = await shown(b);
+      const photos = [...requested].filter((path) => path.startsWith("/catalog/pieces/" + slug));
+      check(photos.length > 0 && photos.length <= 5 && photos.every((path) => selected.includes(path)),
+        `${tag}: browsing a TV wall fetches only the selected finish (${photos.length} photos)`);
+    }
     for (const [group, index, file] of picks) {
       await pick(b, "opt-" + group, index);
       const views = ["", "-cote", "-detail", "-detail2", "-soir"].map((suffix) => `/catalog/pieces/${slug}-${file}${suffix}.jpg`);

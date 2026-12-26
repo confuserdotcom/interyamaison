@@ -20,7 +20,7 @@ const SMALL = new Set(["miroir-rond-led-warm", "miroir-capsule-led", "miroir-ond
 
 /**
  * An ambiance picture says so in its text, or the admin refuses to save its product (images.ts). Its shot lets
- * a phone fetch the same view of the other colours ahead (Gallery.tsx) and the admin see what is covered; an
+ * the gallery keep the same view across colours (Gallery.tsx) and the admin see what is covered; an
  * ambiance shot has its own place, so it never replaces the atelier's own (slotOf).
  */
 type Shot = "packshot" | "angle" | "macro" | "profile" | "room";

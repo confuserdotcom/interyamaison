@@ -14,7 +14,7 @@ export type Arrival = { src: string; w: number; h: number; sizes: string };
  *  16:9 picture that covers it is drawn some 580 px wide, more than the screen */
 export const COVER_SIZES = "max(100vw, 580px)";
 /** the product gallery's main photo: half the page on a desktop, full width on a phone */
-export const GALLERY_SIZES = "(min-width:901px) 52vw, 100vw";
+export const GALLERY_SIZES = "(min-width:901px) 52vw, 92vw";
 
 /** a product link carries its photo, since the address alone does not say it: "src|w|h" */
 export function arriveAttr(a: Arrival): string {

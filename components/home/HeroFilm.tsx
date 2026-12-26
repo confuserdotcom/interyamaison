@@ -22,7 +22,8 @@ export function HeroFilm({ cuts, play, pause }: { cuts: Cuts; play: string; paus
 
 function Loop({ film, play, pause }: { film: Film; play: string; pause: string }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [src] = useState(() => filmSrc(film, (t) => document.createElement("video").canPlayType(t)));
+  // Choose once per orientation so a resize never restarts the film.
+  const [src] = useState(() => filmSrc(film.phone && matchMedia("(max-width: 540px)").matches ? film.phone : film, (t) => document.createElement("video").canPlayType(t)));
   const [held, setHeld] = useState(false);
   // shown, with its button, once it plays: neither appears where it never will (reduced motion, Save-Data)
   const [live, setLive] = useState(false);

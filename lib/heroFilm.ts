@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/site";
  * `sun`: the seconds, from and to, when the picture is so bright that pale words would vanish:
  * the hero deepens its shade for that stretch only, so the rest of the film keeps its light.
  */
-export type HeroFilm = { poster: string; w: number; h: number; av1: string; h264: string; sun: [number, number] };
+export type HeroFilm = { poster: string; w: number; h: number; av1: string; h264: string; phone?: { av1: string; h264: string }; sun: [number, number] };
 
 // upright screens get their own render: the wide film cropped to a phone would show a quarter of each scene
 const V5_TALL: HeroFilm = { poster: "/hero/film-9x16.webp", w: 1080, h: 1920, av1: "/hero/film-9x16-av1.mp4", h264: "/hero/film-9x16-h264.mp4", sun: [1.9, 4] };
@@ -23,7 +23,7 @@ export type HeroFilmPair = { wide: HeroFilm; tall: HeroFilm; ownTall: boolean };
 export const HERO_FILMS = {
   v7: {
     wide: { poster: "/hero/film-v7-16x9.webp", w: 1920, h: 1080, av1: "/hero/film-v7-16x9-av1.mp4", h264: "/hero/film-v7-16x9-h264.mp4", sun: [2.5, 12.2] },
-    tall: { poster: "/hero/film-v7-9x16.webp", w: 1080, h: 1920, av1: "/hero/film-v7-9x16-av1.mp4", h264: "/hero/film-v7-9x16-h264.mp4", sun: [1.5, 16] },
+    tall: { poster: "/hero/film-v7-9x16.webp", w: 1080, h: 1920, av1: "/hero/film-v7-9x16-av1.mp4", h264: "/hero/film-v7-9x16-h264.mp4", phone: { av1: "/hero/film-v7-9x16-mobile-av1.mp4", h264: "/hero/film-v7-9x16-mobile-h264.mp4" }, sun: [1.5, 16] },
     ownTall: true,
   },
   v5: {
