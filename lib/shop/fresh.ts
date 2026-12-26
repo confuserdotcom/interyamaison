@@ -29,7 +29,7 @@ const pic = (name: string, shot: Shot, [fr, en]: Words, finish?: string): Img =>
   return { src: `/catalog/pieces/${name}.jpg`, w, h: (w / 4) * 5, alt: { fr: `${fr} (image d’ambiance)`, en: `${en} (ambiance picture)` }, shot, source: "ambiance", ...(finish ? { shows: { finish } } : {}) };
 };
 const three = (name: string, t: Texts, finish?: string): Img[] => [pic(name, "packshot", t.whole, finish), pic(`${name}-cote`, "angle", t.side, finish), pic(`${name}-detail`, "macro", t.close, finish)];
-// The opening selection has five views. Each other visible combination has a dedicated front view.
+// Each visible combination has five shots in the same order so a change keeps the current view.
 // Keep the wood before the panel or light in the filename, including when the wood is unchanged.
 const labels: Record<string, Words> = {
   oak: ["chêne", "oak"], walnut: ["noyer", "walnut"], black: ["bois noir", "black wood"], grey: ["bois gris", "grey wood"],
@@ -43,12 +43,21 @@ function atelier(name: string, kind: Words, options: Record<string, string[]>, t
   }
   const [opening, ...others] = choices;
   const views = [["", "packshot", t.whole], ["-cote", "angle", t.side], ["-detail", "macro", t.close], ["-detail2", "profile", t.close2], ["-soir", "room", t.evening]] as const;
+  const angle: Record<string, Words> = {
+    angle: ["vue de côté", "side view"], macro: ["détail", "close-up"],
+    profile: ["second détail", "second close-up"], room: ["vue du soir", "evening view"],
+  };
   return [
     ...views.map(([v, shot, words]) => ({ ...pic(name + v, shot, [...words]), shows: opening })),
-    ...others.map((shows) => {
+    ...others.flatMap((shows) => {
       const ids = Object.values(shows);
-      const text = (lang: 0 | 1) => [kind[lang], ...ids.map((id) => labels[id][lang])].join(", ");
-      return { ...pic([name, ...ids].join("-"), "packshot", [text(0), text(1)]), shows };
+      const stem = [name, ...ids].join("-");
+      return views.map(([v, shot]) => {
+        const parts = [kind, ...ids.map((id) => labels[id])];
+        if (shot !== "packshot") parts.push(angle[shot]);
+        const text = (lang: 0 | 1) => parts.map((part) => part[lang]).join(", ");
+        return { ...pic(stem + v, shot, [text(0), text(1)]), shows };
+      });
     }),
   ];
 }

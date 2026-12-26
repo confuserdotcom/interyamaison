@@ -107,23 +107,26 @@ try {
     }
     check(!wrong.length, `${tag}: ${p.slug} shows each of its ${p.finishes.length} colours (${wrong.join("; ")})`);
   }
-  // Selections with one view must replace the entire opening gallery, including from another combination.
+  // Change options while looking at an evening shot. The whole strip must change without losing the view.
   for (const [slug, picks] of [
     ["miroir-goutte-led", [["light", 1, "neutral"]]],
     ["entree-lune", [["wood", 2, "black-warm"], ["light", 1, "black-neutral"]]],
     ["mur-tv-niche", [["wood", 1, "oak-white"], ["panel", 1, "oak-dark"], ["panel", 2, "oak-plain"]]],
   ]) {
     await b.go(`${base}/fr/produit/${slug}`);
+    await b.wait('document.querySelectorAll(".gal-track img").length === 5', 30000);
+    await b.ev(`[...document.querySelectorAll(".gal-dots button, .gal-rail button")].filter(el => el.offsetParent)[4].click()`);
+    await b.wait('document.querySelectorAll(".gal-track li")[4]?.getAttribute("aria-hidden") !== "true"');
     for (const [group, index, file] of picks) {
       await pick(b, "opt-" + group, index);
-      const src = `/catalog/pieces/${slug}-${file}.jpg`;
+      const views = ["", "-cote", "-detail", "-detail2", "-soir"].map((suffix) => `/catalog/pieces/${slug}-${file}${suffix}.jpg`);
       const loaded = await b.wait(`(() => {
-        const img = document.querySelector(".gal-track img");
-        if (!img?.complete || !img.naturalWidth || !img.currentSrc) return false;
+        const img = document.querySelectorAll(".gal-track img")[4];
+        if (!img?.complete || !img.naturalWidth || !img.currentSrc || img.closest("li").getAttribute("aria-hidden") === "true") return false;
         const url = new URL(img.currentSrc);
-        return (url.searchParams.get("url") || url.pathname) === ${JSON.stringify(src)};
+        return (url.searchParams.get("url") || url.pathname) === ${JSON.stringify(views[4])};
       })()`);
-      check(loaded && same(await shown(b), [src]), `${tag}: ${slug} shows ${file}`);
+      check(loaded && same(await shown(b), views), `${tag}: ${slug} shows all five ${file} views and stays on the evening shot`);
     }
   }
   // any neon tube can be picked: one without pictures keeps the sign on screen, and a line says so
