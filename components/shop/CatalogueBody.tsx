@@ -3,7 +3,7 @@
 import Link from "@/components/site/Link";
 import { ChevronDown } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { type MouseEvent, type ReactNode, Suspense, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type MouseEvent, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { type Filterable, type Filters, keeps, keptBySearch, shownBy, withFilter } from "@/lib/shop/catalogFilter";
 import { shopWords } from "@/lib/shop/copy/shop";
@@ -41,19 +41,52 @@ type Props = {
  * the list is first drawn (`pre`), so a shared filtered link never shows the wrong pieces.
  */
 export function CatalogueBody(props: Props) {
+  const { items, cards, emptyCta, lang, base } = props;
+  const t = shopWords[lang];
+  const x = extra[lang];
+  // Only the filter bar needs Next's search params boundary. Keeping the cards
+  // outside it lets React attach to the existing images instead of replacing them.
+  const search = useSyncExternalStore(listen, readSearch, () => null);
+  const pre = search === null;
+  const shown = shownBy(items, filters(new URLSearchParams(search ?? "")));
   return (
-    <Suspense fallback={<Body {...props} f={{}} pre />}>
-      <FromAddress {...props} />
-    </Suspense>
+    <>
+      <Suspense fallback={<Bar {...props} f={{}} pre />}>
+        <FromAddress {...props} />
+      </Suspense>
+      <section className="wrap cat-list">
+        {shown.length ? (
+          <div className="cgrid" id={pre ? "cat-grid" : undefined}>{shown.map((i) => cards[i])}</div>
+        ) : null}
+        {(!shown.length || pre) && (
+          <div className="cat-empty" id={pre ? "cat-empty" : undefined} hidden={pre && shown.length > 0} suppressHydrationWarning>
+            <p className="h2">{x.empty}</p>
+            <div className="row-links">
+              <FilterLink className="btn btn--secondary" href={base}>{x.clear}</FilterLink>
+              {emptyCta}
+            </div>
+          </div>
+        )}
+        {pre && <style id="cat-initial" />}
+        {pre && <script dangerouslySetInnerHTML={{ __html: preScript(items, items.map((_, n) => t.count(n)).concat(t.count(items.length)), x.filters) }} />}
+      </section>
+    </>
   );
+}
+
+function filters(s: Pick<URLSearchParams, "get">): Filters {
+  return { room: s.get("room") ?? undefined, budget: s.get("budget") ?? undefined, tone: s.get("tone") ?? undefined, sort: s.get("sort") ?? undefined };
 }
 
 function FromAddress(props: Props) {
   const q = useSearchParams();
+  // Also refresh the list for a Next link to a different search on this page.
+  useLayoutEffect(() => { subs.forEach((cb) => cb()); }, [q]);
   const own = useSyncExternalStore(listen, picked, () => null);
-  const s = own === null ? q : new URLSearchParams(own);
-  return <Body {...props} f={{ room: s.get("room") ?? undefined, budget: s.get("budget") ?? undefined, tone: s.get("tone") ?? undefined, sort: s.get("sort") ?? undefined }} />;
+  return <Bar {...props} f={filters(own === null ? q : new URLSearchParams(own))} />;
 }
+
+const readSearch = () => window.location.search;
 
 /*
  * The filters picked here, kept apart from Next's router. Next keeps useSearchParams in step with
@@ -118,21 +151,22 @@ function Filter({ label, value, children }: { label: string; value?: string; chi
 /**
  * The script the cached page runs as soon as its list is in the document, before the first frame:
  * the link's filters hide the pieces they leave out, set the count, the chips, the filter button
- * and the tabs. React then draws the same thing from the address and takes over.
+ * and the tabs. Temporary CSS rules leave the card nodes untouched for hydration.
+ * Removing the initial stylesheet also clears all hiding and ordering on filter changes.
  */
 function preScript(items: Item[], counts: string[], label: string) {
   const data = JSON.stringify({ i: items.map((it) => ({ r: it.rooms, m: it.min, t: it.tones })), c: counts, l: label });
   return `(function(){var d=${data.replace(/</g, "\\u003c")};var k=(${keptBySearch.toString()})(location.search,d.i);if(!k)return;` +
-    `var g=document.getElementById("cat-grid");if(!g)return;var c=g.children;for(var i=0;i<c.length;i++){var at=k.indexOf(i);if(at<0)c[i].style.display="none";else c[i].style.order=at;}` +
+    `var g=document.getElementById("cat-grid");if(!g)return;var sheet=document.getElementById("cat-initial").sheet;for(var i=0;i<g.children.length;i++){var at=k.indexOf(i);sheet.insertRule("#cat-grid>:nth-child("+(i+1)+"){"+(at<0?"display:none":"order:"+at)+"}");}` +
     `var n=document.getElementById("cat-count");if(n)n.textContent=d.c[k.length];` +
-    `if(!k.length){g.style.display="none";var e=document.getElementById("cat-empty");if(e)e.hidden=false;}` +
+    `if(!k.length){sheet.insertRule("#cat-grid{display:none}");var e=document.getElementById("cat-empty");if(e)e.hidden=false;}` +
     `var q=new URLSearchParams(location.search),on=0;document.querySelectorAll(".cat-filters .chip").forEach(function(a){var h=new URL(a.href).searchParams;` +
     `if(["room","budget","tone","sort"].some(function(x){return h.get(x)&&h.get(x)===q.get(x)})){a.setAttribute("aria-current","true");on++;}});` +
     `var b=document.querySelector(".fsheet-open");if(b&&on)b.textContent=d.l+" \u00b7 "+on;` +
     `document.querySelectorAll(".cat-tabs a").forEach(function(a){a.setAttribute("href",a.getAttribute("href").split("?")[0]+location.search);});})()`;
 }
 
-function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f, pre = false }: Props & { f: Filters; pre?: boolean }) {
+function Bar({ lang, base, tabs, rooms, items, f, pre = false }: Props & { f: Filters; pre?: boolean }) {
   const t = shopWords[lang];
   const x = extra[lang];
   const shown = shownBy(items, f);
@@ -150,48 +184,30 @@ function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f, pre = false 
   const roomList = rooms.map((r) => [r.value, r.label] as const);
 
   return (
-    <>
-      <div className="cat-bar">
-        <nav className="wrap cat-tabs" aria-label={t.title}>
-          <ul>
-            {tabs.map((tab) => (
-              <li key={tab.href}>
-                <Link href={`${tab.href}${qs}`} scroll={false} data-keep-scroll aria-current={tab.current ? "page" : undefined}>
-                  {tab.pic}<span>{tab.label}</span><sup>{tab.n}</sup>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <section className="wrap cat-filters" aria-label={x.filters}>
-          <FilterSheet label={x.filters} active={[f.room, f.budget, f.tone].filter(Boolean).length} done={shown.length ? `${x.see} ${t.count(shown.length)}` : x.close} close={x.close}>
-            <Filter label={t.room} value={named(roomList, f.room)}>{roomList.map(([v, l]) => chip("room", v, l))}</Filter>
-            <Filter label={t.budget} value={f.budget ? named(t.budgets, f.budget) : undefined}>{t.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</Filter>
-            {tones.length > 1 && <Filter label={t.tone} value={named(tones.map(([v, l]) => [v, l] as const), f.tone)}>{tones.map(([v, l, c]) => chip("tone", v, l, c))}</Filter>}
-            <Filter label={t.sort} value={named(t.sorts, f.sort)}>{t.sorts.map(([v, l]) => chip("sort", v, l))}</Filter>
-          </FilterSheet>
-          <div className="cat-count">
-            <p id={pre ? "cat-count" : undefined} aria-live="polite">{t.count(shown.length)}</p>
-            {filtered && <FilterLink className="link" href={`${base}${withFilter({ sort: f.sort }, {})}`}>{x.clear}</FilterLink>}
-          </div>
-        </section>
-      </div>
-
-      <section className="wrap cat-list">
-        {shown.length ? (
-          <div className="cgrid" id={pre ? "cat-grid" : undefined}>{shown.map((i) => cards[i])}</div>
-        ) : null}
-        {(!shown.length || pre) && (
-          <div className="cat-empty" id={pre ? "cat-empty" : undefined} hidden={pre && shown.length > 0}>
-            <p className="h2">{x.empty}</p>
-            <div className="row-links">
-              <FilterLink className="btn btn--secondary" href={base}>{x.clear}</FilterLink>
-              {emptyCta}
-            </div>
-          </div>
-        )}
-        {pre && <script dangerouslySetInnerHTML={{ __html: preScript(items, items.map((_, n) => t.count(n)).concat(t.count(items.length)), x.filters) }} />}
+    <div className="cat-bar">
+      <nav className="wrap cat-tabs" aria-label={t.title}>
+        <ul>
+          {tabs.map((tab) => (
+            <li key={tab.href}>
+              <Link href={`${tab.href}${qs}`} scroll={false} data-keep-scroll aria-current={tab.current ? "page" : undefined}>
+                {tab.pic}<span>{tab.label}</span><sup>{tab.n}</sup>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <section className="wrap cat-filters" aria-label={x.filters}>
+        <FilterSheet label={x.filters} active={[f.room, f.budget, f.tone].filter(Boolean).length} done={shown.length ? `${x.see} ${t.count(shown.length)}` : x.close} close={x.close}>
+          <Filter label={t.room} value={named(roomList, f.room)}>{roomList.map(([v, l]) => chip("room", v, l))}</Filter>
+          <Filter label={t.budget} value={f.budget ? named(t.budgets, f.budget) : undefined}>{t.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</Filter>
+          {tones.length > 1 && <Filter label={t.tone} value={named(tones.map(([v, l]) => [v, l] as const), f.tone)}>{tones.map(([v, l, c]) => chip("tone", v, l, c))}</Filter>}
+          <Filter label={t.sort} value={named(t.sorts, f.sort)}>{t.sorts.map(([v, l]) => chip("sort", v, l))}</Filter>
+        </FilterSheet>
+        <div className="cat-count">
+          <p id={pre ? "cat-count" : undefined} aria-live="polite">{t.count(shown.length)}</p>
+          {filtered && <FilterLink className="link" href={`${base}${withFilter({ sort: f.sort }, {})}`}>{x.clear}</FilterLink>}
+        </div>
       </section>
-    </>
+    </div>
   );
 }
