@@ -37,7 +37,8 @@ export function FilterSheet({ label, active, done, close, children }: {
 
   return (
     <>
-      <button ref={opener} data-early="filters" type="button" className="btn btn--secondary fsheet-open" aria-haspopup="dialog" onClick={() => ref.current?.showModal()}>
+      {/* A direct filtered link sets the button text before hydration. */}
+      <button suppressHydrationWarning ref={opener} data-early="filters" type="button" className="btn btn--secondary fsheet-open" aria-haspopup="dialog" onClick={() => ref.current?.showModal()}>
         {active > 0 ? `${label} · ${active}` : label}
       </button>
       <dialog

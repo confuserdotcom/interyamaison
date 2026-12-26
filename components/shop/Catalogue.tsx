@@ -68,7 +68,7 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
           ]}
           rooms={roomSlugs.map((r) => ({ value: r, label: ROOM_LABELS[r][lang] }))}
           items={list.map((p) => ({ slug: p.slug, rooms: p.rooms, min: minPrice(p), tones: tonesOf(p) }))}
-          cards={list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} index={i} />)}
+          cards={list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 2} index={i} />)}
           emptyCta={<ArrowLink href={`${home}/creer`}>{t.shop.customCta}</ArrowLink>}
         />
 
