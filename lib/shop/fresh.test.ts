@@ -42,7 +42,7 @@ describe("the catalogue's pictures", () => {
     }
   });
 
-  it("a piece made for one wall opens on its five views, and has a matching picture for every combination", () => {
+  it("every combination has five matching views in the same order", () => {
     for (const p of ATELIER_PRODUCTS) {
       const opening = openingConfiguration(p), g = galleryFor(p.images, opening);
       expect(g.exact, p.slug).toBe(true);
@@ -54,9 +54,12 @@ describe("the catalogue's pictures", () => {
       for (const choice of choices) {
         const gallery = galleryFor(p.images, { ...opening, choices: choice });
         expect(gallery.exact, p.slug).toBe(true);
-        expect(gallery.images[0].shot).toBe("packshot");
+        expect(gallery.images.map((i) => i.shot), p.slug).toEqual(["packshot", "angle", "macro", "profile", "room"]);
+        for (const lang of ["en", "fr"] as const) {
+          expect(new Set(gallery.images.map((i) => i.alt[lang])).size).toBe(5);
+        }
         for (const [key, value] of Object.entries(choice)) {
-          if (key !== "matter") expect(gallery.images[0].shows?.[key], p.slug).toBe(value);
+          if (key !== "matter") for (const img of gallery.images) expect(img.shows?.[key], img.src).toBe(value);
         }
       }
     }
