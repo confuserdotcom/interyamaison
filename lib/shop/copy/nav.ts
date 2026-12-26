@@ -5,6 +5,6 @@ const fr = { shop: "Catalogue", create: "Créer", photo: "J’ai une photo", ate
 
 export type NavWords = typeof fr;
 
-const en: NavWords = { shop: "Shop", create: "Create", photo: "I have a photo", atelier: "The atelier", guide: "Advice", cart: "Order", showroom: "Showroom" };
+const en: NavWords = { shop: "Catalogue", create: "Create", photo: "I have a photo", atelier: "The atelier", guide: "Advice", cart: "Order", showroom: "Showroom" };
 
 export const navWords = { fr, en };

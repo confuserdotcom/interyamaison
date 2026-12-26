@@ -223,12 +223,14 @@ async function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
   const b = await getBusiness();
   const c = p.pages.showroom;
   const hours = b.hours[lang];
+  // WhatsApp opens on every phone and computer; an e-mail link opened whatever the visitor's computer has for e-mail, or nothing
+  const wa = whatsappLink(b, c.hello) ?? mailto(b, c.subject);
   return (
     <>
       {/* the middle and right pictures are the place itself: whoever comes in must recognise it */}
       <Head h1={c.h1} lede={c.lede} photos={[AMBIANCE.samples, PHOTOS.showroom, PHOTOS.showroomLadder]} lang={lang}>
         <div className="actions">
-          <Btn href={mailto(b, c.subject)}>{c.book}</Btn>
+          <Btn href={wa} target={b.whatsapp ? "_blank" : undefined}>{c.book}</Btn>
         </div>
       </Head>
       <Block h2={c.whereH} className="visit">
@@ -244,9 +246,10 @@ async function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
         </dl>
         <p className="visit-bring">{c.bring}</p>
         <div className="actions">
-          <Btn href={mailto(b, c.subject)}>{c.book}</Btn>
+          <Btn href={wa} target={b.whatsapp ? "_blank" : undefined}>{c.book}</Btn>
           {b.mapsUrl && <Btn variant="secondary" href={b.mapsUrl} target="_blank">{c.directions}</Btn>}
         </div>
+        <p className="visit-or"><span>{c.or}</span>{b.phones.map((n) => <a key={n} className="link" href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>)}<a className="link" href={mailto(b, c.subject)}>{b.email}</a></p>
       </Block>
       <PicCards id="what-h" h2={c.whatH} sub={c.archSub} lang={lang} note items={[AMBIANCE.plans, roomPhotos["salle-de-bain"][0], AMBIANCE.drawing].map((photo, i) => ({ photo, ...c.what[i] }))} />
       <Cta p={p} lang={lang} subject={c.subject} />

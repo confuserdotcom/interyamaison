@@ -41,11 +41,17 @@ function arabic(table: string, line: string): Ink {
  */
 export const neonLines = (text: string) => text.normalize("NFC").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
 
+/** each line of the sign with its ink: its width, and how far it goes above and below its baseline, in 1/100 of the letters' size */
+export const lineInks = (font: NeonFont, text: string): (Ink & { text: string })[] => neonLines(text).map((l) => ({
+  text: l,
+  ...(isArabicFont(font)
+    ? arabic(ARABIC_METRICS[font as keyof typeof ARABIC_METRICS], neonText(font, l))
+    : latin(METRICS[font as keyof typeof METRICS], l)),
+}));
+
 /** the room the words, and the shape beside them, take: width and height in 1/100 of the letters' size */
 export function wordsBox(font: NeonFont, text: string, icon: boolean): { w: number; h: number } | null {
-  const lines = neonLines(text).map((l) => isArabicFont(font)
-    ? arabic(ARABIC_METRICS[font as keyof typeof ARABIC_METRICS], neonText(font, l))
-    : latin(METRICS[font as keyof typeof METRICS], l));
+  const lines = lineInks(font, text);
   if (!lines.length) return null;
   let h = lines[0].up;
   for (let i = 1; i < lines.length; i++) h += Math.max(LAYOUT.line, lines[i - 1].down + lines[i].up + LAYOUT.between);

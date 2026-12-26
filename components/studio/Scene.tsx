@@ -436,16 +436,18 @@ function Flat({ reason, children }: { reason: FlatReason; children: ReactNode })
  * The Canvas's own `fallback` prop is not enough: it is content inside the <canvas> element,
  * shown only by browsers with no canvas at all, and always mounted otherwise.
  */
-class SceneGuard extends Component<{ fallback: ReactNode; children: ReactNode }, { reason: FlatReason | null }> {
+class SceneGuard extends Component<{ fallback: ReactNode; children: ReactNode; /** another, lighter try before giving up; null once it was made */ again: (() => void) | null }, { reason: FlatReason | null }> {
   state: { reason: FlatReason | null } = { reason: null };
   static getDerivedStateFromError(e: unknown) {
     return { reason: /webgl/i.test(String((e as Error)?.message ?? e)) ? "no_webgl" : "scene_error" } as const;
   }
   componentDidCatch(e: unknown) {
+    this.props.again?.();
     if (this.state.reason === "no_webgl" || !process.env.NEXT_PUBLIC_SENTRY_DSN) return;
     import("@sentry/nextjs").then((Sentry) => Sentry.captureException(e)).catch(() => { /* reporting must not break the page */ });
   }
   render() {
+    if (this.state.reason && this.props.again) return null;
     return this.state.reason ? <Flat reason={this.state.reason}>{this.props.fallback}</Flat> : this.props.children;
   }
 }
@@ -624,28 +626,35 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const door = useSyncExternalStore(onDoor, doorState);
   const shut = door !== null && door !== "open";
   const [life, setLife] = useState(0);
+  // The view that would not start gets a second try that asks the graphics card for the least: no
+  // smoothing, no shadows, no preference for the fast card, the lowest step for good. Some old or
+  // blocked drivers refuse the first and accept the second.
+  const [safe, setSafe] = useState(false);
   useEffect(() => { if (tier !== null) fieldStats.tier(tier); }, [tier]);
   useEffect(() => { if (setShown) fieldStats.set(); }, [setShown]);
   if (lost) return (
     <>
       <Flat reason="context_lost">{fallback}</Flat>
-      {retry && <button type="button" className="chip studio-retry" onClick={() => { setLost(false); setLife((n) => n + 1); }}><span>{retry}</span></button>}
+      {retry && <button type="button" className="chip studio-retry" onClick={() => { setLost(false); setSafe(true); setLife((n) => n + 1); }}><span>{retry}</span></button>}
     </>
   );
 
   return (
-    <SceneGuard key={life} fallback={fallback}>
+    <SceneGuard key={life} fallback={fallback} again={safe ? null : () => { setSafe(true); setLife((n) => n + 1); }}>
       <Canvas
         key={life}
         // drawn only when something changes: a still room costs the device nothing (battery, heat)
         frameloop="demand"
         onCreated={({ gl }) => {
+          // reading each shader's log makes the page wait for the graphics card, one shader at a time; the logs are for us
+          gl.debug.checkShaderErrors = process.env.NODE_ENV === "development";
           // start on the step this device can hold, before the first frame; the monitor moves it from there
           // a test can pin a step before the page loads (window.__studioTier, scripts/e2e/budget.mjs)
           const pin = (window as unknown as { __studioTier?: number }).__studioTier;
           const device = readDevice(gl.getContext());
-          const start = pin === 0 || pin === 1 || pin === 2 ? pin : startTier(device);
-          if (start === pin) setPinned(true);
+          const start = pin === 0 || pin === 1 || pin === 2 ? pin : safe ? 0 : startTier(device);
+          // a weak computer stays on the lowest step: trying the next one costs it a long stall each time
+          if (start === pin || safe || (start === 0 && !device.touch)) setPinned(true);
           setTier(start);
           fieldStats.tier(start, true);
           const steps = setSteps(QUALITY[start].setLod, device.touch);
@@ -654,8 +663,8 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           const c = gl.domElement;
           c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
         }}
-        shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
-        gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
+        shadows={safe ? false : "soft"} dpr={[1, q.dpr]}
+        gl={{ antialias: !safe, powerPreference: safe ? "default" : "high-performance", toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
         camera={{ position: [Math.min(opening.position[0], width / 2 - 0.3), opening.position[1], Math.min(opening.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
       >
         <RoomSize.Provider value={roomM}>

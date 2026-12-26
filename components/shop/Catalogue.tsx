@@ -1,7 +1,10 @@
 import { Woodwork } from "@/components/looks/Woodwork";
+import { Btn } from "@/components/site/Btn";
+import { Pic } from "@/components/site/Pic";
 import { Title } from "@/components/site/Title";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
+import { tonesOf } from "@/lib/shop/tones";
 import { shopCopy } from "@/lib/shop/copy";
 import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import { categoryFacts, categorySeo } from "@/lib/seoCopy";
@@ -39,9 +42,14 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
         itemListLd(here?.name[lang] ?? t.nav.shop, list.map((p) => ({ name: p.name, path: `${home}/produit/${p.slug}` }))),
       ]) }} />
       <header className="cat-hero">
+        {/* the film shows mirrors: another family opens on its own picture, laid over it */}
+        {here && here.id !== "miroirs" && (
+          <span className="cat-own" aria-hidden="true"><Pic src={here.cover.src} alt="" w={here.cover.w} h={here.cover.h} sizes="100vw" priority /><span className="cat-hero-scrim" /></span>
+        )}
         <div className="wrap cat-hero-in">
           <Title as="h1" lines={[here ? here.name[lang] : t.shop.title]} eyebrow={here ? t.shop.title : "Interya"} tone="light" signature />
           <p className="lede">{here ? here.line[lang] : t.shop.lede}</p>
+          {cat === "bois" && <Btn variant="text" className="cat-hero-go" href="#entree">{lang === "fr" ? "Composer mon mur" : "Compose my wall"} <span aria-hidden="true">↓</span></Btn>}
         </div>
       </header>
 
@@ -51,15 +59,15 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
           base={base}
           tabs={[
             { href: `${home}/catalogue`, label: t.shop.all, n: all.length, current: !cat },
-            ...CATEGORIES.map((c) => ({ href: `${home}/catalogue/${c.id}`, label: c.name[lang], n: all.filter((p) => p.category === c.id).length, current: cat === c.id })),
+            ...CATEGORIES.map((c) => ({ href: `${home}/catalogue/${c.id}`, label: c.name[lang], n: all.filter((p) => p.category === c.id).length, current: cat === c.id, pic: <Pic className="cat-tab-pic" src={c.cover.src} alt="" w={c.cover.w} h={c.cover.h} sizes="48px" /> })),
           ]}
           rooms={roomSlugs.map((r) => ({ value: r, label: ROOM_LABELS[r][lang] }))}
-          items={list.map((p) => ({ slug: p.slug, rooms: p.rooms, min: minPrice(p) }))}
+          items={list.map((p) => ({ slug: p.slug, rooms: p.rooms, min: minPrice(p), tones: tonesOf(p) }))}
           cards={list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} index={i} />)}
           emptyCta={<ArrowLink href={`${home}/creer`}>{t.shop.customCta}</ArrowLink>}
         />
 
-        {/* the wall composed on the page; after the list, so a phone still shows pieces first (CON-370) */}
+        {/* the wall composed on the page, right after the list: a phone still shows pieces first (CON-370) */}
         {cat === "bois" && <Woodwork lang={lang} />}
 
         <RecentlySeen lang={lang} />

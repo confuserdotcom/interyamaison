@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { fontVars } from "@/lib/fonts";
 import { ArchDefs } from "@/components/brand/ArchDefs";
 import { BusinessLd } from "@/components/BusinessLd";
-import { MotionLoader } from "@/components/motion/MotionLoader";
+import { BackTop } from "@/components/site/BackTop";
 import { PageFade } from "@/components/motion/PageFade";
 import { PressThrough } from "@/components/motion/PressThrough";
 import { Reveal } from "@/components/motion/Reveal";
@@ -30,6 +30,9 @@ import "../galerie.css";
 // interya.ma/anything ended on Next's bare black screen (CON-446).
 
 export const generateStaticParams = () => locales.map((lang) => ({ lang }));
+
+// the browser's own bar takes the page's ground, in light and in dark (app/galerie.css)
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#eeebe6" }, { media: "(prefers-color-scheme: dark)", color: "#1c1410" }] };
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -58,7 +61,7 @@ export default async function Layout({ children, params }: { children: ReactNode
       <body>
         <ArchDefs />
         <PageFade>{children}</PageFade>
-        <MotionLoader />
+        <BackTop lang={lang as Locale} />
         <PressThrough />
         <Reveal />
         <VisitCount />

@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "@/components/site/Link";
+import { ChevronDown } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { type MouseEvent, type ReactNode, Suspense, useSyncExternalStore } from "react";
-import { type Filterable, type Filters, keeps, keptBySearch, withFilter } from "@/lib/shop/catalogFilter";
+import { type MouseEvent, type ReactNode, Suspense, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
+import { type Filterable, type Filters, keeps, keptBySearch, shownBy, withFilter } from "@/lib/shop/catalogFilter";
 import { shopWords } from "@/lib/shop/copy/shop";
+import { TONES } from "@/lib/shop/tones";
 import type { Locale } from "@/lib/site";
 import { FilterSheet } from "./FilterSheet";
 
@@ -13,7 +16,7 @@ const extra = {
   en: { empty: "Nothing in this combination", clear: "Clear filters", filters: "Filters", see: "See", close: "Close the filters" },
 };
 
-export type Tab = { href: string; label: string; n: number; current: boolean };
+export type Tab = { href: string; label: string; n: number; current: boolean; /** a small picture of the family, drawn on the server */ pic?: ReactNode };
 export type Item = Filterable & { slug: string };
 
 type Props = {
@@ -49,7 +52,7 @@ function FromAddress(props: Props) {
   const q = useSearchParams();
   const own = useSyncExternalStore(listen, picked, () => null);
   const s = own === null ? q : new URLSearchParams(own);
-  return <Body {...props} f={{ room: s.get("room") ?? undefined, budget: s.get("budget") ?? undefined }} />;
+  return <Body {...props} f={{ room: s.get("room") ?? undefined, budget: s.get("budget") ?? undefined, tone: s.get("tone") ?? undefined, sort: s.get("sort") ?? undefined }} />;
 }
 
 /*
@@ -72,7 +75,7 @@ function listen(cb: () => void) {
 const picked = () => (last !== null && last === here() ? window.location.search : null);
 
 /** a link that changes the filters in place: the address is rewritten, the page stays */
-function FilterLink({ href, className, current, children }: { href: string; className?: string; current?: boolean; children: ReactNode }) {
+function FilterLink({ href, className, current, n, children }: { href: string; className?: string; current?: boolean; /** how many pieces it would leave */ n?: number; children: ReactNode }) {
   const go = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
@@ -80,7 +83,36 @@ function FilterLink({ href, className, current, children }: { href: string; clas
     last = here();
     subs.forEach((cb) => cb());
   };
-  return <a className={className} href={href} onClick={go} aria-current={current ? "true" : undefined}>{children}</a>;
+  return <a className={className} href={href} onClick={go} data-n={n} aria-current={current ? "true" : undefined}>{children}</a>;
+}
+
+/**
+ * One filter: on a wide screen a button that says what is picked and opens its choices under it; in a
+ * phone's sheet the choices are simply there, under their name (the button is put away by the styles).
+ */
+function Filter({ label, value, children }: { label: string; value?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  useEarlyTaps(button);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("focusin", away); document.removeEventListener("keydown", key); };
+  }, [open]);
+  return (
+    <div ref={box} className="cat-group" data-open={open || undefined} data-on={value ? "" : undefined}>
+      <span className="tag cat-group-name">{label}</span>
+      <button ref={button} data-early="" type="button" className="cat-pick" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        {label}{value && <b>{value}</b>}<ChevronDown aria-hidden="true" strokeWidth={1.25} />
+      </button>
+      <div id={id} className="cat-choices"><div className="chips">{children}</div></div>
+    </div>
+  );
 }
 
 /**
@@ -89,13 +121,13 @@ function FilterLink({ href, className, current, children }: { href: string; clas
  * and the tabs. React then draws the same thing from the address and takes over.
  */
 function preScript(items: Item[], counts: string[], label: string) {
-  const data = JSON.stringify({ i: items.map((it) => ({ r: it.rooms, m: it.min })), c: counts, l: label });
+  const data = JSON.stringify({ i: items.map((it) => ({ r: it.rooms, m: it.min, t: it.tones })), c: counts, l: label });
   return `(function(){var d=${data.replace(/</g, "\\u003c")};var k=(${keptBySearch.toString()})(location.search,d.i);if(!k)return;` +
-    `var g=document.getElementById("cat-grid");if(!g)return;var c=g.children;for(var i=0;i<c.length;i++)if(k.indexOf(i)<0)c[i].style.display="none";` +
+    `var g=document.getElementById("cat-grid");if(!g)return;var c=g.children;for(var i=0;i<c.length;i++){var at=k.indexOf(i);if(at<0)c[i].style.display="none";else c[i].style.order=at;}` +
     `var n=document.getElementById("cat-count");if(n)n.textContent=d.c[k.length];` +
     `if(!k.length){g.style.display="none";var e=document.getElementById("cat-empty");if(e)e.hidden=false;}` +
     `var q=new URLSearchParams(location.search),on=0;document.querySelectorAll(".cat-filters .chip").forEach(function(a){var h=new URL(a.href).searchParams;` +
-    `if((h.get("room")&&h.get("room")===q.get("room"))||(h.get("budget")&&h.get("budget")===q.get("budget"))){a.setAttribute("aria-current","true");on++;}});` +
+    `if(["room","budget","tone","sort"].some(function(x){return h.get(x)&&h.get(x)===q.get(x)})){a.setAttribute("aria-current","true");on++;}});` +
     `var b=document.querySelector(".fsheet-open");if(b&&on)b.textContent=d.l+" \u00b7 "+on;` +
     `document.querySelectorAll(".cat-tabs a").forEach(function(a){a.setAttribute("href",a.getAttribute("href").split("?")[0]+location.search);});})()`;
 }
@@ -103,13 +135,19 @@ function preScript(items: Item[], counts: string[], label: string) {
 function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f, pre = false }: Props & { f: Filters; pre?: boolean }) {
   const t = shopWords[lang];
   const x = extra[lang];
-  const shown = items.map((it, i) => (keeps(it, f) ? i : -1)).filter((i) => i >= 0);
-  const filtered = Boolean(f.room || f.budget);
+  const shown = shownBy(items, f);
+  const filtered = Boolean(f.room || f.budget || f.tone);
   const qs = withFilter(f, {});
-  const chip = (key: keyof Filters, value: string, label: string) => {
+  /** a choice says how many pieces it would leave with the other filters as they are; one that leaves none is not offered */
+  const chip = (key: keyof Filters, value: string, label: string, swatch?: string) => {
     const on = f[key] === value;
-    return <FilterLink key={value} className="chip" href={`${base}${withFilter(f, { [key]: on ? undefined : value })}`} current={on}>{label}</FilterLink>;
+    const n = key === "sort" ? undefined : items.filter((it) => keeps(it, { ...f, [key]: value })).length;
+    if (n === 0 && !on) return null;
+    return <FilterLink key={value} className="chip" href={`${base}${withFilter(f, { [key]: on ? undefined : value })}`} current={on} n={n}>{swatch && <i className="chip-dot" style={{ background: swatch }} aria-hidden="true" />}{label}</FilterLink>;
   };
+  const named = (list: readonly (readonly [string, string])[], v?: string) => list.find(([id]) => id === v)?.[1];
+  const tones = TONES.map((o) => [o.id, o.label[lang], o.swatch] as const).filter(([id]) => items.some((it) => it.tones?.includes(id)));
+  const roomList = rooms.map((r) => [r.value, r.label] as const);
 
   return (
     <>
@@ -119,30 +157,25 @@ function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f, pre = false 
             {tabs.map((tab) => (
               <li key={tab.href}>
                 <Link href={`${tab.href}${qs}`} scroll={false} data-keep-scroll aria-current={tab.current ? "page" : undefined}>
-                  {tab.label}<sup>{tab.n}</sup>
+                  {tab.pic}<span>{tab.label}</span><sup>{tab.n}</sup>
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
+        <section className="wrap cat-filters" aria-label={x.filters}>
+          <FilterSheet label={x.filters} active={[f.room, f.budget, f.tone].filter(Boolean).length} done={shown.length ? `${x.see} ${t.count(shown.length)}` : x.close} close={x.close}>
+            <Filter label={t.room} value={named(roomList, f.room)}>{roomList.map(([v, l]) => chip("room", v, l))}</Filter>
+            <Filter label={t.budget} value={f.budget ? named(t.budgets, f.budget) : undefined}>{t.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</Filter>
+            {tones.length > 1 && <Filter label={t.tone} value={named(tones.map(([v, l]) => [v, l] as const), f.tone)}>{tones.map(([v, l, c]) => chip("tone", v, l, c))}</Filter>}
+            <Filter label={t.sort} value={named(t.sorts, f.sort)}>{t.sorts.map(([v, l]) => chip("sort", v, l))}</Filter>
+          </FilterSheet>
+          <div className="cat-count">
+            <p id={pre ? "cat-count" : undefined} aria-live="polite">{t.count(shown.length)}</p>
+            {filtered && <FilterLink className="link" href={`${base}${withFilter({ sort: f.sort }, {})}`}>{x.clear}</FilterLink>}
+          </div>
+        </section>
       </div>
-
-      <section className="wrap cat-filters" aria-label={x.filters}>
-        <FilterSheet label={x.filters} active={[f.room, f.budget].filter(Boolean).length} done={shown.length ? `${x.see} ${t.count(shown.length)}` : x.close} close={x.close}>
-          <div className="cat-group">
-            <span className="tag">{t.room}</span>
-            <div className="chips">{rooms.map((r) => chip("room", r.value, r.label))}</div>
-          </div>
-          <div className="cat-group">
-            <span className="tag">{t.budget}</span>
-            <div className="chips">{t.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</div>
-          </div>
-        </FilterSheet>
-        <div className="cat-count">
-          <p id={pre ? "cat-count" : undefined} aria-live="polite">{t.count(shown.length)}</p>
-          {filtered && <FilterLink className="link" href={base}>{x.clear}</FilterLink>}
-        </div>
-      </section>
 
       <section className="wrap cat-list">
         {shown.length ? (

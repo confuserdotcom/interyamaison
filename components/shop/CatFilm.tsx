@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { FILM } from "@/lib/shop/opening";
 import { useQuietVideo } from "./useQuietVideo";
@@ -14,7 +15,8 @@ import { useQuietVideo } from "./useQuietVideo";
 export function CatFilm() {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  useQuietVideo(ref, FILM.video);
+  // under another family's own picture nobody sees it: it waits there, and carries on from where it was
+  useQuietVideo(ref, FILM.video, /\/catalogue\/(?!miroirs)/.test(usePathname() ?? ""));
   return (
     <video
       ref={ref} className="cat-film" data-film data-playing={playing || undefined} width={FILM.w} height={FILM.h}

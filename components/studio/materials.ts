@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { loadPicture } from "./picture";
 
 /**
  * The real finishes: scanned oak and walnut veneer, brushed metal and a
@@ -30,10 +31,9 @@ const pending = new Map<"studio" | FinishId, Promise<unknown>>();
 function loadPart(gl: THREE.WebGLRenderer, id: "studio" | FinishId): Promise<unknown> {
   let p = pending.get(id);
   if (p) return p;
-  const tl = new THREE.TextureLoader();
   const aniso = gl.capabilities.getMaxAnisotropy();
   const tex = (name: string, color: boolean, turn: boolean) =>
-    tl.loadAsync(`${BASE}${name}.webp`).then((t) => {
+    loadPicture(`${BASE}${name}.webp`).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       t.anisotropy = Math.min(8, aniso);
@@ -224,10 +224,9 @@ export type ShellScan = "floor-herringbone" | "floor-oak" | "floor-terrazzo" | "
 const scans = new Map<ShellScan, Promise<Finish>>();
 
 function loadScan(gl: THREE.WebGLRenderer, id: ShellScan): Promise<Finish> {
-  const tl = new THREE.TextureLoader();
   const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
   const tex = (suffix: string, color: boolean) =>
-    tl.loadAsync(`${BASE}${id}-${suffix}.webp`).then((t) => {
+    loadPicture(`${BASE}${id}-${suffix}.webp`).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       t.anisotropy = aniso;

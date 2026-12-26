@@ -49,9 +49,8 @@ export default async function Page({ params }: Props) {
         <ol className="create-grid">
           {items.map(({ cat, k, href, from }, i) => (
             <li key={k}>
-              <a href={href} className="create-card" data-cursor="view">
+              <a href={href} className="create-card">
                 <Pic src={cat.cover.src} alt="" w={cat.cover.w} h={cat.cover.h} sizes="(min-width:1025px) 20vw, 50vw" priority={i < 2} />
-                <span className="tag">{String(i + 1).padStart(2, "0")}</span>
                 <span className="create-name">{types[k]}</span>
                 <span className="create-line">{cat.line[lang]}</span>
                 <span className="create-from">{c.from} {mad(from, lang)} · {c.start} →</span>

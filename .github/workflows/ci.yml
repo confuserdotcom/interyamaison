@@ -55,6 +55,8 @@ jobs:
              node scripts/e2e/studio-phone.mjs $U
              node scripts/e2e/studio-hand.mjs $U 390 844
              node scripts/e2e/studio-hand.mjs $U 1440 900
+             node scripts/e2e/comforts.mjs $U 390 844 en
+             node scripts/e2e/comforts.mjs $U 1440 900 fr
              node scripts/e2e/favourites.mjs $U 390 844 fr
              node scripts/e2e/favourites.mjs $U 1440 900 en
              node scripts/e2e/openings.mjs $U 390 844 fr

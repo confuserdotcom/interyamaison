@@ -8,6 +8,7 @@ import { type Panel, type Wall, type Wood, finishColour, finishPaint, footOf } f
 import { type Front, type Rect, frontStyle, layout } from "@/lib/boiserie/layout";
 import { lattice } from "@/lib/mashrabiya";
 import { SLAT, SLAT_GAP } from "@/lib/placement";
+import { loadPicture } from "./picture";
 
 /** cm: how far each kind of piece comes out from the wall */
 const DEPTH: Record<Wall["work"], number> = { entree: 32, mur: 16, tv: 40, lit: 38, niche: 16, biblio: 34, bureau: 58, commode: 45, dressing: 58, vasque: 46, cuisine: 58, separation: 24 };
@@ -201,7 +202,7 @@ function useFinish(wood: Wood) {
     let live = true;
     let p = textures.get(src);
     if (!p) {
-      p = new THREE.TextureLoader().loadAsync(src).then((t) => { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
+      p = loadPicture(src).then((t) => { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
       textures.set(src, p);
     }
     p.then((map) => { if (live) { setGot({ src, map }); invalidate(); } }, () => textures.delete(src));

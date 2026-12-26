@@ -158,7 +158,7 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
           {o && <LineList lines={o.lines} lang={lang} editable={false} link3d />}
           {o && <p className="done-note" data-delivery={o.totals.delivery}>{t.cart.delivery} : {o.totals.delivery ? mad(o.totals.delivery, lang) : t.cart.free}</p>}
           {o && <p className="done-total">{t.cart.total} : <b>{o.totals.estimate ? "≈ " : ""}{mad(o.totals.total, lang)}</b></p>}
-          <Btn variant="text" href={`/${lang}/catalogue`}>{t.done.another}</Btn>
+          <Btn variant="secondary" className="done-more" href={`/${lang}/catalogue`}>{t.done.another}</Btn>
         </section>
       </div>
     </div>

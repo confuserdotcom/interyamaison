@@ -18,6 +18,8 @@ const REST_MS = 250;
 const SLOW = 40, FAST = 55;
 /** a step that was too heavy this many times is not tried again */
 const TRIES = 2;
+/** so slow that waiting for the whole decision would be a second and a half of stutter: this many measures in a row are enough */
+const CRAWL = 18, CRAWLS = 3;
 
 export class FrameRate {
   private start = NaN;
@@ -44,6 +46,12 @@ export class FrameRate {
     this.samples.push((this.count / took) * 1000);
     this.start = now;
     this.count = 0;
+    const crawling = this.samples.length >= CRAWLS && this.samples.slice(-CRAWLS).every((f) => f < CRAWL);
+    if (crawling && step > 0) {
+      this.samples = [];
+      this.failed[step] = (this.failed[step] ?? 0) + 1;
+      return step - 1;
+    }
     if (this.samples.length < SAMPLES) return step;
     const slow = this.samples.filter((f) => f < SLOW).length, fast = this.samples.filter((f) => f >= FAST).length;
     this.samples = [];

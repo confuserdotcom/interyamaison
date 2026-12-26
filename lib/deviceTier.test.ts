@@ -14,6 +14,10 @@ describe("start tier", () => {
     ["ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)", 0],
     ["ANGLE (Intel, Intel(R) HD Graphics 520 Direct3D11 vs_5_0 ps_5_0, D3D11)", 0],
     ["ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)", 0],
+    ["ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)", 0],
+    ["ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)", 0],
+    ["ANGLE (Intel, Intel(R) Iris(R) Plus Graphics 640 Direct3D11 vs_5_0 ps_5_0, D3D11)", 0],
+    ["ANGLE (NVIDIA, NVIDIA GeForce MX150 Direct3D11 vs_5_0 ps_5_0, D3D11)", 0],
     ["", 1],
   ])("desktop %s → %i", (gpu, tier) => {
     expect(startTier({ gpu, ...desk })).toBe(tier);
@@ -37,5 +41,11 @@ describe("start tier", () => {
   it("little memory or a few cores on a phone means the lowest step", () => {
     expect(startTier({ gpu: "Apple GPU", cores: 8, memory: 2, touch: false })).toBe(0);
     expect(startTier({ gpu: "Adreno (TM) 740", cores: 4, memory: 0, touch: true })).toBe(0);
+  });
+
+  it("so does a computer with four threads or 4 GB", () => {
+    expect(startTier({ gpu: "", cores: 4, memory: 8, touch: false })).toBe(0);
+    expect(startTier({ gpu: "", cores: 8, memory: 4, touch: false })).toBe(0);
+    expect(startTier({ gpu: "Apple GPU", cores: 4, memory: 0, touch: false })).toBe(2);
   });
 });

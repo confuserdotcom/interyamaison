@@ -182,7 +182,7 @@ export function Tabs<T extends string>({ label, tabs, value, onPick }: {
   return (
     <div className="tabs">
       <div role="tablist" aria-label={label} className="tab-list">
-        {tabs.map((t, i) => (
+        {tabs.map((t) => (
           <button
             key={t.id} id={`tab-${t.id}`} type="button" role="tab" className="tab"
             aria-selected={t.id === value} aria-controls={`tabpanel-${t.id}`} tabIndex={t.id === value ? 0 : -1}
@@ -194,7 +194,7 @@ export function Tabs<T extends string>({ label, tabs, value, onPick }: {
               go(to);
             }}
           >
-            {t.icon}<span className="tab-name"><span className="tab-n" aria-hidden="true">{i + 1}</span>{t.title}</span>
+            {t.icon}<span className="tab-name">{t.title}</span>
           </button>
         ))}
       </div>

@@ -70,7 +70,7 @@ check(await b.wait("!document.activeViewTransition", 15000), `${tag}: the page f
 // the list follows the address only once React has drawn it from there: #cat-grid marks the
 // fallback the built page carries (CatalogueBody's \`pre\`), and must be gone by now
 const drawn = await b.wait(`!document.getElementById("cat-grid")`, 10000);
-const state = await b.ev(`JSON.stringify({ grid: !!document.getElementById("cat-grid"), lenis: document.documentElement.className, y: scrollY, nav: document.documentElement.hasAttribute("data-nav"), vt: !!document.activeViewTransition })`);
+const state = await b.ev(`JSON.stringify({ grid: !!document.getElementById("cat-grid"), y: scrollY, nav: document.documentElement.hasAttribute("data-nav"), vt: !!document.activeViewTransition })`);
 check(drawn, `${tag}: React draws the list from the address (${state})`);
 const all = await cards();
 check(all > 0 && (await count()).startsWith(String(all)), `${tag}: all pieces listed, and counted (${all}, "${await count()}")`);

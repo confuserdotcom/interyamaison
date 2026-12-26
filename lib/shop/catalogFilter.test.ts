@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetBounds, keeps, keptBySearch, withFilter } from "./catalogFilter";
+import { budgetBounds, keeps, keptBySearch, shownBy, withFilter } from "./catalogFilter";
 
 const p = (rooms: string[], min: number) => ({ rooms, min });
 
@@ -41,10 +41,10 @@ describe("catalogue filters", () => {
 
 describe("the filter the cached page runs before its first frame", () => {
   const items = [
-    { rooms: ["salon", "entree"], min: 1490 }, { rooms: ["chambre"], min: 890 }, { rooms: ["salon"], min: 2490 },
-    { rooms: [], min: 1000 }, { rooms: ["sdb", "salon"], min: 1999 }, { rooms: ["bureau"], min: 2000 },
+    { rooms: ["salon", "entree"], min: 1490, tones: ["laiton"] }, { rooms: ["chambre"], min: 890, tones: ["noir", "laiton"] }, { rooms: ["salon"], min: 2490, tones: [] },
+    { rooms: [], min: 1000 }, { rooms: ["sdb", "salon"], min: 1999, tones: ["noir"] }, { rooms: ["bureau"], min: 2000, tones: ["noir"] }, { rooms: ["salon"], min: 0, tones: ["noir"] },
   ];
-  const short = items.map((p) => ({ r: p.rooms, m: p.min }));
+  const short = items.map((p) => ({ r: p.rooms, m: p.min, t: p.tones }));
 
   it("asks for nothing without a filter", () => {
     expect(keptBySearch("", short)).toBeNull();
@@ -53,12 +53,16 @@ describe("the filter the cached page runs before its first frame", () => {
 
   it("keeps exactly what the page keeps once its script runs", () => {
     for (const room of [undefined, "salon", "chambre", "nowhere"]) {
-      for (const budget of [undefined, "0-1000", "1000-2000", "2000-", "abc"]) {
-        const search = withFilter({ room, budget }, {});
-        const want = items.map((p, i) => (keeps(p, { room, budget }) ? i : -1)).filter((i) => i >= 0);
-        expect(keptBySearch(search, short) ?? items.map((_, i) => i), search).toEqual(want);
+      for (const budget of [undefined, "0-1000", "1000-2000", "2000-", "abc"]) for (const tone of [undefined, "noir", "rien"]) for (const sort of [undefined, "low", "high", "abc"]) {
+        const f = { room, budget, tone, sort }, search = withFilter(f, {});
+        expect(keptBySearch(search, short) ?? items.map((_, i) => i), search).toEqual(shownBy(items, f));
       }
     }
+  });
+
+  it("sorts by price, a piece on quote last either way", () => {
+    expect(shownBy(items, { sort: "low" })).toEqual([1, 3, 0, 4, 5, 2, 6]);
+    expect(shownBy(items, { sort: "high" })).toEqual([2, 5, 4, 0, 3, 1, 6]);
   });
 
   it("is self-contained, so it can be written into the page as a script", () => {

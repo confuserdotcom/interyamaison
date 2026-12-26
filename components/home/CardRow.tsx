@@ -123,7 +123,7 @@ export function CardRow({ label, prev, next, pause, play, endless = false, child
   const cards = Children.toArray(children);
   return (
     <div className="card-row-wrap">
-      <div ref={row} className="card-row" role="region" aria-label={label} tabIndex={0} data-lenis-prevent-horizontal="" data-loop={loop ? "" : undefined}>
+      <div ref={row} className="card-row" role="region" aria-label={label} tabIndex={0} data-loop={loop ? "" : undefined}>
         {cards}
         {loop && cards.map((c, i) => (
           <div key={`copy-${i}`} className="card-row-copy" aria-hidden="true" inert data-loop-copy={i === 0 ? "" : undefined}>{c}</div>

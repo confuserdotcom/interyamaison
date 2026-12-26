@@ -164,7 +164,7 @@ html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s va
 .home-atelier .atelier-copy .title { margin-bottom: 24px; }
 .home-atelier .atelier-promise { color: color-mix(in srgb, var(--tadelakt) 72%, transparent); }
 .home-atelier .btn--primary { background: var(--tadelakt); border-color: var(--tadelakt); color: var(--cedar); }
-.home-atelier .btn--primary:hover { background: var(--paper); border-color: var(--paper); }
+.home-atelier .btn--primary:hover { background: #fff; border-color: #fff; }
 .home-atelier + .home-reviews { padding-top: var(--section); }
 .atelier-a, .atelier-b { overflow: hidden; }
 .home-head { align-items: flex-end; }

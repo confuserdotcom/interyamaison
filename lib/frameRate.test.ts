@@ -37,6 +37,10 @@ describe("the quality step follows the frame rate (CON-261)", () => {
     expect(run(1, (s) => (s === 2 ? 25 : 60), 300)).toEqual([1, 2, 1, 2, 1]);
   });
 
+  it("a device that crawls goes down in under a second and a half, not after two and a half (12 frames a second)", () => {
+    expect(run(2, (s) => (s === 2 ? 12 : 50), 1.4)).toEqual([2, 1]);
+  });
+
   it("one slow moment changes nothing", () => {
     const rate = new FrameRate(2);
     let now = 0;

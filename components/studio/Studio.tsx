@@ -210,7 +210,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
       onRefine={setRefining}
       others={st.otherViews} hand={h}
       label={piece ? s.view3dPiece(s.rooms[spec.room], sc.types[kind]) : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
-      fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} others={st.otherBoxes} note={s.noWebgl} />} retry={pl.pos.retry}
+      fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} others={st.otherViews} image={pieceImage} note={s.noWebgl} help={s.noWebglHelp} />} retry={pl.pos.retry}
     />
   );
   const scene = sceneWith(hand);
@@ -277,7 +277,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   return (
     <div className="studio" data-sheet={sheet}>
       <div
-        className="studio-view" data-lenis-prevent ref={viewRef} data-moving={moving || undefined} data-used={used || undefined}
+        className="studio-view" ref={viewRef} data-moving={moving || undefined} data-used={used || undefined}
         tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined}
       >
         {held ?? scene}

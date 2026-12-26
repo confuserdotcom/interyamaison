@@ -51,7 +51,7 @@ check(await b.ev(`[...document.querySelectorAll('.fade img[data-at="top"]')].eve
 
 await b.go(`${base}/${lang}/catalogue/bois`, { wait: 1800 });
 await see(".looks-trio"); await sleep(1500);
-check(await b.ev(`!!${q(".looks-walls")} && [...document.querySelectorAll('.looks-trio img')].filter((i) => i.complete && i.naturalWidth).length >= 2`), `${tag}: the woodwork page shows them too, with three more pieces`);
+check(await b.ev(`[...document.querySelectorAll('.looks-trio img')].filter((i) => i.complete && i.naturalWidth).length >= 2`), `${tag}: the woodwork page shows three more pieces`);
 await shot("trio", ".looks-trio");
 check(b.errors.filter((e) => !/_vercel/.test(e)).length === 0, `${tag}: no script errors ${b.errors[0] ?? ""}`);
 // the way into the 3D studio, and before/after, on the home page (CON-452)
