@@ -785,6 +785,12 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .cat-hero { position: relative; display: grid; align-items: end; min-height: 320px; color: var(--tadelakt); } /* the same for every family, so the tabs and the film never move from one to the next */
 .cat-own { position: absolute; inset: 0; overflow: hidden; }
 .cat-own .pic { --ar: auto; height: 100%; }
+/* Keep the subject in the shallow catalogue crop, including with motion off. */
+.cat-own[data-cover="neons"] img { object-position: 50% 24%; }
+.cat-own[data-cover="tableaux"] img { object-position: 50% 18%; }
+.cat-own[data-cover="papier-peint"] img { object-position: 50% 28%; }
+.cat-own[data-cover="bois"] img { object-position: 50% 34%; }
+
 /* these pictures are bright, unlike the film: a deeper scrim on the side of the words */
 .cat-own .cat-hero-scrim { background: linear-gradient(90deg, color-mix(in srgb, var(--cedar) 88%, transparent) 0%, color-mix(in srgb, var(--cedar) 72%, transparent) 40%, color-mix(in srgb, var(--cedar) 20%, transparent) 100%); }
 .cat-hero-go { justify-self: start; color: var(--tadelakt); }
@@ -798,6 +804,12 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
    is on the first screen: a shop's first screen shows products (CON-370) */
 @media (max-width: 600px) {
   .cat-hero { min-height: 0; }
+  /* Lines of copy reach the bright side of the cover on small screens. */
+  .cat-own .cat-hero-scrim {
+    background: linear-gradient(0deg, rgb(31 20 14 / .68), transparent 80%),
+      linear-gradient(90deg, rgb(31 20 14 / .68), rgb(31 20 14 / .16));
+  }
+  .cat-own[data-cover="neons"] img { object-position: 50% 36%; }
   /* the catalogue's words are longer than a category's, so the band's height changes from one to the
      other: the film keeps one size, held at the top, and only its foot is cut (CON-425) */
   .cat-hero-pic { bottom: auto; height: max(100%, 320px); }
@@ -1344,3 +1356,8 @@ html[data-going] { cursor: progress; }
 /* a piece on quote: the form in place of the cart (CON-457) */
 .buy-ask { display: grid; gap: 12px; }
 .price--quote { white-space: nowrap; }
+
+.cat-own[data-cover="neons"] .cat-film { object-position: 50% 29%; }
+@media (max-width: 600px) {
+  .cat-own[data-cover="neons"] .cat-film { object-position: 50% 66%; }
+}
