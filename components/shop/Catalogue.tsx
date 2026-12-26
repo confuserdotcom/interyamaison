@@ -1,3 +1,4 @@
+import { ProductFilm } from "./ProductFilm";
 import { Woodwork } from "@/components/looks/Woodwork";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
@@ -44,7 +45,11 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
       <header className="cat-hero">
         {/* the film shows mirrors: another family opens on its own picture, laid over it */}
         {here && here.id !== "miroirs" && (
-          <span className="cat-own" aria-hidden="true"><Pic src={here.cover.src} alt="" w={here.cover.w} h={here.cover.h} sizes="100vw" priority /><span className="cat-hero-scrim" /></span>
+          <span className="cat-own" data-cover={here.id} aria-hidden="true">
+            <Pic src={here.cover.src} alt="" w={here.cover.w} h={here.cover.h} sizes="100vw" priority />
+            <ProductFilm key={here.id} id={here.id} />
+            <span className="cat-hero-scrim" />
+          </span>
         )}
         <div className="wrap cat-hero-in">
           <Title as="h1" lines={[here ? here.name[lang] : t.shop.title]} eyebrow={here ? t.shop.title : "Interya"} tone="light" signature />
