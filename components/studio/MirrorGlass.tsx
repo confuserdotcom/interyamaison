@@ -78,7 +78,10 @@ export function MirrorGlass({ resolution, color }: { resolution: number; color: 
   // the mirrored camera and its working values, made on the first frame and reused after
   const kit = useRef<ReturnType<typeof makeKit> | null>(null);
   const fbo = useMemo(() => {
-    const t = new THREE.WebGLRenderTarget(resolution, resolution, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType });
+    // Smoothed edges, or a window frame shows as a staircase and thin edges as loose dashes
+    // (CON-461). The smallest reflection, on the lowest quality step, goes without: weak graphics.
+    const samples = resolution >= 512 ? 4 : 0;
+    const t = new THREE.WebGLRenderTarget(resolution, resolution, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType, samples });
     t.depthBuffer = true;
     return t;
   }, [resolution]);

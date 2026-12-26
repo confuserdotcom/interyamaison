@@ -6,6 +6,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useL
 import * as THREE from "three";
 import { type DecorId, type FloorId, ROOMS, ROOM_SIZE, type RoomId, type StyleId } from "@/lib/rooms";
 import { type Daylight, sunPatch } from "@/lib/daylight";
+import { DOOR, SILL_OVER, WINDOW_FRAME, type WindowKind, doorAt, windowAt } from "@/lib/farWall";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { roomProbeUrl, setStyle } from "@/lib/roomSet";
@@ -176,14 +177,7 @@ const PLASTER_TILE = 3.2;
 
 // ── the shell: walls, floor, ceiling, window ────────────────
 
-type WindowKind = "single" | "wide" | "small";
 type ShellProps = { wall: string; floor: FloorId; window: WindowKind; children?: ReactNode };
-
-const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]; bars: number }> = {
-  single: { at: [-1.1, 1.65], size: [1.5, 1.7], bars: 2 },
-  wide: { at: [0, 1.5], size: [4.4, 2.2], bars: 4 },
-  small: { at: [1.6, 2.05], size: [0.9, 0.7], bars: 1 },
-};
 
 /** A painted plaster wall: the paint is the material colour, the plaster its texture. */
 export function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: number; color: string; at: V3; ry?: number; shadow?: boolean }) {
@@ -205,6 +199,13 @@ export function boxes(list: [V3, V3][]) {
   const merged = mergeGeometries(parts)!;
   parts.forEach((g) => g.dispose());
   return merged;
+}
+
+/** the wood's grain is drawn along u: turned a quarter, it runs up the piece, as on a door */
+function upright(g: THREE.BufferGeometry) {
+  const uv = g.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+  return g;
 }
 
 /** Sky in the window: brighter and warmer at the horizon, deeper above. */
@@ -279,17 +280,10 @@ function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps
   const drawnFloor = useSurface(fl.drawn, W, D, fl.drawnTile);
   const scanFloor = useShellScan(fl.scan, W / fl.tile, D / fl.tile);
   const floorMaps = scanFloor ?? drawnFloor;
-  // the window shrinks to the far wall and stays under the ceiling
-  const win = useMemo(() => {
-    const w0 = WINDOWS[kind];
-    const size: [number, number] = [Math.min(w0.size[0], W - 0.6), Math.min(w0.size[1], H - 0.9)];
-    const x = Math.max(-W / 2 + 0.3 + size[0] / 2, Math.min(W / 2 - 0.3 - size[0] / 2, w0.at[0]));
-    const y = Math.min(w0.at[1], H - 0.2 - size[1] / 2);
-    return { at: [x, y] as [number, number], size, bars: size[0] < 1 ? 1 : w0.bars };
-  }, [kind, W, H]);
+  const win = useMemo(() => windowAt(kind, W, H), [kind, W, H]);
   // skirting, a cornice where the walls meet the ceiling, and the window's frame, sill and bars
   const trim = useMemo(() => {
-    const [wx, wy] = win.at, [ww, wh] = win.size, f = 0.07, zf = D - 0.035;
+    const [wx, wy] = win.at, [ww, wh] = win.size, f = WINDOW_FRAME, zf = D - 0.035;
     const list: [V3, V3][] = [
       [[0, 0.04, 0.008], [W, 0.08, 0.016]],
       [[0, H - 0.035, 0.03], [W, 0.07, 0.06]],
@@ -300,7 +294,7 @@ function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps
       [[wx - ww / 2 - f / 2, wy, zf], [f, wh, 0.07]],
       [[wx + ww / 2 + f / 2, wy, zf], [f, wh, 0.07]],
       // the sill, deep enough to hold a pot
-      [[wx, wy - wh / 2 - f - 0.02, D - 0.09], [ww + 2 * f + 0.1, 0.04, 0.18]],
+      [[wx, wy - wh / 2 - f - 0.02, D - 0.09], [ww + 2 * (f + SILL_OVER), 0.04, 0.18]],
       [[wx, wy, D - 0.03], [ww, 0.045, 0.04]],
       ...Array.from({ length: win.bars - 1 }, (_, i): [V3, V3] => [[wx - ww / 2 + ((i + 1) * ww) / win.bars, wy, D - 0.03], [0.045, wh, 0.04]]),
     ];
@@ -570,8 +564,39 @@ const STYLE_TONES = {
 } as const;
 type Dress = keyof typeof STYLE_TONES | null;
 
-function Hall({ dress = null, ...props }: SetProps & { dress?: Dress }) {
+/**
+ * The front door, on the far wall: a plain walnut leaf, a white casing round it and a brass knob.
+ * One piece, so Fit keeps or hides it whole.
+ */
+function FrontDoor({ x }: { x: number }) {
   const { D } = useRoomSize();
+  const { w, h, casing: c } = DOOR;
+  const { leaf, casing } = useMemo(() => ({
+    leaf: upright(boxes([[[x, h / 2, D - 0.025], [w, h, 0.05]]])),
+    casing: boxes([
+      [[x - (w + c) / 2, (h + c) / 2, D - 0.035], [c, h + c, 0.07]],
+      [[x + (w + c) / 2, (h + c) / 2, D - 0.035], [c, h + c, 0.07]],
+      [[x, h + c / 2, D - 0.035], [w, c, 0.07]],
+    ]),
+  }), [x, w, h, c, D]);
+  useEffect(() => () => { leaf.dispose(); casing.dispose(); }, [leaf, casing]);
+  return (
+    <group>
+      <mesh geometry={leaf} castShadow receiveShadow>
+        <meshStandardMaterial {...surface("walnut")} roughness={0.75} />
+      </mesh>
+      <mesh geometry={casing} castShadow receiveShadow>
+        <meshStandardMaterial color={C.white} roughness={0.6} />
+      </mesh>
+      <Ball at={[x - w / 2 + 0.08, 1.02, D - 0.08]} r={0.035} color={C.brass} />
+    </group>
+  );
+}
+
+function Hall({ dress = null, ...props }: SetProps & { dress?: Dress }) {
+  const { W, H } = useRoomSize();
+  // the riad and Japandi windows have shutters or screens beside them
+  const doorX = doorAt(windowAt(LOOK.hall.window, W, H), W, H, dress === "riad" || dress === "japandi");
   const t = dress ? STYLE_TONES[dress] : null;
   return (
     <WithSet
@@ -598,8 +623,7 @@ function Hall({ dress = null, ...props }: SetProps & { dress?: Dress }) {
       {[1.7, 2.1, 2.5].map((x) => <Cyl key={x} at={[x, 1.75, 0.07]} r={0.02} h={0.1} color={C.brass} rot={[Math.PI / 2, 0, 0]} metal={0.8} rough={0.4} />)}
       <Soft at={[2.1, 1.28, 0.1]} size={[0.42, 0.9, 0.12]} color={C.sage} r={0.05} />
       {/* the front door, on the far wall */}
-      <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
-      <Ball at={[1.05, 1.02, D - 0.1]} r={0.035} color={C.brass} />
+      {doorX !== null && <FrontDoor x={doorX} />}
       {/* the runner: baked with the set in a style */}
       {!dress && <Rug at={[0.3, 2.9]} size={[1.1, 3.2]} wool="clay" />}
       <Cyl at={[2.5, 0.3, 4.9]} r={0.14} h={0.6} color={C.sky} />
