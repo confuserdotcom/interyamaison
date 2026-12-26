@@ -41,7 +41,8 @@ await b.send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__studio
 await b.init(`Object.defineProperty(Navigator.prototype,"connection",{configurable:true,get:()=>({effectiveType:"4g",saveData:false,downlink:10,rtt:50})})`);
 // a promotion running in the database puts a strip above the header: it scrolls away between two
 // pictures and the view moves with it, which reads as a camera that did not come back (CON-45)
-await b.init(`document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=".promo-banner{display:none}";document.head.append(s)})`);
+// and on a phone the help line goes away at the first touch, which read the same way (CON-461)
+await b.init(`document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=".promo-banner{display:none}.studio-hint{visibility:hidden}";document.head.append(s)})`);
 // every address the page asks for, noted when the request starts (CON-258). A resource entry only
 // appears once a download ends: from slow storage a room's set (several MB) can still be coming
 // when its check runs, while the plain room already draws, and the check read "0 file(s)".

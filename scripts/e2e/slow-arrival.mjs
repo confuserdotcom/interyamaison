@@ -13,8 +13,13 @@ const { check, done } = checker();
 // the visitor taps before it could
 await b.send("Network.enable");
 await b.send("Network.setBlockedURLs", { urls: ["*/fr/catalogue?_rsc=*"] });
+// The hairline's own click listener (components/motion/NavPending.tsx) lands a moment after the link
+// is live. On a loaded runner the test clicked in between: the page opened, no hairline. Note when it
+// is there; "_blank" is in no other click listener on the document, and survives minifying.
+await b.init(`(() => { const add = document.addEventListener; document.addEventListener = function (type, fn, ...rest) { if (type === "click" && String(fn).includes("_blank")) window.__hairline = true; return add.call(this, type, fn, ...rest); }; })()`);
 await b.go(`${base}/fr/atelier`, { wait: 1500 });
 check(await b.wait(`(() => { const a = [...document.querySelectorAll("a")].find((x) => x.getAttribute("href") === "/fr/catalogue"); return !!a && Object.keys(a).some((k) => k.startsWith("__reactProps")); })()`, 15000), `${tag}: the Catalogue link is live`);
+check(await b.wait(`window.__hairline === true`, 15000), `${tag}: and the hairline is listening`);
 // from here every request takes 1.2 s
 await b.send("Network.setBlockedURLs", { urls: [] });
 await b.send("Network.emulateNetworkConditions", { offline: false, latency: 1200, downloadThroughput: (4 * 1024 * 1024) / 8, uploadThroughput: (1024 * 1024) / 8 });
