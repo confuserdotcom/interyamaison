@@ -130,7 +130,7 @@ check((await path()) === "/fr/catalogue" && (await cards()) === all, `${tag}: cl
 {
   const raw = await open(+w, +h);
   await raw.send("Network.enable");
-  await raw.send("Network.setBlockedURLs", { urls: ["*/_next/static/chunks/*.js"] });
+  await raw.send("Network.setBlockedURLs", { urls: ["*/_next/static/*chunks/*.js"] });
   await raw.go(`${base}/fr/catalogue?room=salon&budget=1000-2000`, { wait: 2500 });
   const seen = await raw.ev(`[...document.querySelectorAll("#cat-grid > *")].filter((e) => e.offsetParent !== null).length`);
   check(seen === both, `${tag}: before any page script, a filtered link already shows its ${both} pieces (${seen})`);

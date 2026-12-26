@@ -29,6 +29,7 @@ const choose = async (file) => {
 try {
   await b.go(`${base}/fr/configurateur?type=art`);
   await b.still();
+  await b.ready("[data-fold=size] > summary");
   check((await b.ev(`document.querySelectorAll('input[name=art]').length`)) === 5, `${tag}: five canvases of the atelier to pick from`);
   check((await value("picture")) === "Pivoine" && (await value("size")) === "60 × 80 cm" && (await value("frame")) === "Doré", `${tag}: each drop-down says what is chosen`);
   await openFold("size");

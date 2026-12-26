@@ -132,7 +132,15 @@ function bringUp(d: HTMLDetailsElement) {
     (own ?? window).scrollBy({ top: far() * part, behavior: "instant" });
     // in place, and nothing opens or closes any more: on a slow phone those movements can start late
     const moving = document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === "::details-content");
-    if (part < 1 || moving || ++frames < 3) requestAnimationFrame(step); else stop.abort();
+    if (part < 1 || moving || ++frames < 3) requestAnimationFrame(step); else keep();
+  };
+  // A slow phone can draw several still frames before the drop-down above has closed: the title then went up
+  // behind the steps and stayed there. Any change of size in the next seconds puts it back (CON-460)
+  const keep = () => {
+    const sizes = new ResizeObserver(() => { if (d.open) (own ?? window).scrollBy({ top: far(), behavior: "instant" }); });
+    for (const f of d.closest(".tab-panel")?.querySelectorAll("details") ?? []) sizes.observe(f);
+    const timer = window.setTimeout(() => stop.abort(), 5000);
+    stop.signal.addEventListener("abort", () => { sizes.disconnect(); window.clearTimeout(timer); });
   };
   requestAnimationFrame(step);
 }
