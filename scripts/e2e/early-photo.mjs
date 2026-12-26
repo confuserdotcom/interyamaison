@@ -29,6 +29,7 @@ await b.send("Network.enable");
 await b.send("Emulation.setFocusEmulationEnabled", { enabled: true });
 await b.send("Network.setBlockedURLs", { urls: ["*_rsc=*"] });
 await b.go(`${base}/fr/catalogue/miroirs`);
+await b.ready(".cgrid a.pcard");
 await sleep(800);
 const n = await b.ev(`document.querySelectorAll(".cgrid a.pcard").length`);
 check(n >= 4, `${tag}: the catalogue shows at least 4 cards (${n})`);

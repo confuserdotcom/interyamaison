@@ -98,6 +98,8 @@ for (const conn of ["save-data", "weak 4G", "3g"]) {
 for (const conn of ["good", "unmeasured", "none"]) {
   for (const path of ["/fr", "/fr/catalogue"]) {
     const { b, prefetched } = await page(conn, path);
+    // a busy runner can take longer than page()'s 3 s to start them
+    for (let t = 0; t < 15000 && !prefetched.length; t += 200) await sleep(200);
     check(prefetched.length > 0, `${conn}, ${w}px: visible links on ${path} prefetch as before (${prefetched.length} requests)`);
     b.close();
   }

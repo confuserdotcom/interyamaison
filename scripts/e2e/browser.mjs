@@ -194,6 +194,16 @@ export async function open(w, h, { reduce = false, noWebgl = false, keep } = {})
       await send("Input.insertText", { text });
     },
     /** wait until a page expression is truthy */
+    /**
+     * waits until React has taken over what `selector` finds. The page is drawn before that: on a slow runner a tap
+     * or a touch sent after a fixed wait then reached a page that could not answer yet (CON-460)
+     */
+    ready: async (selector, ms = 20000) => {
+      const js = `Object.keys(document.querySelector(${JSON.stringify(selector)}) ?? {}).some((k) => k.startsWith("__reactProps"))`;
+      for (let t = 0; t < ms; t += 200) { if (await ev(js)) { await sleep(300); return true; } await sleep(200); }
+      console.log(`(the page's scripts had not reached ${selector} after ${ms} ms: going on)`);
+      return false;
+    },
     wait: async (js, ms = 8000) => { for (let t = 0; t < ms; t += 200) { if (await ev(js)) return true; await sleep(200); } return false; },
     /** PNG screenshot of the viewport, or the whole page */
     shot: async (file, { full = false } = {}) => {
