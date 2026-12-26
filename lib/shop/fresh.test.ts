@@ -42,13 +42,23 @@ describe("the catalogue's pictures", () => {
     }
   });
 
-  it("a piece made for one wall opens on its five views, and says so when another wood or light is picked", () => {
+  it("a piece made for one wall opens on its five views, and has a matching picture for every combination", () => {
     for (const p of ATELIER_PRODUCTS) {
       const opening = openingConfiguration(p), g = galleryFor(p.images, opening);
       expect(g.exact, p.slug).toBe(true);
       expect(g.images.map((i) => i.src), p.slug).toEqual(["", "-cote", "-detail", "-detail2", "-soir"].map((v) => `${PIECES}${p.slug}${v}.jpg`));
-      const group = p.options!.at(-1)!;
-      expect(galleryFor(p.images, { ...opening, choices: { ...opening.choices, [group.id]: group.values[1].id } }).exact, p.slug).toBe(false);
+      let choices = [opening.choices];
+      for (const group of p.options!) {
+        choices = choices.flatMap((c) => group.values.map((v) => ({ ...c, [group.id]: v.id })));
+      }
+      for (const choice of choices) {
+        const gallery = galleryFor(p.images, { ...opening, choices: choice });
+        expect(gallery.exact, p.slug).toBe(true);
+        expect(gallery.images[0].shot).toBe("packshot");
+        for (const [key, value] of Object.entries(choice)) {
+          if (key !== "matter") expect(gallery.images[0].shows?.[key], p.slug).toBe(value);
+        }
+      }
     }
   });
 
