@@ -136,7 +136,7 @@ check((await path()) === "/fr/catalogue" && (await cards()) === all, `${tag}: cl
 await b.send("Page.addScriptToEvaluateOnNewDocument", { source: `
   const watch = new MutationObserver(() => {
     const card = document.querySelector("#cat-grid > *");
-    if (card) { window.firstCard = card; watch.disconnect(); }
+    if (card) { window.firstChip = document.querySelector(".cat-filters .chip"); window.firstCard = card; watch.disconnect(); }
   });
   watch.observe(document, { childList: true, subtree: true });
 ` });
@@ -144,6 +144,9 @@ await b.go(`${base}/fr/catalogue`, { wait: 1000 });
 check(await interactive() && await b.wait('!document.getElementById("cat-grid")', 10000)
   && await b.ev('window.firstCard === document.querySelector(".cgrid > *")'),
   `${tag}: the catalogue keeps its server-rendered cards when filters become interactive`);
+
+check(await b.ev('!!window.firstChip && window.firstChip === document.querySelector(".cat-filters .chip")'),
+  `${tag}: the catalogue also keeps the original filter controls`);
 
 // a filtered link opened from outside is right from its first frame: with the page's own scripts
 // held back (React never starts), only the inline script runs, and it has already filtered the list
