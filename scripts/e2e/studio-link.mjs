@@ -45,6 +45,15 @@ async function tabTo(selector, max = 80) {
   }
   return false;
 }
+/**
+ * waits until an opened drop-down can be tabbed into: its field is drawn and has stopped moving. Half a second was
+ * not always enough on a slow runner: Tab then went past the closed content, on main too (25 December 2026)
+ */
+const unfolded = async (id, field) => {
+  const it = `document.querySelector('[data-fold=${id}][open] ${field}')`;
+  await b.wait(`(${it}?.getBoundingClientRect().height ?? 0) > 0`, 10000);
+  await b.rest(it);
+};
 check(await tabTo("input[name=shape]:checked"), "Tab reaches the picked shape");
 const before = await param("s");
 await b.key("ArrowDown");
@@ -58,7 +67,7 @@ check(summary?.includes(shapeLabel), `the summary says so (${shapeLabel} in ${JS
 
 check(await tabTo("[data-fold=size] > summary"), "Tab reaches the closed sizes");
 await b.key("Enter");
-await sleep(500);
+await unfolded("size", "input[type=range]");
 check(await q(`document.querySelector('[data-fold=size]').open && !document.querySelector('[data-fold=shape]').open`), "Enter opens them, and closes the shapes");
 check(await tabTo(".slider input[type=range]"), "Tab reaches the first slider");
 const w0 = +(await q("document.activeElement.value"));
@@ -72,7 +81,7 @@ check(w1 > w0 && +(await param("w")) === w1, `an arrow key moves the slider and 
 check(await q(`!document.querySelector('[data-fold=glass]').open`), "the glass starts closed");
 check(await tabTo("[data-fold=glass] > summary"), "Tab reaches its title");
 await b.key("Enter");
-await sleep(500);
+await unfolded("glass", "input");
 check(await q(`document.querySelector('[data-fold=glass]').open`), "Enter opens it");
 
 check(await tabTo("[data-fold=glass][open] input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
