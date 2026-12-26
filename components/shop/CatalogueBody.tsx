@@ -44,16 +44,16 @@ export function CatalogueBody(props: Props) {
   const { items, cards, emptyCta, lang, base } = props;
   const t = shopWords[lang];
   const x = extra[lang];
-  // Only the filter bar needs Next's search params boundary. Keeping the cards
-  // outside it lets React attach to the existing images instead of replacing them.
+  // The grid and controls share a snapshot and hydrate in place. Only the
+  // router listener needs a search params boundary, so it replaces no UI.
   const search = useSyncExternalStore(listen, readSearch, () => null);
   const pre = search === null;
-  const shown = shownBy(items, filters(new URLSearchParams(search ?? "")));
+  const f = filters(new URLSearchParams(search ?? ""));
+  const shown = shownBy(items, f);
   return (
     <>
-      <Suspense fallback={<Bar {...props} f={{}} pre />}>
-        <FromAddress {...props} />
-      </Suspense>
+      <Suspense fallback={null}><AddressListener /></Suspense>
+      <Bar {...props} f={f} pre={pre} count={shown.length} />
       <section className="wrap cat-list">
         {shown.length ? (
           <div className="cgrid" id={pre ? "cat-grid" : undefined}>{shown.map((i) => cards[i])}</div>
@@ -74,38 +74,26 @@ export function CatalogueBody(props: Props) {
   );
 }
 
-function filters(s: Pick<URLSearchParams, "get">): Filters {
+function filters(s: URLSearchParams): Filters {
   return { room: s.get("room") ?? undefined, budget: s.get("budget") ?? undefined, tone: s.get("tone") ?? undefined, sort: s.get("sort") ?? undefined };
 }
 
-function FromAddress(props: Props) {
+function AddressListener() {
   const q = useSearchParams();
-  // Also refresh the list for a Next link to a different search on this page.
-  useLayoutEffect(() => { subs.forEach((cb) => cb()); }, [q]);
-  const own = useSyncExternalStore(listen, picked, () => null);
-  return <Bar {...props} f={filters(own === null ? q : new URLSearchParams(own))} />;
+  useLayoutEffect(notify, [q]);
+  return null;
 }
 
+// Read filter taps and back/forward synchronously, outside Next's page
+// transition. The listener above also covers links to a different query.
 const readSearch = () => window.location.search;
-
-/*
- * The filters picked here, kept apart from Next's router. Next keeps useSearchParams in step with
- * the history API, but inside a React transition, and the page's <ViewTransition> turns any
- * transition into a cross-fade: on a slow phone a chip faded the whole page, and a second tap
- * could land before the first had settled. So a pick (and back or forward between picks) is
- * read straight from the address and drawn at once. `last` is the address it was read from; on
- * any other address (a link into the catalogue, say) the router's view is the one to trust.
- */
-let last: string | null = null;
 const subs = new Set<() => void>();
-const here = () => window.location.pathname + window.location.search;
+function notify() { subs.forEach((cb) => cb()); }
 function listen(cb: () => void) {
-  const pop = () => { last = here(); cb(); };
   subs.add(cb);
-  window.addEventListener("popstate", pop);
-  return () => { subs.delete(cb); window.removeEventListener("popstate", pop); };
+  window.addEventListener("popstate", cb);
+  return () => { subs.delete(cb); window.removeEventListener("popstate", cb); };
 }
-const picked = () => (last !== null && last === here() ? window.location.search : null);
 
 /** a link that changes the filters in place: the address is rewritten, the page stays */
 function FilterLink({ href, className, current, n, children }: { href: string; className?: string; current?: boolean; /** how many pieces it would leave */ n?: number; children: ReactNode }) {
@@ -113,10 +101,9 @@ function FilterLink({ href, className, current, n, children }: { href: string; c
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     window.history.pushState(null, "", href);
-    last = here();
-    subs.forEach((cb) => cb());
+    notify();
   };
-  return <a className={className} href={href} onClick={go} data-n={n} aria-current={current ? "true" : undefined}>{children}</a>;
+  return <a className={className} href={href} onClick={go} data-n={n} suppressHydrationWarning aria-current={current ? "true" : undefined}>{children}</a>;
 }
 
 /**
@@ -151,7 +138,8 @@ function Filter({ label, value, children }: { label: string; value?: string; chi
 /**
  * The script the cached page runs as soon as its list is in the document, before the first frame:
  * the link's filters hide the pieces they leave out, set the count, the chips, the filter button
- * and the tabs. Temporary CSS rules leave the card nodes untouched for hydration.
+ * and the tabs. Those text and attribute updates are expected during hydration.
+ * Temporary CSS rules leave the card nodes untouched for hydration.
  * Removing the initial stylesheet also clears all hiding and ordering on filter changes.
  */
 function preScript(items: Item[], counts: string[], label: string) {
@@ -161,15 +149,14 @@ function preScript(items: Item[], counts: string[], label: string) {
     `var n=document.getElementById("cat-count");if(n)n.textContent=d.c[k.length];` +
     `if(!k.length){sheet.insertRule("#cat-grid{display:none}");var e=document.getElementById("cat-empty");if(e)e.hidden=false;}` +
     `var q=new URLSearchParams(location.search),on=0;document.querySelectorAll(".cat-filters .chip").forEach(function(a){var h=new URL(a.href).searchParams;` +
-    `if(["room","budget","tone","sort"].some(function(x){return h.get(x)&&h.get(x)===q.get(x)})){a.setAttribute("aria-current","true");on++;}});` +
+    `if(["room","budget","tone","sort"].some(function(x){return h.get(x)&&h.get(x)===q.get(x)})){a.setAttribute("aria-current","true");if(!h.get("sort"))on++;}});` +
     `var b=document.querySelector(".fsheet-open");if(b&&on)b.textContent=d.l+" \u00b7 "+on;` +
     `document.querySelectorAll(".cat-tabs a").forEach(function(a){a.setAttribute("href",a.getAttribute("href").split("?")[0]+location.search);});})()`;
 }
 
-function Bar({ lang, base, tabs, rooms, items, f, pre = false }: Props & { f: Filters; pre?: boolean }) {
+function Bar({ lang, base, tabs, rooms, items, f, pre, count }: Props & { f: Filters; pre: boolean; count: number }) {
   const t = shopWords[lang];
   const x = extra[lang];
-  const shown = shownBy(items, f);
   const filtered = Boolean(f.room || f.budget || f.tone);
   const qs = withFilter(f, {});
   /** a choice says how many pieces it would leave with the other filters as they are; one that leaves none is not offered */
@@ -189,7 +176,7 @@ function Bar({ lang, base, tabs, rooms, items, f, pre = false }: Props & { f: Fi
         <ul>
           {tabs.map((tab) => (
             <li key={tab.href}>
-              <Link href={`${tab.href}${qs}`} scroll={false} data-keep-scroll aria-current={tab.current ? "page" : undefined}>
+              <Link suppressHydrationWarning href={`${tab.href}${qs}`} scroll={false} data-keep-scroll aria-current={tab.current ? "page" : undefined}>
                 {tab.pic}<span>{tab.label}</span><sup>{tab.n}</sup>
               </Link>
             </li>
@@ -197,14 +184,14 @@ function Bar({ lang, base, tabs, rooms, items, f, pre = false }: Props & { f: Fi
         </ul>
       </nav>
       <section className="wrap cat-filters" aria-label={x.filters}>
-        <FilterSheet label={x.filters} active={[f.room, f.budget, f.tone].filter(Boolean).length} done={shown.length ? `${x.see} ${t.count(shown.length)}` : x.close} close={x.close}>
+        <FilterSheet label={x.filters} active={[f.room, f.budget, f.tone].filter(Boolean).length} done={count ? `${x.see} ${t.count(count)}` : x.close} close={x.close}>
           <Filter label={t.room} value={named(roomList, f.room)}>{roomList.map(([v, l]) => chip("room", v, l))}</Filter>
           <Filter label={t.budget} value={f.budget ? named(t.budgets, f.budget) : undefined}>{t.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</Filter>
           {tones.length > 1 && <Filter label={t.tone} value={named(tones.map(([v, l]) => [v, l] as const), f.tone)}>{tones.map(([v, l, c]) => chip("tone", v, l, c))}</Filter>}
           <Filter label={t.sort} value={named(t.sorts, f.sort)}>{t.sorts.map(([v, l]) => chip("sort", v, l))}</Filter>
         </FilterSheet>
         <div className="cat-count">
-          <p id={pre ? "cat-count" : undefined} aria-live="polite">{t.count(shown.length)}</p>
+          <p suppressHydrationWarning id={pre ? "cat-count" : undefined} aria-live="polite">{t.count(count)}</p>
           {filtered && <FilterLink className="link" href={`${base}${withFilter({ sort: f.sort }, {})}`}>{x.clear}</FilterLink>}
         </div>
       </section>
