@@ -14,6 +14,13 @@ describe("the hero's film (CON-412)", () => {
     expect(size(f.poster)).toBeGreaterThan(0);
   });
 
+  test("the phone loop is lighter in both codecs", () => {
+    const tall = HERO_FILMS.v7.tall;
+    for (const codec of ["av1", "h264"] as const) {
+      expect(size(tall.phone[codec])).toBeLessThan(size(tall[codec]) * 0.9);
+    }
+  });
+
   test("AV1 only when the browser is sure, else H.264", () => {
     const f = wide;
     expect(filmSrc(f, () => "probably")).toBe(f.av1);

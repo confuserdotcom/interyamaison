@@ -1,6 +1,6 @@
-// Prefetch that fits the connection (CON-378): on Save-Data or a weak connection no link prefetches
+// Prefetch that fits the connection (CON-378): on mobile, Save-Data or a weak connection no link prefetches
 // its page just for being on screen; a touch, a hover or keyboard focus on a link still prefetches it,
-// and the tap then opens the page. On a good connection, and in a browser that says nothing about its
+// and the tap then opens the page. On desktop with a good connection, and in a browser that says nothing about its
 // connection (iPhone Safari), visible links prefetch as before.
 // Needs a production build (Next prefetches only there).
 // usage: node scripts/e2e/prefetch.mjs http://localhost:3112 390 844
@@ -94,10 +94,15 @@ for (const conn of ["save-data", "weak 4G", "3g"]) {
   b.close();
 }
 
-// 2. good connections and browsers without the API: today's viewport prefetch, untouched
+// 2. Good and unknown connections still wait for intent on phones.
 for (const conn of ["good", "unmeasured", "none"]) {
   for (const path of ["/fr", "/fr/catalogue"]) {
     const { b, prefetched } = await page(conn, path);
+    if (phone) {
+      check(prefetched.length === 0, `${conn}, ${w}px: no speculative page downloads on ${path}`);
+      b.close();
+      continue;
+    }
     // a busy runner can take longer than page()'s 3 s to start them
     for (let t = 0; t < 15000 && !prefetched.length; t += 200) await sleep(200);
     check(prefetched.length > 0, `${conn}, ${w}px: visible links on ${path} prefetch as before (${prefetched.length} requests)`);

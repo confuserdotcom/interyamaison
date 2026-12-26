@@ -3,10 +3,10 @@ import Link from "@/components/site/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pic } from "@/components/site/Pic";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
-import { optimizedUrl } from "@/lib/imageSrc";
+import { prefetchPolicy } from "@/lib/prefetchPolicy";
 import type { Img } from "@/lib/shop/catalog";
 import { productWords } from "@/lib/shop/copy/product";
-import { GALLERY_SIZES } from "@/lib/arrivalPhoto";
+import { GALLERY_SIZES, mainImgProps } from "@/lib/arrivalPhoto";
 import { PLACEHOLDER, galleryFor, galleryLabel, keepView } from "@/lib/shop/images";
 import type { Configuration } from "@/lib/shop/rules";
 import type { Locale } from "@/lib/site";
@@ -58,19 +58,6 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
   // the kind of picture on screen, for the pre-fetch below (it runs in an event, outside render)
   const shotNow = useRef<string | undefined>(undefined);
   useEffect(() => { shotNow.current = images[i]?.shot; }, [images, i]);
-  // a phone has no hover to warn of a choice: once the page is quiet, fetch the same kind of picture
-  // (the shot on screen) of every other choice, so a tap swaps at once (CON-230)
-  const shot = images[i]?.shot;
-  useEffect(() => {
-    if (!shot) return;
-    const box = track.current?.getBoundingClientRect().width;
-    if (!box) return;
-    const run = () => {
-      for (const im of all) if (im.shot === shot) new Image().src = optimizedUrl(im.src, box, window.devicePixelRatio || 1);
-    };
-    const idle = "requestIdleCallback" in window ? requestIdleCallback(run, { timeout: 2500 }) : setTimeout(run, 1200);
-    return () => ("cancelIdleCallback" in window ? cancelIdleCallback(idle as number) : clearTimeout(idle as ReturnType<typeof setTimeout>));
-  }, [all, shot]);
 
   const onScroll = () => {
     const el = track.current;
@@ -92,13 +79,21 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
   // the buy box announces each settled choice: show its pictures, on the view the client was on
   useEffect(() => {
     const onConfig = (e: Event) => setConfig((e as CustomEvent<ConfigDetail>).detail);
-    // a choice about to be made: fetch the picture it will land on (the same shot, keepView) at
-    // the size the browser will ask for, so the swap is instant
+    // Only preview the intended option. Warming every finish downloads 60 photos over five swipes.
     const onPeek = (e: Event) => {
+      // Touch can fire both pointerenter and focus while scrolling. Only warm a deliberate desktop preview.
+      if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+      const net = (navigator as Navigator & { connection?: Parameters<typeof prefetchPolicy>[0] }).connection;
+      if (prefetchPolicy(net) === "intent") return;
       const next = galleryFor(all, (e as CustomEvent<ConfigDetail>).detail.configuration).images;
-      const lead = next[Math.max(0, next.findIndex((im) => im.shot && im.shot === shotNow.current))];
-      const box = track.current?.getBoundingClientRect().width;
-      if (lead && box) new Image().src = optimizedUrl(lead.src, box, window.devicePixelRatio || 1);
+      const lead = next.find((im) => im.shot && im.shot === shotNow.current) ?? next[0];
+      if (!lead) return;
+      const props = mainImgProps({ src: lead.src, w: lead.w, h: lead.h, sizes: GALLERY_SIZES });
+      const preview = new Image();
+      preview.fetchPriority = "low";
+      if (props.sizes) preview.sizes = props.sizes;
+      if (props.srcSet) preview.srcset = props.srcSet;
+      preview.src = props.src;
     };
     window.addEventListener(CONFIG_EVENT, onConfig);
     window.addEventListener(PEEK_EVENT, onPeek);

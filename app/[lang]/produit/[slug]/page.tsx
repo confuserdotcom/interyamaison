@@ -122,7 +122,7 @@ export default async function Page({ params }: Props) {
       {room && (
         <section className="pdp-room" aria-label={t.product.atHome}>
           <span className="pdp-room-pic" data-reveal="clip">
-            <Pic src={room.src} alt={room.alt[lang]} w={room.w} h={room.h} sizes="100vw" bg={room.bg} />
+            <Pic src={room.src} alt={room.alt[lang]} w={room.w} h={room.h} sizes="(min-width:901px) 100vw, 92vw" bg={room.bg} />
           </span>
         </section>
       )}
@@ -130,7 +130,7 @@ export default async function Page({ params }: Props) {
       {macro && (
         <section className="wrap grid pdp-macro">
           <span className="pdp-macro-pic" data-reveal="clip">
-            <Pic src={macro.src} alt={macro.alt[lang]} w={macro.w} h={macro.h} sizes="(min-width:901px) 45vw, 100vw" bg={macro.bg} />
+            <Pic src={macro.src} alt={macro.alt[lang]} w={macro.w} h={macro.h} sizes="(min-width:901px) 45vw, 92vw" bg={macro.bg} />
           </span>
           <div className="pdp-macro-text stack">
             <Title lines={[t.product.upClose]} eyebrow={p.kind[lang]} />

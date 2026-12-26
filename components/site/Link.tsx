@@ -7,8 +7,8 @@ import { prefetchPolicy, type ConnectionHints, type PrefetchPolicy } from "@/lib
 /**
  * next/link for the public site, with prefetch that fits the connection (CON-378).
  *
- * Good connection, or a browser that does not say (iPhone Safari): Next's default, visible links
- * prefetch their page. Save-Data, 2g/3g or a weak 4G: a link prefetches only once the visitor
+ * On a desktop with a good or unknown connection, visible links
+ * prefetch their page. On phones, Save-Data, 2g/3g or a weak 4G: a link prefetches only once the visitor
  * reaches for it (touch, hover, keyboard focus), so the photos on screen get the bandwidth first.
  * The rule itself is `lib/prefetchPolicy.ts`.
  */
@@ -18,19 +18,25 @@ const connection = () => (typeof navigator === "undefined" ? undefined : (naviga
 
 // one listener for the whole page, however many links it has
 const listeners = new Set<() => void>();
-let current: PrefetchPolicy | undefined;
-const read = () => (current ??= prefetchPolicy(connection()));
+// Next also preloads the destination's main image. Wait for intent on small or touch screens.
+const mobile = typeof window === "undefined" ? null : window.matchMedia?.("(max-width: 900px), (pointer: coarse)");
+const read = (): PrefetchPolicy => mobile?.matches ? "intent" : prefetchPolicy(connection());
 function subscribe(cb: () => void) {
   const c = connection();
-  if (listeners.size === 0) c?.addEventListener?.("change", onChange);
+  if (listeners.size === 0) {
+    c?.addEventListener?.("change", onChange);
+    mobile?.addEventListener?.("change", onChange);
+  }
   listeners.add(cb);
   return () => {
     listeners.delete(cb);
-    if (listeners.size === 0) c?.removeEventListener?.("change", onChange);
+    if (listeners.size === 0) {
+      c?.removeEventListener?.("change", onChange);
+      mobile?.removeEventListener?.("change", onChange);
+    }
   };
 }
 function onChange() {
-  current = prefetchPolicy(connection());
   for (const cb of listeners) cb();
 }
 // Server and hydration render as "intent" (no prefetch): a weak phone never starts a viewport prefetch
