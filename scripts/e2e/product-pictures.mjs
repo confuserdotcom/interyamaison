@@ -1,6 +1,5 @@
 // ADR 0013 in the browser: the product page shows the pictures of the chosen configuration. The round
-// mirror "Lune" has its three views per light (lib/shop/fresh.ts, CON-456) and the atelier's own photo in
-// warm light. The gallery must show only pictures that match the choice, swap them when the client changes
+// mirror "Lune" has its three views per light (lib/shop/fresh.ts). The gallery must show only pictures that match the choice, swap them when the client changes
 // it, stay on the same view, and the cart line must carry the matching picture. Needs no database.
 //   npm run e2e:pictures (against a build on :3112), or: node scripts/e2e/product-pictures.mjs http://localhost:3112 390 844 [shots-folder]
 import "../catalogue/ts.mjs";
@@ -26,6 +25,11 @@ const shown = (b) => b.ev(`[...document.querySelectorAll(".gal-track img")].map(
 const pick = async (b, name, n) => {
   await b.ev(`document.querySelectorAll('input[name="${name}"]')[${n}].closest("label").click()`);
   await sleep(400);
+  // A decoded image can stay on screen while the selected file loads. Check the actual
+  // picture after the swap, including on a cold image cache.
+  await b.wait(`[...document.querySelectorAll(".gal-track img")].every(i => !i.currentSrc ||
+    (new URL(i.currentSrc).searchParams.get("url") || new URL(i.currentSrc).pathname) ===
+    (new URL(i.src).searchParams.get("url") || new URL(i.src).pathname))`, 8000);
 };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -39,7 +43,7 @@ try {
     const open0 = await shown(b);
     check(same(open0, expected("60", "warm")), `${tag} ${lang}: opens on the warm 60 cm pictures (${open0.length})`);
     const views = (light) => ["", "-cote", "-detail"].map((v) => `/catalog/pieces/miroir-rond-led-${light}${v}.jpg`);
-    check(same(open0, [...views("warm"), "/photos/bain-rond-led.jpg"]), `${tag} ${lang}: the piece whole, from the side, close up, then the atelier's photo, and nothing else`);
+    check(same(open0, views("warm")), `${tag} ${lang}: the piece whole, from the side, and close up only`);
     check(await b.ev(`document.querySelector(".gal-caption[role=status]").hidden`), `${tag} ${lang}: no "no exact picture" line when one exists`);
     const alt = await b.ev(`document.querySelectorAll(".gal-track img")[1].alt`);
     check(lang === "fr" ? /image d’ambiance/.test(alt) : /ambiance picture/.test(alt), `${tag} ${lang}: the alt text says it is an ambiance picture (${alt})`);
@@ -102,6 +106,19 @@ try {
       if (l[0] !== `/catalog/pieces/${p.slug}-${f.id}.jpg` || l.length < 3) wrong.push(`${f.id}: ${l.join(" ")}`);
     }
     check(!wrong.length, `${tag}: ${p.slug} shows each of its ${p.finishes.length} colours (${wrong.join("; ")})`);
+  }
+  // Selections with one view must replace the entire opening gallery, including from another combination.
+  for (const [slug, picks] of [
+    ["miroir-goutte-led", [["light", 1, "neutral"]]],
+    ["entree-lune", [["wood", 2, "black-warm"], ["light", 1, "black-neutral"]]],
+    ["mur-tv-niche", [["wood", 1, "oak-white"], ["panel", 1, "oak-dark"], ["panel", 2, "oak-plain"]]],
+  ]) {
+    await b.go(`${base}/fr/produit/${slug}`);
+    for (const [group, index, file] of picks) {
+      await pick(b, "opt-" + group, index);
+      const src = `/catalog/pieces/${slug}-${file}.jpg`;
+      check(same(await shown(b), [src]) && await b.ev('document.querySelector(".gal-track img").naturalWidth > 0'), `${tag}: ${slug} shows ${file}`);
+    }
   }
   // any neon tube can be picked: one without pictures keeps the sign on screen, and a line says so
   await b.go(`${base}/fr/produit/neon-salam`);

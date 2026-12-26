@@ -29,13 +29,29 @@ const pic = (name: string, shot: Shot, [fr, en]: Words, finish?: string): Img =>
   return { src: `/catalog/pieces/${name}.jpg`, w, h: (w / 4) * 5, alt: { fr: `${fr} (image d’ambiance)`, en: `${en} (ambiance picture)` }, shot, source: "ambiance", ...(finish ? { shows: { finish } } : {}) };
 };
 const three = (name: string, t: Texts, finish?: string): Img[] => [pic(name, "packshot", t.whole, finish), pic(`${name}-cote`, "angle", t.side, finish), pic(`${name}-detail`, "macro", t.close, finish)];
-/**
- * A piece made for one wall (seedAtelier.ts, CON-457): five views, the last of them the same wall in the evening,
- * which is also what its card shows on hover. `shows`: the wood, panel or light the pictures were made in.
- */
-const five = (name: string, shows: Record<string, string>, t: Texts & { close2: Words; evening: Words }): Img[] =>
-  ([["", "packshot", t.whole], ["-cote", "angle", t.side], ["-detail", "macro", t.close], ["-detail2", "profile", t.close2], ["-soir", "room", t.evening]] as const)
-    .map(([v, shot, words]) => ({ ...pic(`${name}${v}`, shot, [...words]), shows }));
+// The opening selection has five views. Each other visible combination has a dedicated front view.
+// Keep the wood before the panel or light in the filename, including when the wood is unchanged.
+const labels: Record<string, Words> = {
+  oak: ["chêne", "oak"], walnut: ["noyer", "walnut"], black: ["bois noir", "black wood"], grey: ["bois gris", "grey wood"],
+  white: ["effet marbre blanc", "white marble look"], dark: ["effet marbre noir", "black marble look"], plain: ["panneau bois", "wood panel"],
+  warm: ["blanc chaud", "warm white"], neutral: ["blanc neutre", "neutral white"],
+};
+function atelier(name: string, kind: Words, options: Record<string, string[]>, t: Texts & { close2: Words; evening: Words }): Img[] {
+  let choices: Record<string, string>[] = [{}];
+  for (const [key, values] of Object.entries(options)) {
+    choices = choices.flatMap((choice) => values.map((value) => ({ ...choice, [key]: value })));
+  }
+  const [opening, ...others] = choices;
+  const views = [["", "packshot", t.whole], ["-cote", "angle", t.side], ["-detail", "macro", t.close], ["-detail2", "profile", t.close2], ["-soir", "room", t.evening]] as const;
+  return [
+    ...views.map(([v, shot, words]) => ({ ...pic(name + v, shot, [...words]), shows: opening })),
+    ...others.map((shows) => {
+      const ids = Object.values(shows);
+      const text = (lang: 0 | 1) => [kind[lang], ...ids.map((id) => labels[id][lang])].join(", ");
+      return { ...pic([name, ...ids].join("-"), "packshot", [text(0), text(1)]), shows };
+    }),
+  ];
+}
 const own = (p: Photo, finish?: string): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt, ...(finish ? { shows: { finish } } : {}) });
 /** a product with colours: its three views in each, in the order the product lists them */
 const colours = <C extends string>(slug: string, names: Record<C, Words>, texts: (c: Words) => Texts): Img[] =>
@@ -50,12 +66,12 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
     whole: [`Miroir galet au fin cadre ${fr}, au-dessus d’une console en noyer dans une entrée`, `Pebble mirror with a thin ${en} frame, above a walnut console in a hallway`],
     side: [`Le miroir galet vu de côté, son fin cadre ${fr} contre le mur`, `The pebble mirror from the side, its slim ${en} frame against the wall`],
     close: [`Le cadre ${fr} de près, dans la courbe`, `The ${en} frame up close, along the curve`],
-  })), own(PHOTOS.organicBrass, "brass")],
+  }))],
   "miroir-rond-led": [...colours("miroir-rond-led", { warm: ["chaude", "warm"], neutral: ["neutre", "neutral white"] }, ([fr, en]) => ({
     whole: [`Miroir rond rétroéclairé, lumière ${fr} sur des carreaux crème, au-dessus d’une vasque blanche`, `Round backlit mirror, ${en} light on cream tiles, above a white basin`],
     side: [`Le miroir rond vu de côté, la lumière ${fr} derrière le verre`, `The round mirror from the side, ${en} light behind the glass`],
     close: [`Le bord du verre et la lumière ${fr} sur les carreaux, de près`, `The edge of the glass and the ${en} light on the tiles, up close`],
-  })), own(PHOTOS.bathRound, "warm")],
+  }))],
   "miroir-capsule-led": [...three("miroir-capsule-led", {
     whole: ["Miroir capsule rétroéclairé sur un mur en tadelakt gris-vert", "Backlit capsule mirror on a grey-green tadelakt wall"],
     side: ["Le miroir capsule vu de côté, décollé du mur, au-dessus de la vasque en pierre", "The capsule mirror from the side, held off the wall, above the stone basin"],
@@ -121,84 +137,84 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
     side: [`L’organiseur de coin prière ${fr} vu de plus près, ses côtés ajourés`, `The ${en} prayer-corner organiser from nearer, with its pierced sides`],
     close: [`La rosace découpée dans l’organiseur ${fr}, de près`, `The rosette cut in the ${en} organiser, up close`],
   })), own(PHOTOS.prayerCorner, "oak")],
-  "mur-tv-niche": five("mur-tv-niche", { wood: "walnut", panel: "white" }, {
+  "mur-tv-niche": atelier("mur-tv-niche", ["Mur TV à niches éclairées", "TV wall with lit niches"], {wood: ["walnut", "oak", "grey", "black"], panel: ["white", "dark", "plain"]}, {
     whole: ["Mur TV en noyer : panneau effet marbre éclairé, niches et meuble suspendu blanc", "Walnut TV wall: lit marble-look panel, niches and white floating cabinet"],
     side: ["Le mur TV vu de côté, le panneau effet marbre décollé du mur", "The TV wall from the side, its marble-look panel held off the wall"],
     close: ["Les niches en noyer éclairées et le bord du panneau, de près", "The lit walnut niches and the edge of the panel, up close"],
     close2: ["Les tasseaux de noyer et le bout du meuble suspendu, de près", "The walnut slats and the end of the floating cabinet, up close"],
     evening: ["Le même mur TV le soir, éclairé par ses seules lumières", "The same TV wall in the evening, lit by its own lights only"],
   }),
-  "mur-tv-tasseaux": five("mur-tv-tasseaux", { wood: "oak", panel: "white" }, {
+  "mur-tv-tasseaux": atelier("mur-tv-tasseaux", ["Mur TV à tasseaux", "Slatted TV wall"], {wood: ["oak", "walnut", "grey", "black"], panel: ["white", "dark", "plain"]}, {
     whole: ["Mur TV : deux pans de tasseaux de chêne, un fond effet marbre et un meuble noir brillant", "TV wall: two runs of oak slats, a marble-look back and a gloss black cabinet"],
     side: ["Le mur TV vu de côté, l’épaisseur des tasseaux et du meuble suspendu", "The TV wall from the side, showing the depth of the slats and cabinet"],
     close: ["La rencontre des tasseaux de chêne et du fond effet marbre, de près", "Where the oak slats meet the marble-look back, up close"],
     close2: ["L’angle du meuble noir brillant devant les tasseaux, de près", "The corner of the gloss black cabinet in front of the slats, up close"],
     evening: ["Le même mur TV le soir, éclairé d’en haut", "The same TV wall in the evening, lit from above"],
   }),
-  "bardage-mural": five("bardage-mural", { wood: "walnut" }, {
+  "bardage-mural": atelier("bardage-mural", ["Bardage mural PVC ou bois", "Wall cladding, PVC or wood"], {wood: ["walnut", "oak", "grey", "black"]}, {
     whole: ["Mur entier en bardage rainuré ton noyer derrière un canapé en lin", "Whole wall in walnut-tone grooved cladding behind a linen sofa"],
     side: ["Le bardage ton noyer vu de côté, ses rainures en relief", "The walnut-tone cladding from the side, its grooves in relief"],
     close: ["Les rainures et le veinage ton noyer, de près", "The grooves and the walnut-tone grain, up close"],
     close2: ["Le bas du bardage au ras de la plinthe et du carrelage", "The foot of the cladding against the skirting and floor tiles"],
     evening: ["Le même mur en bardage le soir, sous une lumière rasante", "The same clad wall in the evening, under a grazing light"],
   }),
-  "separation-niches": five("separation-niches", { wood: "oak" }, {
+  "separation-niches": atelier("separation-niches", ["Séparation à niches", "Room divider with niches"], {wood: ["oak", "walnut", "black"]}, {
     whole: ["Séparation en lames de chêne avec quatre niches, entre l’entrée et le salon", "Oak slat divider with four niches, between the hallway and the living room"],
     side: ["La séparation vue de côté, la profondeur des lames et des niches", "The divider from the side, showing the depth of the slats and niches"],
     close: ["Une niche en chêne prise entre les lames, de près", "An oak niche set between the slats, up close"],
     close2: ["Le pied des lames de chêne sur leur socle, de près", "The foot of the oak slats on their base, up close"],
     evening: ["La même séparation le soir, la lumière du salon entre les lames", "The same divider in the evening, light from the living room between the slats"],
   }),
-  "separation-ajouree": five("separation-ajouree", { wood: "walnut" }, {
+  "separation-ajouree": atelier("separation-ajouree", ["Séparation à étagères", "Open-shelf room divider"], {wood: ["walnut", "oak", "black"]}, {
     whole: ["Séparation ouverte en noyer, cinq casiers décalés entre deux montants", "Open walnut divider, five staggered boxes between two posts"],
     side: ["La séparation ouverte vue de côté, la profondeur des casiers", "The open divider from the side, showing the depth of its boxes"],
     close: ["Un casier en noyer et son angle assemblé, de près", "A walnut box and its joined corner, up close"],
     close2: ["Le casier du haut et le montant qui rejoint le plafond", "The top box and the post meeting the ceiling"],
     evening: ["La même séparation le soir, une lampe allumée derrière", "The same divider in the evening, a lamp lit behind it"],
   }),
-  "entree-lune": five("entree-lune", { wood: "oak", light: "warm" }, {
+  "entree-lune": atelier("entree-lune", ["Entrée avec miroir rond", "Hallway set, round mirror"], {wood: ["oak", "walnut", "black"], light: ["warm", "neutral"]}, {
     whole: ["Entrée en chêne : tasseaux, miroir rond rétroéclairé et console suspendue", "Oak hallway set: slats, round backlit mirror and floating console"],
     side: ["L’entrée vue de côté, le miroir décollé du mur", "The hallway set from the side, the mirror held off the wall"],
     close: ["Le bord lumineux du miroir sur les tasseaux de chêne, de près", "The glowing edge of the mirror on the oak slats, up close"],
     close2: ["La console suspendue, son plateau en chêne et ses tiroirs sans poignée, de près", "The floating console, its oak top and handleless drawers, up close"],
     evening: ["La même entrée le soir, éclairée par le miroir seul", "The same hallway in the evening, lit by the mirror alone"],
   }),
-  "entree-demi-lune": five("entree-demi-lune", { wood: "walnut", light: "warm" }, {
+  "entree-demi-lune": atelier("entree-demi-lune", ["Entrée avec miroir demi-lune", "Hallway set, half-moon mirror"], {wood: ["walnut", "oak", "black"], light: ["warm", "neutral"]}, {
     whole: ["Entrée en noyer : miroir demi-lune rétroéclairé contre les tasseaux et console suspendue", "Walnut hallway set: half-moon backlit mirror against the slats and floating console"],
     side: ["L’entrée au miroir demi-lune vue de côté", "The half-moon hallway set from the side"],
     close: ["Le miroir demi-lune contre les tasseaux de noyer, de près", "The half-moon mirror against the walnut slats, up close"],
     close2: ["Le bout de la console suspendue, de près", "The end of the floating console, up close"],
     evening: ["La même entrée le soir, miroir et console éclairés", "The same hallway in the evening, mirror and console lit"],
   }),
-  "miroir-hollywood": five("miroir-hollywood", { light: "warm" }, {
+  "miroir-hollywood": atelier("miroir-hollywood", ["Miroir Hollywood à ampoules", "Hollywood mirror with bulbs"], {light: ["warm", "neutral"]}, {
     whole: ["Miroir Hollywood à cadre blanc et ampoules allumées, au-dessus d’une coiffeuse", "Hollywood mirror with a white frame and lit bulbs, above a dressing table"],
     side: ["Le miroir à ampoules vu de côté, son cadre fin", "The bulb mirror from the side, showing its slim frame"],
     close: ["Trois ampoules à l’angle du cadre, de près", "Three bulbs at the corner of the frame, up close"],
     close2: ["Le bas du cadre blanc au-dessus de la coiffeuse, de près", "The bottom of the white frame above the dressing table, up close"],
     evening: ["Le même miroir le soir, éclairé par ses ampoules seules", "The same mirror in the evening, lit by its bulbs alone"],
   }),
-  "miroir-rectangle-led": five("miroir-rectangle-led", { light: "warm" }, {
+  "miroir-rectangle-led": atelier("miroir-rectangle-led", ["Miroir rectangulaire rétroéclairé", "Rectangular backlit mirror"], {light: ["warm", "neutral"]}, {
     whole: ["Miroir rectangulaire rétroéclairé au-dessus d’une vasque", "Rectangular backlit mirror above a basin"],
     side: ["Le miroir rectangulaire vu de côté, décollé du mur", "The rectangular mirror from the side, held off the wall"],
     close: ["L’angle du miroir et sa lumière, de près", "The corner of the mirror and its light, up close"],
     close2: ["Le bas du miroir au-dessus du robinet, de près", "The bottom of the mirror above the tap, up close"],
     evening: ["Le même miroir le soir, seul allumé", "The same mirror in the evening, the only light on"],
   }),
-  "miroir-goutte-led": five("miroir-goutte-led", { light: "warm" }, {
+  "miroir-goutte-led": atelier("miroir-goutte-led", ["Miroir goutte rétroéclairé", "Drop-shaped backlit mirror"], {light: ["warm", "neutral"]}, {
     whole: ["Miroir en forme de goutte rétroéclairé au-dessus d’une vasque posée", "Drop-shaped backlit mirror above a countertop basin"],
     side: ["Le miroir goutte vu de côté, décollé du mur", "The drop mirror from the side, held off the wall"],
     close: ["Le haut étroit du miroir et son halo, de près", "The narrow top of the mirror and its glow, up close"],
     close2: ["Le bas arrondi du miroir au-dessus de la vasque, de près", "The rounded bottom of the mirror above the basin, up close"],
     evening: ["Le même miroir le soir, seul allumé", "The same mirror in the evening, the only light on"],
   }),
-  "miroir-nuage-led": five("miroir-nuage-led", { light: "warm" }, {
+  "miroir-nuage-led": atelier("miroir-nuage-led", ["Miroir nuage rétroéclairé", "Cloud-shaped backlit mirror"], {light: ["warm", "neutral"]}, {
     whole: ["Miroir nuage rétroéclairé, en largeur, au-dessus d’une double vasque", "Wide cloud-shaped backlit mirror above a double basin"],
     side: ["Le miroir nuage vu de côté, décollé du mur", "The cloud mirror from the side, held off the wall"],
     close: ["Une courbe du miroir et sa lumière, de près", "A curve of the mirror and its light, up close"],
     close2: ["Le bas du miroir au-dessus des vasques, de près", "The bottom of the mirror above the basins, up close"],
     evening: ["Le même miroir le soir, seul allumé", "The same mirror in the evening, the only light on"],
   }),
-  "miroir-salon-logo": five("miroir-salon-logo", { light: "warm" }, {
+  "miroir-salon-logo": atelier("miroir-salon-logo", ["Miroir de salon avec logo", "Salon mirror with your logo"], {light: ["warm", "neutral"]}, {
     whole: ["Deux miroirs en arche éclairés dans un salon de coiffure, un logo gravé en haut du verre", "Two lit arch mirrors in a hair salon, a logo etched at the top of the glass"],
     side: ["Les miroirs en arche vus de côté, leur bord lumineux", "The arch mirrors from the side, showing their lit edge"],
     close: ["Le logo gravé et éclairé dans le verre, de près", "The etched, lit logo in the glass, up close"],
