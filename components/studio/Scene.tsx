@@ -21,7 +21,7 @@ import { type Network, REFINE_AFTER_MS, roomSetUrl, setSteps } from "@/lib/roomS
 import { readDevice, startTier } from "@/lib/deviceTier";
 import { FrameRate } from "@/lib/frameRate";
 import { type RoomId, roomBox, wallHex } from "@/lib/rooms";
-import { doorState, inDoor, onDoor } from "@/lib/door";
+import { doorShut, inDoor, onDoor } from "@/lib/door";
 import { type Aim, CameraRig, ComeIn, ViewMove } from "./CameraRig";
 import type { Capture } from "./exportImage";
 import type { PostProps } from "./Post";
@@ -207,8 +207,15 @@ function Label({ at, text, soft = false }: { at: [number, number, number]; text:
   );
 }
 
+// Only the measuring overlay needs to react to the door. Subscribing the
+// whole scene would make React reconcile the room during the return.
+function Dimensions(props: { b: WallBox; onWall: boolean; lift?: number }) {
+  const hidden = useSyncExternalStore(onDoor, doorShut);
+  return hidden ? null : <DimensionLines {...props} />;
+}
+
 /** Width, height and distance from the floor, drawn on the wall like on a plan, or `lift` m in front of it, on a wood wall. */
-function Dimensions({ b, onWall, lift = 0 }: { b: WallBox; onWall: boolean; lift?: number }) {
+function DimensionLines({ b, onWall, lift = 0 }: { b: WallBox; onWall: boolean; lift?: number }) {
   const { W, H } = useRoomSize();
   const w = b.w / 100, h = b.h / 100, base = b.y / 100, x = b.x / 100;
   // the height is marked left of the piece, else right of it; on a wall too narrow for
@@ -354,7 +361,7 @@ function Budget({ tier }: { tier: number }) {
 function StepMonitor({ tier, paused, onStep }: { tier: number; paused: boolean; onStep: (tier: number) => void }) {
   const rate = useRef<FrameRate | null>(null);
   useFrame(() => {
-    if (paused) return;
+    if (paused || doorShut()) return;
     const next = (rate.current ??= new FrameRate(QUALITY.length - 1)).frame(performance.now(), tier);
     if (next !== tier) onStep(next);
   });
@@ -622,9 +629,6 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   // the graphics context can be taken away (memory pressure, a GPU reset, a tab long in the background):
   // show the flat drawing, and a button that starts a fresh view
   const [lost, setLost] = useState(false);
-  // behind the home page's door nothing is drawn until the visitor comes in: no measure of the device
-  const door = useSyncExternalStore(onDoor, doorState);
-  const shut = door !== null && door !== "open";
   const [life, setLife] = useState(0);
   // The view that would not start gets a second try that asks the graphics card for the least: no
   // smoothing, no shadows, no preference for the fast card, the lowest step for good. Some old or
@@ -671,7 +675,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
         <color attach="background" args={[outside ? facadeSky(day) : wallHex(spec.wall)]} />
         {!holding && (<>
-        {!pinned && <StepMonitor tier={step} paused={high || shut} onStep={setTier} />}
+        {!pinned && <StepMonitor tier={step} paused={high} onStep={setTier} />}
         <Lens />
         {/* a bare room, or a room without a baked set, has no set to wait for */}
         <DrawnMark set={outside || setShown || spec.decor === "bare" || (setLod !== null && !setUrl)} />
@@ -736,7 +740,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <FieldProbe high={high} />
         {label && <Described label={label} />}
         {/* the close-up is about the finish: the plan marks would only cut across it */}
-        {view.dims && !shut && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall lift={lift} /> : <Dimensions b={mirrorBox(spec)} onWall={spec.mount === "wall"} lift={lift} />)}
+        {view.dims && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall lift={lift} /> : <Dimensions b={mirrorBox(spec)} onWall={spec.mount === "wall"} lift={lift} />)}
         {hand.moving && focus && <HeldOutline b={focus} rot={piece ? rot : 0} lift={lift} />}
         <TapAway hand={hand} />
         <Steer turn={turn} />

@@ -50,10 +50,29 @@ check(await b.wait(`(() => { const r = ${world}.getBoundingClientRect(), c = ${i
 check(await b.wait(`${insideDoc}.documentElement.dataset.door === "open" && ${insideDoc}.querySelector(".studio-panel").getBoundingClientRect().width > 300 && ${insideDoc}.documentElement.scrollWidth <= innerWidth && ${insideDoc}.querySelector(".studio-panel").checkVisibility({ visibilityProperty: true })`, 10000), `${tag}: the choices are there`);
 check(await b.ev(`document.activeElement === ${q(".s3d-leave")} && ${q(".s3d-leave")}.getBoundingClientRect().height >= 44 && !!${q(".wood")}.closest("[data-door-inert]")`), `${tag}: the way out has the focus, the page behind is out of reach`);
 check(await b.ev(`(() => { const l = ${q(".s3d-leave")}.getBoundingClientRect(); return [...${insideDoc}.querySelectorAll(".studio-view button, .studio-view a, .studio-view select")].filter((e) => e.checkVisibility({ visibilityProperty: true })).every((e) => { const r = e.getBoundingClientRect(); return !r.width || r.right <= l.left || r.left >= l.right || r.bottom <= l.top || r.top >= l.bottom; }); })()`), `${tag}: it covers none of the studio's buttons`);
+// Change the piece before closing. The whole iframe and its camera must survive.
+const picked = await b.ev(`(() => { const e = ${insideDoc}.querySelector("input[name=shape]:not(:checked)"); e.click(); return e.value; })()`);
+const shape = `${insideDoc}.querySelector("input[name=shape]:checked")?.value`;
+check(!!picked && await b.wait(`${shape} === ${JSON.stringify(picked)}`), `${tag}: changes the mirror`);
+await sleep(800);
+await shot("edited");
+await b.ev("window.__long = []");
 await b.click(".s3d-leave");
 check(await b.wait(`${world}.dataset.stage === "shut" && !document.querySelector("[data-door-inert]")`, 12000), `${tag}: the way out closes it`);
 await sleep(500);
 check(Math.abs((await b.ev("scrollY")) - y) < 4 && (await b.ev("location.href")) === url, `${tag}: back on the page, where the visitor was`);
+
+const parked = `${world}.dataset.stage === "shut" && ${insideDoc}.documentElement.dataset.door === "parked"`;
+check(await b.ev(`${parked} && ${film}.paused && ${world}.dataset.live === "true" && ${frame}.inert && document.activeElement.matches(".s3d-enter")`), `${tag}: edited preview, film paused, focus restored`);
+console.log("Close long tasks", await b.ev("window.__long"));
+await shot("parked");
+const last = await b.ev(`${inside}.__studioDrawn.last`);
+await sleep(750);
+check(await b.ev(`${inside}.__studioDrawn.last === ${last}`), `${tag}: resting scene draws no more frames`);
+await b.click(".s3d-enter");
+check(await b.wait(`${insideDoc}.documentElement.dataset.door === "open" && ${inside}.__same === 1 && ${shape} === ${JSON.stringify(picked)}`), `${tag}: same piece resumes without replaying the film`);
+await b.click(".s3d-leave");
+check(await b.wait(parked), `${tag}: second close returns to the same preview`);
 
 // a kind of piece, and the browser's own Back
 await b.ev(`${q(".s3d-types")}.scrollIntoView({ block: "center", behavior: "instant" }); true`); await sleep(300);
@@ -63,6 +82,11 @@ await shot("porte-neon");
 await b.ev("history.back(); true");
 // the room may still be loading its furniture: 7 s seen with the processor slowed 20 times
 check(await b.wait(`${world}.dataset.stage === "shut"`, 30000), `${tag}: Back closes it`);
+
+await b.click(".s3d-enter");
+check(await b.wait(`${insideDoc}.documentElement.dataset.door === "open" && /type=neon/.test(${inside}.location.search)`), `${tag}: main card resumes neon, not a new mirror`);
+await b.click(".s3d-leave");
+check(await b.wait(parked), `${tag}: neon returns to the card`);
 
 // the language: one tap, on the page the visitor is on
 await b.go(`${base}/${lang}/atelier`, { wait: 1500 });
