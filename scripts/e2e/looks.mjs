@@ -59,8 +59,14 @@ for (const side of ["frame", "light"]) {
     await b.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
     check(await b.wait(`getComputedStyle(${lens}).opacity === "0"`), `${tag}: the lens fades away on exit`);
   } else {
-    await b.ev(`${q(selector)}.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "touch" }))`);
-    check(await b.ev(`!${lens}.hasAttribute("data-active")`), `${tag}: touching the ${side} photo leaves scrolling alone`);
+    // A real mouse left over the photo by a previous pick can move on the next scroll frame.
+    check(await b.ev(`(() => {
+      const photo = ${q(selector)};
+      photo.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse" }));
+      photo.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+      photo.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "touch" }));
+      return !${lens}.hasAttribute("data-active") && getComputedStyle(photo).touchAction === "auto";
+    })()`), `${tag}: touching the ${side} photo leaves scrolling alone`);
   }
 }
 check((await query("light")) === `/${lang}/configurateur capsule brass cool back`, `${tag}: the 3D link carries the light (${await query("light")})`);

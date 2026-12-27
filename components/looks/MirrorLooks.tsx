@@ -22,9 +22,14 @@ const T = {
 };
 const SIZES = "(min-width:700px) 50vw, 100vw";
 
+function dismissLens(event: PointerEvent<HTMLDivElement>) {
+  event.currentTarget.querySelector(".mirror-lens")?.removeAttribute("data-active");
+}
+
 // Match the photograph's cover crop. Only the lens moves, with no React render per pointer event.
 function inspect(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType === "touch" || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
+  if (event.pointerType === "touch") return dismissLens(event);
+  if (!matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
   const view = event.currentTarget;
   const lens = view.querySelector<HTMLElement>(".mirror-lens");
   if (!lens) return;
@@ -44,8 +49,14 @@ function inspect(event: PointerEvent<HTMLDivElement>) {
 
 function MirrorPhoto(props: ComponentProps<typeof Fade>) {
   return (
-    <div className="mirror-inspect" onPointerEnter={inspect} onPointerMove={inspect}
-      onPointerLeave={event => event.currentTarget.querySelector(".mirror-lens")?.removeAttribute("data-active")}>
+    <div
+      className="mirror-inspect"
+      onPointerEnter={inspect}
+      onPointerMove={inspect}
+      onPointerDown={inspect}
+      onPointerLeave={dismissLens}
+      onPointerCancel={dismissLens}
+    >
       <Fade {...props} magnify />
     </div>
   );
