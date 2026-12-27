@@ -22,6 +22,7 @@ export function Fade({ src, alt, size: [w, h], sizes, className = "", soon = [] 
     <div className={`fade ${className}`} data-showing={top} style={{ backgroundColor: (COLOURS as Record<string, string>)[first] }}>
       {all.map((s) => (
         <Image
+          suppressHydrationWarning // picIn can set data-in before hydration
           key={s} src={s} alt={s === top ? alt : ""} aria-hidden={s === top ? undefined : true} width={w} height={h} sizes={sizes} quality={78}
           loading={s === first ? "lazy" : "eager"} data-at={s === top ? "top" : s === under ? "under" : undefined}
           onLoad={() => setReady((r) => (r.includes(s) ? r : [s, ...r]))}

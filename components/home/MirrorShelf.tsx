@@ -45,6 +45,8 @@ function Card({ p, lang, t, added, onAdd }: { p: Product; lang: Locale; t: Omit<
   const v = p.variants.find((x) => x.id === size)!;
   const { unit, was, promotion } = priceFor({ from: "product", product: p, variant: size, finish: c.finish, choices: c.choices }, undefined, useDeal());
   const photo = p.images[0];
+  const lighting = photo?.src === "/catalog/pieces/miroir-rond-led-warm.jpg" ? "light-round"
+    : photo?.src === "/catalog/pieces/miroir-capsule-led.jpg" ? "light-capsule" : "";
   const add = () => {
     cart.add({
       kind: "product", slug: p.slug, variant: size, finish: c.finish, ...(Object.keys(c.choices).length ? { choices: c.choices } : {}),
@@ -58,7 +60,7 @@ function Card({ p, lang, t, added, onAdd }: { p: Product; lang: Locale; t: Omit<
   return (
     <li className="shelf-card" data-slug={p.slug}>
       <Link href={productUrl(lang, p.slug)} className="shelf-link">
-        {photo && <Pic src={photo.src} alt={photo.alt[lang]} w={photo.w} h={photo.h} bg={photo.bg} sizes="(min-width:1025px) 25vw, 78vw" />}
+        {photo && <Pic className={lighting} src={photo.src} alt={photo.alt[lang]} w={photo.w} h={photo.h} bg={photo.bg} sizes="(min-width:1025px) 25vw, 78vw" />}
         <h3>{p.name}</h3>
         <span className="shelf-kind">{p.kind[lang]}</span>
       </Link>

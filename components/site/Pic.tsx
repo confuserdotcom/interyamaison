@@ -1,3 +1,4 @@
+import { eveningPhoto, galleryLighting } from "@/lib/shop/evening";
 import Image from "next/image";
 import { preload } from "react-dom";
 import { mainImgProps } from "@/lib/arrivalPhoto";
@@ -15,22 +16,33 @@ type Props = {
   /** above the fold: preload and fetch with high priority (next/image `preload` since Next 16) */
   priority?: boolean;
   className?: string;
+  lighting?: string;
   /** the picture's average colour (#rrggbb, set at import): painted under it while it loads, so a swap never flashes.
    *  Pictures shipped in public/ get theirs from lib/photoColours.json (scripts/photos/colours.mjs, CON-365). */
   bg?: string;
 };
 
 /** The one image: next/image with a reserved box (aspect-ratio from w/h), so nothing jumps. */
-export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, className = "", bg }: Props) {
+export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, className = "", lighting, bg }: Props) {
+  const evening = eveningPhoto(src);
+  if (evening) {
+    src = evening.src;
+    bg = undefined;
+  }
+  // Category covers, cart lines and recently seen items share the catalogue lighting.
+  if (!evening && !lighting && src.startsWith("/catalog/pieces/")) lighting = galleryLighting(src);
   bg ??= (COLOURS as Record<string, string>)[src];
   const cls = ["pic", shape !== "rect" && `shape-${shape}`, className].filter(Boolean).join(" ");
   return (
     <span
       className={cls}
+      data-evening={evening?.mask ?? lighting}
+      data-neutral={evening?.neutral || (lighting && /-neutral(-|\.)/.test(src)) ? "" : undefined}
       style={{ "--r": `${w} / ${h}`, ...(bg ? { backgroundColor: bg } : {}) } as React.CSSProperties}
       data-reveal={reveal ? "" : undefined}
     >
       {priority ? <MainImg src={src} alt={alt} w={w} h={h} sizes={sizes} /> : <Image
+        suppressHydrationWarning // picIn can set data-in before hydration
         src={src}
         alt={alt}
         width={w}
@@ -42,6 +54,7 @@ export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, c
         // SVG and hosts outside next.config remotePatterns (Admin accepts any https URL) bypass the optimizer
         unoptimized={skipOptimizer(src)}
       />}
+      {(evening || lighting) && <span className="evening-shade" aria-hidden="true" />}
     </span>
   );
 }
@@ -59,5 +72,5 @@ function MainImg({ src, alt, w, h, sizes }: { src: string; alt: string; w: numbe
   const props = mainImgProps({ src, w, h, sizes }, alt);
   preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes, fetchPriority: "high" });
   // eslint-disable-next-line @next/next/no-img-element -- next/image's props, without its onLoad (see above)
-  return <img {...props} alt={alt} />;
+  return <img suppressHydrationWarning {...props} alt={alt} />;
 }

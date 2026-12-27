@@ -23,14 +23,28 @@ export function BeforeAfter({ lang, pairs }: { lang: Locale; pairs: readonly Pai
   const [at, setAt] = useState(50);
   const p = PAIRS[id];
   const picture = (src: string, alt: string, side: "before" | "after") => (
-    <Image key={src} src={src} alt={alt} width={1024} height={1024} sizes="(min-width:1120px) 1120px, 100vw" quality={78} data-side={side} style={{ backgroundColor: (COLOURS as Record<string, string>)[src] }} />
+    <Image suppressHydrationWarning key={src} src={src} alt={alt} width={1024} height={1024} sizes="(min-width:1120px) 1120px, 100vw" quality={78} data-side={side} style={{ backgroundColor: (COLOURS as Record<string, string>)[src] }} />
   );
+  const before = picture(p.before, `${t.before} : ${p.alt[lang][0]}`, "before");
+  const after = picture(p.after, `${t.after} : ${p.alt[lang][1]}`, "after");
   return (
     <section className="ba" aria-labelledby="ba-h">
       <div className="wrap looks-head"><Title id="ba-h" lines={[t.h2]} align="center" /></div>
       <div className="ba-stage" style={{ "--at": `${at}%` } as CSSProperties}>
-        {picture(p.after, `${t.after} : ${p.alt[lang][1]}`, "after")}
-        {picture(p.before, `${t.before} : ${p.alt[lang][0]}`, "before")}
+        {id === "salon" ? (
+          <div className="ba-salon">
+            {before}
+            {/* Only the empty band of walnut above the furniture is projected onto the plaster.
+                Multiply keeps the fine stems in the base photo visible through the new finish. */}
+            <svg width="0" height="0" aria-hidden="true">
+              <clipPath id="ba-wall" clipPathUnits="objectBoundingBox">
+                <path transform="scale(.001)" d="M47 102H955V782H897V686Q897 649 883 636Q867 614 808 607L816 580L765 585L772 562Q740 568 701 568L640 560L639 575H334L332 558Q277 573 201 562L213 608Q163 600 124 630Q102 644 102 687V782H47Z" />
+              </clipPath>
+            </svg>
+            <div className="ba-reveal"><div className="ba-walnut">{after}</div></div>
+          </div>
+        ) : <>{after}{before}</>}
+        <span className="ba-evening" aria-hidden="true" />
         <span className="ba-tag ba-tag--before" aria-hidden="true">{t.before}</span><span className="ba-tag ba-tag--after" aria-hidden="true">{t.after}</span>
         <span className="ba-line" aria-hidden="true"><i /></span>
         <input type="range" min={0} max={100} value={at} aria-label={t.move} aria-valuetext={`${t.before} ${at} %, ${t.after} ${100 - at} %`} onChange={(e) => setAt(+e.target.value)} onPointerUp={() => track("before_after", { room: id })} />

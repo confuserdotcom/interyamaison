@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 420">
+  <defs>
+    <filter id="spill" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="17"/></filter>
+    <filter id="edge" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <g id="lamps" fill="black" stroke="black">
+      <circle cx="71" cy="65" r="5.6"/>
+      <circle cx="104" cy="65" r="5.6"/>
+      <circle cx="140" cy="65" r="5.6"/>
+      <circle cx="174" cy="65" r="5.6"/>
+      <circle cx="206" cy="65" r="5.6"/>
+      <circle cx="239" cy="65" r="5.6"/>
+      <circle cx="273" cy="65" r="5.6"/>
+      <circle cx="68" cy="95" r="5.6"/>
+      <circle cx="69" cy="127" r="5.6"/>
+      <circle cx="69" cy="159" r="5.6"/>
+      <circle cx="69" cy="194" r="5.6"/>
+      <circle cx="275" cy="96" r="5.6"/>
+      <circle cx="274" cy="128" r="5.6"/>
+      <circle cx="274" cy="160" r="5.6"/>
+      <circle cx="273" cy="194" r="5.6"/>
+      <ellipse cx="220" cy="187" rx="6" ry="7"/>
+    </g>
+    <mask id="shade">
+      <rect width="336" height="420" fill="white"/>
+      <use href="#lamps" stroke-width="32" filter="url(#spill)" opacity=".74"/>
+      <use href="#lamps" stroke-width="7" filter="url(#edge)" opacity=".86"/>
+      <use href="#lamps" stroke-width="1"/>
+    </mask>
+  </defs>
+  <rect width="336" height="420" fill="white" mask="url(#shade)"/>
+</svg>

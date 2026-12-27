@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 420">
+  <defs>
+    <filter id="spill" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="17"/></filter>
+    <filter id="edge" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <g id="lamps" fill="none" stroke="black">
+      <rect x="42" y="35" width="254" height="163" rx="16"/>
+    </g>
+    <mask id="shade">
+      <rect width="336" height="420" fill="white"/>
+      <use href="#lamps" stroke-width="36" filter="url(#spill)" opacity=".74"/>
+      <use href="#lamps" stroke-width="10" filter="url(#edge)" opacity=".86"/>
+    </mask>
+  </defs>
+  <rect width="336" height="420" fill="white" mask="url(#shade)"/>
+</svg>

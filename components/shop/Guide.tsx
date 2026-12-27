@@ -81,7 +81,7 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
           <div className="cgrid guide-grid">
             {picks.map((p) => (
               <Link key={p.slug} className="pcard" href={`/${lang}/produit/${p.slug}`}>
-                <span className="pcard-img">
+                <span className="pcard-img" data-light-pair="">
                   <Pic src={p.image} alt="" w={600} h={750} sizes="(min-width:1025px) 30vw, 50vw" />
                 </span>
                 <h3 className="pcard-name">{p.name}</h3>

@@ -1,5 +1,5 @@
 // What visitors asked for (December 2026): the wheel scrolls as the computer does and nothing follows
-// the pointer; a button back to the top of a long page; dark mode with the device; three links in the
+// the pointer; a button back to the top of a long page; manual dark mode; three links in the
 // menu; the filters open, count and sort; a made-to-measure piece has its drawing in the cart; the visit
 // button opens WhatsApp; and without 3D the studio shows the wall drawn to scale and says how to turn 3D on.
 //   node scripts/e2e/comforts.mjs http://localhost:3112 1440 900 fr
@@ -35,20 +35,27 @@ check(await b.wait(`scrollY === 0`, 6000), `${tag}: it goes back to the top`);
 const nav = await b.ev(`[...document.querySelectorAll(".site-nav a")].map((a) => a.getAttribute("href"))`);
 check(nav.join() === ["catalogue", "creer", "atelier"].map((p) => `/${lang}/${p}`).join(), `${tag}: three links in the menu (${nav.join(", ")})`);
 
-// dark follows the device, live, and the light page comes back
+// The appearance button is independent of device settings.
 await scheme(b, "light");
 await sleep(300);
 const ground = `getComputedStyle(document.body).backgroundColor`;
 const light = await b.ev(ground);
 await scheme(b, "dark");
 await sleep(300);
+check(await b.ev(ground) === light, `${tag}: device changes leave the page alone`);
+await b.click(".appearance");
+await b.wait(`${ground} === "rgb(28, 20, 16)"`);
 const dark = await b.ev(ground);
-check(light === "rgb(238, 235, 230)" && dark === "rgb(28, 20, 16)", `${tag}: the page is dark when the device is (${light}, ${dark})`);
+await b.click(".appearance");
+check(light === "rgb(238, 235, 230)" && dark === "rgb(28, 20, 16)", `${tag}: one tap switches to dark (${light}, ${dark})`);
 await scheme(b, "light");
 
 // the filters: open, one that empties the list is not offered, sorted by price
 await b.go(`${base}/${lang}/catalogue`);
-if (phone) await b.click(".fsheet-open"); else await b.click(".cat-group:nth-of-type(3) .cat-pick");
+if (phone) {
+  await b.click(".fsheet-open");
+  check(await b.wait('document.querySelector(".fsheet")?.open', 15000), tag + ": filter sheet opens");
+} else await b.click(".cat-group:nth-of-type(3) .cat-pick");
 await sleep(500);
 const tone = `.cat-choices a[href*="tone=noir"]`;
 const n = +(await b.ev(`document.querySelector('${tone}').dataset.n`));

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect } from "react";
 
+export const HEADER_HIDE_AT = 120;
+
 /** Sets data-scrolled and data-hidden on the site header. Passive listener, one rAF per frame. */
 export function HeaderScroll() {
   useEffect(() => {
@@ -12,7 +14,7 @@ export function HeaderScroll() {
       tick = false;
       const y = window.scrollY;
       if (y > 16) el.setAttribute("data-scrolled", ""); else el.removeAttribute("data-scrolled");
-      if (y > last && y - last > 8 && y > 120) {
+      if (y > last && y - last > 8 && y > HEADER_HIDE_AT) {
         if (!el.hasAttribute("data-menu-open")) el.setAttribute("data-hidden", "");
         last = y;
       } else if (y < last) {

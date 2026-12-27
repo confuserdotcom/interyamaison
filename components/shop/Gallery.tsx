@@ -1,6 +1,7 @@
 "use client";
 import Link from "@/components/site/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { distinctViews, galleryLighting } from "@/lib/shop/evening";
 import { Pic } from "@/components/site/Pic";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { prefetchPolicy } from "@/lib/prefetchPolicy";
@@ -35,12 +36,13 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
   const [config, setConfig] = useState<ConfigDetail>({ configuration: opening, studio: openingStudio });
   // nothing of this choice at all (any neon tube can be picked): the pictures the page opened on, and the
   // caption says none shows this exact choice and offers the 3D studio
-  const { images, exact } = useMemo(() => {
+  const { images: selected, exact } = useMemo(() => {
     const g = galleryFor(all, config.configuration);
     if (g.images.length) return g;
     const first = galleryFor(all, opening).images;
     return { images: first.length ? first : [PLACEHOLDER], exact: false };
   }, [all, config, opening]);
+  const images = useMemo(() => distinctViews(selected), [selected]);
   const [i, setI] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
   const track = useRef<HTMLUListElement>(null);
@@ -118,13 +120,13 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
   }, [set, landAt]);
 
   return (
-    <div className="gal" ref={box} data-early="" data-single={n < 2 || undefined}>
+    <div className="gal" data-light-pair="" ref={box} data-early="" data-single={n < 2 || undefined}>
       {n > 1 && (
         <ul className="gal-rail" aria-label={t.photos}>
           {images.map((im, k) => (
             <li key={place(im, k)}>
               <button type="button" aria-current={k === i} aria-label={t.photo(k + 1, n)} onClick={() => go(k)}>
-                <Pic src={im.src} alt="" w={im.w} h={im.h} sizes="80px" bg={im.bg} />
+                <Pic lighting={galleryLighting(im.src)} src={im.src} alt="" w={im.w} h={im.h} sizes="80px" bg={im.bg} />
               </button>
             </li>
           ))}
@@ -133,7 +135,7 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
       <div className="gal-main">
         <ul className="gal-track" ref={track} onScroll={onScroll} onScrollEnd={unlock}>
           {images.map((im, k) => {
-            const pic = <Pic src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes={sizes} priority={k === 0} bg={im.bg} />;
+            const pic = <Pic lighting={galleryLighting(im.src)} src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes={sizes} priority={k === 0} bg={im.bg} />;
             return (
               <li key={place(im, k)} aria-hidden={k !== i || undefined}>
                 <button type="button" className="gal-zoom" tabIndex={k === i ? 0 : -1} onClick={() => setOpen(k)}>

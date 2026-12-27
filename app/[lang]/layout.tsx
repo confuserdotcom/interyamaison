@@ -31,8 +31,7 @@ import "../galerie.css";
 
 export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 
-// the browser's own bar takes the page's ground, in light and in dark (app/galerie.css)
-export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#eeebe6" }, { media: "(prefers-color-scheme: dark)", color: "#1c1410" }] };
+export const viewport: Viewport = { themeColor: "#eeebe6" };
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -50,6 +49,8 @@ export default async function Layout({ children, params }: { children: ReactNode
   return (
     <html lang={l} className={fontVars} suppressHydrationWarning>
       <head>
+        {/* Restore the saved dark preference before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("interya.appearance")==="dark")document.documentElement.dataset.appearance="dark"}catch{}` }} />
         {/* content only starts hidden (html.js) when scripts can reveal it */}
         <script dangerouslySetInnerHTML={{ __html: PIC_IN }} />
         {/* a photo the optimizer refuses (402 on Hobby past its monthly limit) asks for the original file once (CON-395) */}

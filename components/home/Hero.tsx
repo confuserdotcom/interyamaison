@@ -56,7 +56,7 @@ function Still({ wide: w, tall: u, alt }: { wide: Film; tall: Film; alt: string 
       <link rel="preload" as="image" href={tall.src} imageSrcSet={tall.srcSet} imageSizes={tall.sizes} media={HERO_TALL} fetchPriority="high" />
       <picture className="pic">
         <source media={HERO_WIDE} srcSet={wide.srcSet} sizes={wide.sizes} width={w.w} height={w.h} />
-        <img {...tall} alt={alt} />
+        <img suppressHydrationWarning {...tall} alt={alt} />
       </picture>
     </>
   );

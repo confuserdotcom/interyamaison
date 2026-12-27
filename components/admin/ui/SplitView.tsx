@@ -167,7 +167,7 @@ export function SplitView({ kind, list, record, lang: forcedLang }: {
     <div className={cn(current && "xl:grid xl:grid-cols-[26rem_minmax(0,1fr)] xl:items-start xl:gap-6")} data-split={current ?? ""}>
       <section
         ref={listBox} aria-label={t.list} onClickCapture={onClick} data-split-list
-        className={cn("min-w-0", current && "xl:sticky xl:top-[calc(var(--_app-shell-header-height,0px)+1rem)] xl:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] xl:overflow-y-auto xl:pr-1")}
+        className={cn("min-w-0", current && "xl:sticky xl:top-[calc(var(--_app-shell-header-height,0px)+1rem)] xl:max-h-shell-panel xl:overflow-y-auto xl:pr-1")}
       >
         <Ctx value={inList}>{list}</Ctx>
       </section>

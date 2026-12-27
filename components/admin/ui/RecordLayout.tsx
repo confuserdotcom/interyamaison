@@ -284,8 +284,8 @@ export function RecordLayout({
               // the rail: one column on the right that stays in view under the top bar, and scrolls on
               // its own when it is taller than the window
               pane
-                ? "@min-[56rem]:sticky @min-[56rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] @min-[56rem]:col-start-2 @min-[56rem]:row-start-1 @min-[56rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] @min-[56rem]:grid-cols-[minmax(0,1fr)] @min-[56rem]:gap-y-4 @min-[56rem]:overflow-y-auto"
-                : "lg:@min-[40rem]:sticky lg:@min-[40rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] lg:@min-[40rem]:col-start-2 lg:@min-[40rem]:row-start-1 lg:@min-[40rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] lg:@min-[40rem]:grid-cols-[minmax(0,1fr)] lg:@min-[40rem]:gap-y-4 lg:@min-[40rem]:overflow-y-auto",
+                ? "@min-[56rem]:sticky @min-[56rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] @min-[56rem]:col-start-2 @min-[56rem]:row-start-1 @min-[56rem]:max-h-shell-panel @min-[56rem]:grid-cols-[minmax(0,1fr)] @min-[56rem]:gap-y-4 @min-[56rem]:overflow-y-auto"
+                : "lg:@min-[40rem]:sticky lg:@min-[40rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] lg:@min-[40rem]:col-start-2 lg:@min-[40rem]:row-start-1 lg:@min-[40rem]:max-h-shell-panel lg:@min-[40rem]:grid-cols-[minmax(0,1fr)] lg:@min-[40rem]:gap-y-4 lg:@min-[40rem]:overflow-y-auto",
             )}
             data-record-facts
           >
