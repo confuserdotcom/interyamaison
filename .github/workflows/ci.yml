@@ -22,6 +22,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       # The room sets (125 MB) come from GitHub's cache, not from the live Supabase storage:
       # fetching them on every run used five times the free plan's egress (CON-259).
       # download.mjs checks each file's SHA-256 and fetches only what the cache lacks,
@@ -50,6 +51,8 @@ jobs:
         run: |
           npx next start -p 3112 &
           for i in $(seq 1 30); do curl -sf $U/fr >/dev/null && break; sleep 1; done
+          node scripts/e2e/security-headers.mjs $U
+          node scripts/e2e/accessibility.mjs $U
           node scripts/e2e/lanes.mjs \
             "node scripts/e2e/pages.mjs $U 1440 900
              node scripts/e2e/studio-phone.mjs $U

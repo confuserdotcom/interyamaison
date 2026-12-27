@@ -12,7 +12,10 @@ const maintenance = process.env.MAINTENANCE_MODE === "1";
 /** the address of the site before the domain (CON-116) */
 const OLD_HOST = "interyamaison.vercel.app";
 
+// Keep inline Next hydration and the embedded studio working on static pages.
+const contentPolicy = "base-uri 'none'; object-src 'none'; frame-ancestors ";
 const config: NextConfig = {
+  poweredByHeader: false,
   // the 3D rooms: public/rooms/ on a laptop, storage on Vercel (CON-442)
   env: { NEXT_PUBLIC_ROOMS_BASE: roomsBase() },
   images: {
@@ -51,7 +54,7 @@ const config: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Content-Security-Policy", value: contentPolicy + "'self'" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
@@ -82,8 +85,20 @@ const config: NextConfig = {
           { key: "Referrer-Policy", value: "same-origin" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Content-Security-Policy", value: contentPolicy + "'none'" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+        ],
+      },
+      {
+        // Private links can contain a design token or order reference. Same-origin
+        // keeps server action submissions working even before hydration.
+        source: "/:lang(fr|en)/:area(commande|design)/:id",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "same-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: contentPolicy + "'none'" },
         ],
       },
       {
@@ -95,7 +110,7 @@ const config: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Content-Security-Policy", value: contentPolicy + "'none'" },
         ],
       },
     ];

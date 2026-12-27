@@ -877,7 +877,7 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .cat-tabs ul { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(20px, 3vw, 40px); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
 .cat-tabs ul::-webkit-scrollbar { display: none; }
 .cat-tabs li { flex: none; }
-.cat-tabs a { position: relative; display: flex; align-items: center; gap: 6px; min-height: 52px; color: var(--muted); text-decoration: none; font-size: 1rem; white-space: nowrap; transition: color 0.2s; }
+.cat-tabs a { position: relative; display: flex; align-items: center; gap: 6px; min-height: 52px; color: var(--muted); text-decoration: none; font-size: 1rem; white-space: nowrap; }
 .cat-tabs a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--ease); }
 .cat-tabs a:hover, .cat-tabs a[aria-current] { color: var(--ink); }
 .cat-tabs a:hover::after, .cat-tabs a[aria-current]::after { transform: scaleX(1); }

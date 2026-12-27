@@ -58,6 +58,17 @@ check(await b.ev("document.activeElement?.name === 'name'"), `${tag}: the first 
 check((await b.url()) === before, `${tag}: nothing is sent`);
 check(await b.ev("[...document.querySelectorAll('.checkout [aria-invalid=true]')].every((e) => { const id = e.getAttribute('aria-describedby'); return !!id && !!document.getElementById(id.split(' ')[0])?.textContent.trim(); })"), `${tag}: each error is tied to its field for screen readers`);
 
+// Voice commands should keep working when errors and payment notes change.
+await b.send("Accessibility.enable");
+const { nodes } = await b.send("Accessibility.getFullAXTree");
+const choices = await b.ev(`[...document.querySelectorAll(".pay-card")].map(el => [el.querySelector("b").textContent, el.querySelector("i").textContent])`);
+const clean = (text) => text?.replace(/\s+/g, " ").trim();
+check(choices.length > 0 && choices.every(([title, note]) => nodes.some(n =>
+  n.role?.value === "radio" && clean(n.name?.value) === clean(title) && clean(n.description?.value) === clean(note)
+)), `${tag}: delivery and payment names match visible titles and notes are descriptions`);
+const [label, errorText] = await b.ev('[document.querySelector("#co-label-name").textContent, document.querySelector("#co-err-name").textContent]');
+check(nodes.some(n => n.role?.value === "textbox" && clean(n.name?.value) === clean(label) && clean(n.description?.value) === clean(errorText)), `${tag}: the error is separate from the field name`);
+
 // a real person next to the send button
 const wa = await b.ev("document.querySelector('.co-help a[href*=\"wa.me\"], .co-help a[href*=\"whatsapp\"]')?.href ?? ''");
 const tel = await b.ev("document.querySelector('.co-help a[href^=\"tel:\"]')?.getAttribute('href') ?? ''");
