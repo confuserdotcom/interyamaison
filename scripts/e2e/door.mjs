@@ -66,6 +66,9 @@ const parked = `${world}.dataset.stage === "shut" && ${insideDoc}.documentElemen
 check(await b.ev(`${parked} && ${film}.paused && ${world}.dataset.live === "true" && ${frame}.inert && document.activeElement.matches(".s3d-enter")`), `${tag}: edited preview, film paused, focus restored`);
 console.log("Close long tasks", await b.ev("window.__long"));
 await shot("parked");
+// A slow renderer may still be finishing the edit. Require a settled
+// frame in the studio's own clock before testing for continued inactivity.
+check(await b.wait(`${parked} && ${inside}.__studioDrawn.last > 0 && ${inside}.performance.now() - ${inside}.__studioDrawn.last >= 750`, 15000), `${tag}: edited room settles after closing`);
 const last = await b.ev(`${inside}.__studioDrawn.last`);
 await sleep(750);
 check(await b.ev(`${inside}.__studioDrawn.last === ${last}`), `${tag}: resting scene draws no more frames`);
