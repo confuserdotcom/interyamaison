@@ -1513,3 +1513,21 @@ html[data-going] { cursor: progress; }
 .pic[data-evening="entree-lune-detail"], .pic[data-evening="entree-demi-lune-detail"] { --source: 48% 58%; }
 .pic[data-evening="entree-demi-lune-detail2"] { --source: 45% 82%; }
 .pic[data-evening="separation-niches-detail"] { --source: 64% 61%; }
+
+/* Shared by the woodwork grid, the composer's small swatches and the detail triptych. */
+.pic[data-evening^="wood-"] {
+  --shade: radial-gradient(ellipse 78% 65% at var(--lit, 50% 15%), #ffe5bd, #b68a69 49%, #665053 100%);
+}
+.pic[data-evening="wood-tv"] { --lit: 52% 67%; }
+.pic[data-evening="wood-entree"] { --lit: 76% 38%; }
+.pic[data-evening="wood-lit"] { --lit: 43% 52%; }
+.pic[data-evening="wood-dressing"] { --lit: 54% 29%; }
+.pic[data-evening="wood-biblio"] { --lit: 36% 35%; }
+.pic[data-evening="wood-cuisine"] { --lit: 54% 50%; }
+.pic[data-evening="wood-vasque"] { --lit: 48% 31%; }
+.pic[data-evening="wood-bureau"] { --lit: 30% 43%; }
+.pic[data-evening="wood-commode"] { --lit: 18% 35%; }
+.pic[data-evening="wood-niche"] { --lit: 50% 34%; }
+.pic[data-evening="wood-separation"], .pic[data-evening="wood-screen"] { --lit: 72% 39%; }
+.pic[data-evening="wood-mouldings"] { --lit: 22% 46%; }
+.pic[data-evening="wood-detail"] { --lit: 72% 15%; }

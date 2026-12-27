@@ -7,7 +7,7 @@ import "./looks.css";
 export function WoodTrio({ lang }: { lang: Locale }) {
   return (
     <div className="looks-trio">
-      {WOOD_LOOKS.map((l) => <Pic key={l.src} src={l.src} alt={l.alt[lang]} w={895} h={1120} sizes="(min-width:700px) 34vw, 78vw" />)}
+      {WOOD_LOOKS.map((l) => <Pic lighting={l.src.slice("/ambiance/".length, -".webp".length)} key={l.src} src={l.src} alt={l.alt[lang]} w={895} h={1120} sizes="(min-width:700px) 34vw, 78vw" />)}
     </div>
   );
 }

@@ -27,7 +27,7 @@ export function StyleLooks({ lang, styles }: { lang: Locale; styles: readonly Pa
     <section className="looks" aria-labelledby="styles-h">
       <div className="wrap looks-head"><Title id="styles-h" lines={[styles.length === 9 ? t.h2 : t.many]} align="center" /></div>
       <div ref={root} data-early="">
-        <Fade className="looks-style" src={styleLook(style)} soon={soon.map(styleLook)} alt={t.alt + names[style].toLocaleLowerCase(lang)} size={[1024, 1024]} sizes="(min-width:1120px) 1120px, 100vw" />
+        <Fade salon className="looks-style" src={styleLook(style)} soon={soon.map(styleLook)} alt={t.alt + names[style].toLocaleLowerCase(lang)} size={[1024, 1024]} sizes="(min-width:1120px) 1120px, 100vw" />
         <div className="wrap looks-bar">
           <Picks name="look-style" legend={t.style} list={styles} names={names} value={style}
             onPick={(s) => { setStyle(s); track("look_style", { style: s }); }} onSoon={(s) => setSoon((l) => (l.includes(s) ? l : [...l, s]))} />

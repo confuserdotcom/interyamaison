@@ -148,7 +148,7 @@ Every canvas action in the studio has a panel equivalent.
 
 The elevation uses a single lazy room backdrop. The floor seam is at 90.4% of its height. Keep the finish scale at 120 cm per tile and slats at 27 mm with a 13 mm gap in both views. The light switch previews the lighting independently of the site's colour scheme. The composer has no link to the separate studio. Recessed bases support the chest and the lower kitchen cabinets.
 
-The living-room slider uses the bare room as a permanent base. The silhouette in BeforeAfter.tsx follows salon-avant.webp in square coordinates. Only the clear walnut above the furniture in style-smooth.webp is used. If replacing either file, check the sofa outline, stems and LED strip at both ends of the slider in both themes.
+The living-room slider and all nine wall styles share salon-avant.webp. Room.tsx traces the parts that change in a 500 × 500 square. The room stays registered at every crop. Keep the original stems visible under the finish and check the bed, patterned sofa, clothes rail and espresso machine at both slider extremes when replacing assets. Woodwork cards, swatches and details use the same Pic evening layer.
 
 For the twelve catalogue scenes with an evening view, `lib/shop/evening.ts` maps each evening image to the frontal photo of the exact same finish and its mask in `public/lighting`. Cards keep one photo mounted. Only the light changes. For the remaining 15 cards, cardLighting maps each lead photo to its own evening treatment. All 27 cards preview the opposite lighting on hover. Side angles and close-ups stay available in the product gallery. Check light placement at 4:5 and in the enlarged view whenever replacing frontal photos.
 

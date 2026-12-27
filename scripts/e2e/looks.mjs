@@ -98,8 +98,18 @@ await b.go(`${base}/${lang}/catalogue/bois`, { wait: 1800 });
 check(await b.ev(`document.querySelectorAll(".look-piece").length === 12 && document.querySelectorAll('input[name="look-style"]').length === 9`), `${tag}: twelve pieces and nine styles`);
 await b.click('.look-piece:has(img[src*="piece-dressing"])');
 check(await b.wait(`${q(".ws")}.dataset.work === "dressing" && ${q(".cp-stage")}.getBoundingClientRect().top < innerHeight`, 8000), `${tag}: a piece opens the wall on it`);
+await b.ev('window.livingRoom = document.querySelector(".looks-style .ba-room > img"); true');
 await b.click('input[name="look-style"][value="geo"]');
 check(await b.wait(`${q(".looks-style")}.dataset.showing.includes("style-geo")`, 15000), `${tag}: a style fades in`);
+check(await b.ev('livingRoom === document.querySelector(".looks-style .ba-room > img") && livingRoom.src.includes("salon-avant")'), `${tag}: one living room under every wall finish`);
+const woodLight = (opacity) => b.wait(`(() => {
+  const layers = document.querySelectorAll(".look-piece .evening-shade, .looks-trio .evening-shade, .looks-style .ba-evening");
+  return layers.length === 16 && [...layers].every(e => getComputedStyle(e).opacity === "${opacity}");
+})()`);
+await b.ev('document.querySelector(".site-header .appearance").click(); true');
+check(await woodLight(1), `${tag}: evening covers all twelve pieces, three details and the style preview`);
+await b.ev('document.querySelector(".site-header .appearance").click(); true');
+check(await woodLight(0), `${tag}: woodwork returns to daylight`);
 await sleep(800); await shot("style", ".looks-style");
 await b.click(".looks-style + .looks-bar .btn");
 check(await b.wait(`${q(".ws")}.dataset.panel === "geo"`, 8000), `${tag}: the style goes to the wall`);

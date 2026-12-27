@@ -22,7 +22,7 @@ export function PieceLooks({ lang, works }: { lang: Locale; works: readonly Work
       <div className="looks-pieces">
         {list.map((p) => (
           <WallLink key={p.work} className="look-piece" pick={{ work: p.work }}>
-            <Pic src={p.src} alt="" w={1024} h={1024} sizes="(min-width:700px) 34vw, 50vw" />
+            <Pic lighting={`wood-${p.work}`} src={p.src} alt="" w={1024} h={1024} sizes="(min-width:700px) 34vw, 50vw" />
             <b>{names[p.work]}</b>
           </WallLink>
         ))}
