@@ -28,8 +28,8 @@ function dismissLens(event: PointerEvent<HTMLDivElement>) {
 
 // Match the photograph's cover crop. Only the lens moves, with no React render per pointer event.
 function inspect(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType === "touch") return dismissLens(event);
-  if (!matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
+  // A connected mouse can hover even when the device reports a touch-only display.
+  if (event.pointerType !== "mouse" && event.pointerType !== "pen") return dismissLens(event);
   const view = event.currentTarget;
   const lens = view.querySelector<HTMLElement>(".mirror-lens");
   if (!lens) return;
