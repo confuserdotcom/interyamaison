@@ -11,8 +11,9 @@ const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
   return r.data as NonNullable<T>;
 };
 const phone = () => `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
-// a day of its own in the past, so nothing else the tests write falls in it
-const D = new Date(Date.UTC(2000, 0, 1) + Math.floor(Math.random() * 7000) * 86_400_000).toISOString().slice(0, 10);
+// Reserve 2019–2024. The automation fixtures can put unanswered and answered
+// requests together on a day from late 2000 through 2018.
+const D = new Date(Date.UTC(2019, 0, 1) + Math.floor(Math.random() * 2192) * 86_400_000).toISOString().slice(0, 10);
 const at = (hm: string) => `${D}T${hm}:00+01:00`;
 const SPEC = { shape: "arch", width: 60, height: 90, frame: "brass", glass: "clear", led: "back", bevel: true, antifog: false, qty: 1 };
 const DESIGN = { v: 1, query: "shape=arch", spec: SPEC };
