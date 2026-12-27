@@ -6,8 +6,8 @@
 export const DOOR = "interya-door";
 /** the event that asks the studio behind the door for a kind of piece */
 export const DOOR_KIND = "interya-door-kind";
-/** shut: out of sight, still. posed: standing where the film is (`data-at`, 0 to 1 of its loop). open: the studio, whole */
-export type Door = "shut" | "posed" | "open";
+/** shut: out of sight, still. posed: standing where the film is (`data-at`, 0 to 1 of its loop). open: editing. parked: the same view, framed by the homepage without editing controls */
+export type Door = "shut" | "posed" | "open" | "parked";
 /** one turn of the film, in seconds (scripts/studio/door-film.mjs) */
 export const FILM = { seconds: 20 };
 type P3 = [number, number, number];

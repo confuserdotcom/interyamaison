@@ -1,4 +1,4 @@
-import { Pic } from "@/components/site/Pic";
+import Image from "next/image";
 import { Title } from "@/components/site/Title";
 import type { Locale } from "@/lib/site";
 import { KindIcon } from "@/components/studio/icons";
@@ -23,7 +23,15 @@ export function Studio3D({ lang }: { lang: Locale }) {
   return (
     <section className="s3d" id="studio-3d" aria-labelledby="s3d-h">
       <div className="wrap s3d-head"><Title id="s3d-h" lines={[t.h2]} align="center" /><p className="lede">{t.p}</p></div>
-      <StudioDoor lang={lang} types={t.types.map(([k, name]) => [k, name, <KindIcon key={k} kind={k} />])} nav={t.nav} picture={<><Pic className="s3d-wide" src="/ambiance/studio-drone.webp" alt="" w={1440} h={900} sizes="100vw" /><Pic className="s3d-tall" src="/ambiance/studio-drone-tall.webp" alt="" w={780} h={1688} sizes="100vw" /></>} />
+      <StudioDoor lang={lang} types={t.types.map(([k, name]) => [k, name, <KindIcon key={k} kind={k} />])} nav={t.nav} picture={
+        <picture>
+          {/* A still looking straight at the mirror, from the same room at 12.04 seconds. */}
+          <source media="(prefers-reduced-motion: reduce) and (orientation: portrait)" srcSet="/studio/room-tall.webp" />
+          <source media="(prefers-reduced-motion: reduce)" srcSet="/studio/room-wide.webp" />
+          <source media="(orientation: portrait)" srcSet="/ambiance/studio-drone-tall.webp" />
+          <Image src="/ambiance/studio-drone.webp" alt="" width={1440} height={900} unoptimized />
+        </picture>
+      } />
     </section>
   );
 }

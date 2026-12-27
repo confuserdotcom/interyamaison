@@ -174,7 +174,10 @@ export function ComeIn() {
   const get = useThree((s) => s.get);
   const move = useRef<{ at: number; way: number; to: Pose; t: number } | null>(null);
   useEffect(() => {
-    const wake = () => get().invalidate();
+    const wake = () => {
+      // A settled camera already has the right frame for the preview.
+      if (doorState() !== "parked" || move.current) get().invalidate();
+    };
     wake();
     return onDoor(wake);
   }, [get]);
@@ -198,7 +201,7 @@ export function ComeIn() {
     const m = move.current;
     if (!m) return;
     const long = COME_IN.least + COME_IN.turn * Math.abs(m.way);
-    m.t = door === "shut" || matchMedia("(prefers-reduced-motion: reduce)").matches ? long : m.t + Math.min(dt, 0.05);
+    m.t = door === "shut" || door === "parked" || matchMedia("(prefers-reduced-motion: reduce)").matches ? long : m.t + Math.min(dt, 0.05);
     const k = ease(m.t / long);
     const { position, target } = filmPose(m.at + m.way * k);
     controls.target.set(...target).lerp(m.to.target, k);

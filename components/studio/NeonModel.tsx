@@ -1,5 +1,6 @@
 "use client";
 
+import { doorState } from "@/lib/door";
 import { useAddedLight } from "./addedLight";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -355,7 +356,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
     // the colour-changing tube is one colour all over (neonSecondColor), so it turns both together
     paint(c, rgb ? c : color2, level, time, px, progress);
     // a moving light asks for every frame; a steady one, or a visitor who wants less motion, for none
-    if (moving && !rest) invalidate();
+    if (moving && !rest && doorState() !== "parked") invalidate();
   });
 
   if (!sign) return null;
