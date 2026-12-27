@@ -4,6 +4,7 @@ import { service } from "./clients";
 const hash = () => `test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const rate = async (fn: "order_rate" | "lead_rate", h: string, device?: string) => {
   const { error } = await service().rpc(fn, { p_ip_hash: h, p_device: device });
+  if (error && error.message !== "rate_limited") throw error;
   return error?.message === "rate_limited";
 };
 

@@ -147,8 +147,8 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
           <div className="pay-cards">
             {s.zones.map((z) => (
               <label key={z.id} className="pay-card">
-                <input type="radio" name="zone" value={z.id} checked={zone === z.id} onChange={() => setZone(z.id)} />
-                <span><b>{z.name[lang]}</b><i>{z.id === "abroad" ? t.cart.quoted : priceAt(z) ? mad(priceAt(z), lang) : t.cart.free} · {z.days[0]}–{z.days[1]} {lang === "fr" ? "j" : "d"}</i></span>
+                <input type="radio" name="zone" aria-labelledby={`zone-name-${z.id}`} aria-describedby={`zone-info-${z.id}`} value={z.id} checked={zone === z.id} onChange={() => setZone(z.id)} />
+                <span><b id={`zone-name-${z.id}`}>{z.name[lang]}</b><i id={`zone-info-${z.id}`}>{z.id === "abroad" ? t.cart.quoted : priceAt(z) ? mad(priceAt(z), lang) : t.cart.free} · {z.days[0]}–{z.days[1]} {lang === "fr" ? "j" : "d"}</i></span>
               </label>
             ))}
           </div>
@@ -166,8 +166,8 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
               const Icon = PAY_ICON[id];
               return (
                 <label key={id} className="pay-card" data-off={!ok || undefined} data-pay={id}>
-                  <input type="radio" name="payment" value={id} checked={pay === id} disabled={!ok} onChange={() => setPayment(id)} />
-                  <span><Icon {...ic} className="pay-ic" /><b>{t.pay[id].t}</b><i>{id === "showroom" && !ok ? c.showroomOff : t.pay[id].d}</i></span>
+                  <input type="radio" name="payment" aria-labelledby={`pay-name-${id}`} aria-describedby={`pay-info-${id}`} value={id} checked={pay === id} disabled={!ok} onChange={() => setPayment(id)} />
+                  <span><Icon {...ic} className="pay-ic" /><b id={`pay-name-${id}`}>{t.pay[id].t}</b><i id={`pay-info-${id}`}>{id === "showroom" && !ok ? c.showroomOff : t.pay[id].d}</i></span>
                 </label>
               );
             })}
@@ -253,7 +253,7 @@ function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notY
   const show = (f: ContactField) => !!((seen[f] && errs[f]) || serverErr[f]);
 
   const field = (f: ContactField) => ({
-    name: f, value: v[f],
+    name: f, value: v[f], "aria-labelledby": `co-label-${f}`,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setV((x) => ({ ...x, [f]: e.target.value })),
     onBlur: () => setSeen((x) => (x[f] ? x : { ...x, [f]: true })),
     "aria-invalid": show(f) || undefined,
@@ -269,7 +269,9 @@ function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notY
       setSeen({ name: true, phone: true, email: true, city: true, address: true });
       // the first wrong field takes the focus, so a screen reader reads its error next
       const first = (["name", "phone", "email", "city", "address"] as ContactField[]).find((k) => errs[k]);
-      (e.currentTarget.elements.namedItem(first!) as HTMLInputElement | null)?.focus();
+      const input = e.currentTarget.elements.namedItem(first!) as HTMLInputElement | null;
+      // Wait for the error description to be in the accessibility tree.
+      requestAnimationFrame(() => input?.focus());
       return;
     }
     onSend(v, f.get("remember") === "on", String(f.get("website") ?? ""), String(f.get("note") ?? ""));
@@ -283,9 +285,9 @@ function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notY
           <legend className="co-title"><UserRound {...ic} className="co-title-ic" />{c.you}</legend>
           {known && <p className="co-known" role="status">{c.welcomeBack(initial.name.split(" ")[0])} <button type="button" className="link co-notyou" onClick={notYou}>{c.notYou}</button></p>}
           <div className="field-row">
-            <label className="field"><span>{c.name}</span><input {...field("name")} autoComplete="name" required />{error("name")}</label>
+            <label className="field"><span id="co-label-name">{c.name}</span><input {...field("name")} autoComplete="name" required />{error("name")}</label>
             <label className="field">
-              <span>{c.phone}</span>
+              <span id="co-label-phone">{c.phone}</span>
               <input {...field("phone")} type="tel" inputMode="tel" autoComplete="tel" required
                 onBlur={(e) => {
                   setSeen((x) => (x.phone ? x : { ...x, phone: true }));
@@ -296,10 +298,10 @@ function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notY
             </label>
           </div>
           <div className="field-row">
-            <label className="field"><span>{c.city}</span><input {...field("city")} autoComplete="address-level2" required />{error("city")}</label>
-            <label className="field"><span>{c.email}</span><input {...field("email")} type="email" inputMode="email" autoComplete="email" />{error("email")}</label>
+            <label className="field"><span id="co-label-city">{c.city}</span><input {...field("city")} autoComplete="address-level2" required />{error("city")}</label>
+            <label className="field"><span id="co-label-email">{c.email}</span><input {...field("email")} type="email" inputMode="email" autoComplete="email" />{error("email")}</label>
           </div>
-          <label className="field"><span>{c.address}</span><input {...field("address")} autoComplete="street-address" aria-describedby={show("address") ? "co-err-address" : "addr-help"} /><small id="addr-help">{c.addressHelp}</small>{error("address")}</label>
+          <label className="field"><span id="co-label-address">{c.address}</span><input {...field("address")} autoComplete="street-address" aria-describedby={show("address") ? "co-err-address" : "addr-help"} /><small id="addr-help">{c.addressHelp}</small>{error("address")}</label>
           <label className="co-remember"><input type="checkbox" name="remember" defaultChecked /> <span>{c.remember}</span></label>
         </fieldset>
 

@@ -77,6 +77,15 @@ await b.go(`${base}/${lang}/catalogue/bois`, { wait: 1800 });
 await see(".looks-trio"); await sleep(1500);
 check(await b.ev(`[...document.querySelectorAll('.looks-trio img')].filter((i) => i.complete && i.naturalWidth).length >= 2`), `${tag}: the woodwork page shows three more pieces`);
 await shot("trio", ".looks-trio");
+if (+W < 700) {
+  check(await b.ev(`(() => {
+    const strip = document.querySelector(".looks-trio");
+    strip.focus();
+    return strip.tabIndex === 0 && document.activeElement === strip && !!strip.getAttribute("aria-label");
+  })()`), `${tag}: keyboard focus reaches the named woodwork gallery`);
+  await b.key("ArrowRight");
+  check(await b.wait('document.querySelector(".looks-trio").scrollLeft > 20'), `${tag}: arrow keys move the gallery`);
+}
 check(b.errors.filter((e) => !/_vercel/.test(e)).length === 0, `${tag}: no script errors ${b.errors[0] ?? ""}`);
 // the way into the 3D studio, and before/after, on the home page (CON-452)
 await b.go(`${base}/${lang}`, { wait: 1800 });
