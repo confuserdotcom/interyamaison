@@ -301,3 +301,5 @@ html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s va
 @media (prefers-reduced-motion: no-preference) {
   .shelf-link .pic::before { transition: opacity 250ms ease-out; }
 }
+
+.home-wood-link { display: flex; justify-content: center; margin-top: 24px; }

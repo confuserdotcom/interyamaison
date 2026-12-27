@@ -81,6 +81,7 @@ check(b.errors.filter((e) => !/_vercel/.test(e)).length === 0, `${tag}: no scrip
 // the way into the 3D studio, and before/after, on the home page (CON-452)
 await b.go(`${base}/${lang}`, { wait: 1800 });
 check(await b.ev(`[...document.querySelectorAll(".s3d-type")].map((a) => new URL(a.href).searchParams.get("type")).join() === "mirror,neon,art,wallpaper,wood" && document.querySelectorAll("canvas").length === 0`), `${tag}: five buttons open the 3D studio, no 3D is loaded with the page`);
+check(await b.ev(`document.querySelector(".home-wood-link a")?.pathname === "/${lang}/catalogue/bois"`), `${tag}: direct link to woodwork under the comparison`);
 const cut = `getComputedStyle(${q(".ba-reveal")}).clipPath`;
 await b.ev(`${q(".ba-stage")}.scrollIntoView({ block: "center", behavior: "instant" }); true`);
 check(await b.wait(`[...document.querySelectorAll(".ba-stage img")].every((i) => i.complete && i.naturalWidth > 0)`, 15000), `${tag}: before and after are both there`);
@@ -107,6 +108,8 @@ const woodLight = (opacity) => b.wait(`(() => {
   return layers.length === 16 && [...layers].every(e => getComputedStyle(e).opacity === "${opacity}");
 })()`);
 await b.ev('document.querySelector(".site-header .appearance").click(); true');
+check(await b.ev(`document.querySelectorAll(".cat-tabs svg").length === 7 && !document.querySelector(".cat-tabs img")`), `${tag}: catalogue navigation uses line icons`);
+check(await b.ev(`!document.querySelector(".cp-pick--tile .evening-shade")`), `${tag}: chooser photos retain their original lighting`);
 check(await woodLight(1), `${tag}: evening covers all twelve pieces, three details and the style preview`);
 await b.ev('document.querySelector(".site-header .appearance").click(); true');
 check(await woodLight(0), `${tag}: woodwork returns to daylight`);

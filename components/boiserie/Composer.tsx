@@ -100,7 +100,7 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
                 onChange={() => set({ [key]: many ? (has(v) ? (now as string[]).filter((x) => x !== v) : [...now, v]) : v } as Partial<Wall>)}
               />
               <span style={look === "wood" ? ({ background: finishPaint(v as Wall["wood"], true), backgroundSize: "cover" } as CSSProperties) : undefined}>
-                {look === "shape" ? <ShapeIcon shape={v as Wall["mirror"]} /> : look === "tile" ? <><Pic lighting={`wood-${v}`} src={key === "work" ? workLook(v as Work) : styleLook(v as Panel)} alt="" w={300} h={200} sizes="(min-width:700px) 180px, 124px" /><i>{names[v]}</i></> : look === "text" ? names[v] : null}
+                {look === "shape" ? <ShapeIcon shape={v as Wall["mirror"]} /> : look === "tile" ? <><Pic src={key === "work" ? workLook(v as Work) : styleLook(v as Panel)} alt="" w={300} h={200} sizes="(min-width:700px) 180px, 124px" /><i>{names[v]}</i></> : look === "text" ? names[v] : null}
               </span>
             </label>
           ))}

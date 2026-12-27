@@ -1,3 +1,4 @@
+import { Btn } from "@/components/site/Btn";
 import { Atelier } from "@/components/home/Atelier";
 import { WoodWall } from "@/components/boiserie/WoodWall";
 import { Hero } from "@/components/home/Hero";
@@ -34,6 +35,9 @@ export async function Home({ lang }: { lang: Locale }) {
         <WoodLooks lang={lang} />
         <WoodWall lang={lang} />
         <BeforeAfter lang={lang} pairs={["salon"]} />
+        <div className="wrap home-wood-link">
+          <Btn href={`/${lang}/catalogue/bois`}>{lang === "fr" ? "Voir le catalogue de boiserie" : "Browse the woodwork catalogue"}</Btn>
+        </div>
         {mirrors.length > 0 && (
           <section className="home-mirrors" id="miroirs" aria-labelledby="mir-h">
             <div className="wrap home-head"><Title id="mir-h" lines={[c.mirrors.h2]} align="center" /></div>

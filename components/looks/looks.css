@@ -77,7 +77,7 @@ i[data-frame="black"] { background: linear-gradient(160deg, #3a3633, #211e1c); }
 
 /* Register every crop to the same square, including the two living-room views. */
 @media (min-width: 700px) {
-  .ba-stage, .looks-style { aspect-ratio: 5 / 4; width: min(100%, 1040px, 103svh); }
+  .ba-stage, .looks-style { aspect-ratio: 5 / 4; width: min(100%, 1120px); }
 }
 .ba-room { position: absolute; width: 100%; aspect-ratio: 1; top: 40%; transform: translateY(-40%); isolation: isolate; }
 .ba-room img, .ba-change, .ba-reveal, .ba-bare, .ba-change .fade { position: absolute; inset: 0; width: 100%; height: 100%; }

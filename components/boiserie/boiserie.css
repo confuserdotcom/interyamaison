@@ -175,9 +175,9 @@
 :is(.cp, .ba) .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cp-pick { position: relative; max-width: 100%; cursor: pointer; }
 .cp-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.cp-pick span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: 999px; transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.cp-pick > span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: 999px; transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease); }
 .cp-pick--text span { padding: 8px 18px; font-size: 1rem; line-height: 1.25; text-align: center; }
-.cp-pick:hover span { border-color: var(--ink); }
+.cp-pick:hover > span { border-color: var(--ink); }
 .cp-pick--text input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .cp-pick input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
 .cp-pick--wood span { width: 46px; min-height: 46px; background-size: cover; }
@@ -189,8 +189,9 @@
 :is(.cp-pick--wood, .cp-pick--shape) input:checked + span { outline: 1.5px solid var(--ink); outline-offset: 3px; }
 /* pieces and styles are chosen in pictures */
 .cp-row--tile { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; }
-.cp-pick--tile > span { display: block; min-height: 0; border: 0; border-radius: 0; }
-.cp-pick--tile span.pic { display: block; min-height: 0; border: 0; border-radius: 0; aspect-ratio: 3 / 2; overflow: hidden; }
+.cp-pick--tile { width: 100%; min-width: 0; }
+.cp-pick--tile > span { display: block; width: 100%; min-height: 0; border: 0; border-radius: 0; }
+.cp-pick--tile span.pic { display: block; width: 100%; min-height: 0; border: 0; border-radius: 0; aspect-ratio: 3 / 2; overflow: hidden; }
 .cp-pick--tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cp-pick--tile i { display: block; padding-top: 8px; font-style: normal; font-size: 1rem; line-height: 1.25; }
 .cp-pick--tile input:checked + span .pic { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -224,8 +225,8 @@
   /* the wall stays in sight while the choices scroll under it */
   .cp-stage { position: sticky; top: 0; z-index: 6; height: min(48svh, 420px); }
   /* on the woodwork page, under the bar of categories */
-  .cat-rest .cp-stage { top: 56px; transition: top var(--dur-1) var(--ease-out-expo); }
-  body:has(.site-header:not([data-hidden])) .cat-rest .cp-stage { top: calc(var(--header-h, 73px) + 56px); }
+  .cat-rest .cp-stage { --cat-height: 114px; top: var(--cat-height); height: min(38svh, 360px); transition: top var(--dur-1) var(--ease-out-expo); }
+  body:has(.site-header:not([data-hidden])) .cat-rest .cp-stage { top: calc(var(--header-h, 73px) + var(--cat-height)); }
   .ws { --clear: 55px; }
   .cp-acts { left: 14px; bottom: auto; top: 12px; }
   .wall-switch { bottom: auto; top: 10px; right: 14px; width: 48px; }
