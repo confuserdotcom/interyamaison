@@ -47,7 +47,7 @@ i[data-frame="black"] { background: linear-gradient(160deg, #3a3633, #211e1c); }
 
 /* before and after under one handle: the "before" lies on top, cut at the handle */
 .ba { padding-top: var(--section); }
-.ba-stage { position: relative; width: min(1120px, 100%); aspect-ratio: 3 / 2; margin: 0 auto; overflow: hidden; }
+.ba-stage { position: relative; width: min(70rem, 100%); aspect-ratio: 3 / 2; margin: 0 auto; overflow: hidden; }
 .ba-line { position: absolute; inset: 0 auto 0 var(--at); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
 .ba-line i { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 52px; aspect-ratio: 1; border-radius: 50%; background: #fff; translate: -50% -50%; box-shadow: 0 6px 18px rgb(20 12 6 / 0.35); }
 .ba-line i::before { content: ""; width: 20px; height: 12px; background: conic-gradient(from 225deg at 100% 50%, #1c1a18 90deg, transparent 0) 100% 0 / 7px 12px no-repeat, conic-gradient(from 45deg at 0 50%, #1c1a18 90deg, transparent 0) 0 0 / 7px 12px no-repeat; }
@@ -77,7 +77,7 @@ i[data-frame="black"] { background: linear-gradient(160deg, #3a3633, #211e1c); }
 
 /* Register every crop to the same square, including the two living-room views. */
 @media (min-width: 700px) {
-  .ba-stage, .looks-style { aspect-ratio: 5 / 4; width: min(100%, 1120px); }
+  .ba-stage, .looks-style { aspect-ratio: 5 / 4; width: min(100%, 70rem); }
 }
 .ba-room { position: absolute; width: 100%; aspect-ratio: 1; top: 40%; transform: translateY(-40%); isolation: isolate; }
 .ba-room img, .ba-change, .ba-reveal, .ba-bare, .ba-change .fade { position: absolute; inset: 0; width: 100%; height: 100%; }

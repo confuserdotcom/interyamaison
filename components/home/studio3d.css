@@ -41,3 +41,9 @@ html[data-immersed] { overflow: hidden; scrollbar-gutter: auto; }
 html[data-immersed] body { padding-right: var(--bar, 0px); }
 @media (max-width: 699px) { .s3d-types { gap: 6px; } .s3d .s3d-type { min-height: 92px; padding: 10px 3px; gap: 8px; font-size: 0.875rem; } .s3d-type .s-icon { width: 28px; height: 28px; } .s3d-holder { height: min(66svh, 560px); } }
 @media (prefers-reduced-motion: reduce) { .s3d-film { transition: none; } .s3d-wait path { animation: none; } }
+
+@media (width > 90em) {
+  .s3d-types { grid-template-columns: repeat(5, minmax(0, 9.25rem)); }
+  .s3d .s3d-type { min-height: 6.5rem; }
+  .s3d-type .s-icon { width: 2.125rem; height: 2.125rem; }
+}

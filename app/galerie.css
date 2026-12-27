@@ -109,7 +109,7 @@ html.js [data-reveal="clip"].is-in img { transform: none; }
 .lede { font-size: clamp(1.0625rem, 1.3vw, 1.25rem); line-height: 1.5; color: var(--ink); max-width: 34em; }
 .tag { font: 500 0.75rem/1.4 var(--font-text), system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 
-.wrap { max-width: 1440px; margin-inline: auto; padding-inline: var(--gutter); }
+.wrap { max-width: var(--page-width, 1440px); margin-inline: auto; padding-inline: var(--gutter); }
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gutter); }
 
 /* buttons: square, 52px tall, hover darkens, press shrinks */
@@ -1346,7 +1346,7 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 }
 .buy-price.price--deal .price-badge, .studio-amount.price--deal .price-badge { font-size: 0.8125rem; vertical-align: 0.6em; }
 .promo-banner { background: var(--cedar); color: var(--tadelakt); font-size: 0.9375rem; }
-.promo-banner p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 16px; margin: 0 auto; max-width: 1440px; padding: 8px clamp(16px, 4vw, 56px); text-align: center; }
+.promo-banner p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 16px; margin: 0 auto; max-width: var(--page-width, 1440px); padding: 8px clamp(16px, 4vw, 56px); text-align: center; }
 .promo-banner-link { color: var(--brass-light); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
 @media (min-width: 1025px) { .promo-banner-link { min-height: 0; } }
 
@@ -1535,3 +1535,33 @@ html[data-going] { cursor: progress; }
 .pic[data-evening="wood-separation"], .pic[data-evening="wood-screen"] { --lit: 72% 39%; }
 .pic[data-evening="wood-mouldings"] { --lit: 22% 46%; }
 .pic[data-evening="wood-detail"] { --lit: 72% 15%; }
+
+/* Wide storefronts. Scale from the visitor's font preference and cap the
+   reading size independently of the grid. Narrow windows retain their layout. */
+@media (width > 90em) {
+  :root:not([data-framed]) {
+    font-size: clamp(100%, 62.5% + 100vw / 240, 125%);
+    --page-width: min(1920px, 720px + 50vw);
+    --header-h: calc(4.5rem + 1px);
+    --gutter: 3.5rem;
+  }
+  body { font-size: 1.0625rem; }
+  .site-header-row { min-height: 4.5rem; gap: 2rem; }
+  .site-header-end { gap: 1rem; }
+  .site-nav { gap: min(2.4vw, 2.5rem); }
+  .site-nav a, .site-header .lang a, .cart-link { min-height: 2.75rem; }
+  .site-header .lang a, .cart-link { min-width: 2.75rem; }
+  .appearance { width: 2.75rem; height: 2.75rem; }
+  .appearance svg, .cart-link svg, .back-top svg, .ai-open svg { width: 1.25rem; height: 1.25rem; }
+  .back-top { height: 2.75rem; padding-inline: .6875rem .875rem; gap: .25rem; }
+  .page-tools::before { height: 1.125rem; }
+  .btn { min-height: 3.25rem; padding-inline: 1.75rem; }
+  .cat-tabs a { min-height: 3.25rem; gap: .375rem; }
+  .cat-tabs sup { margin-top: 1rem; }
+  .cat-tab-icon { width: 1.5rem; height: 1.5rem; }
+  .gal { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .gal, .product-info { top: 5.5rem; }
+  .article-pic, .cart-sum, .checkout-sum { top: 6.5rem; }
+  .ai-open { height: 3.25rem; min-width: 3.25rem; border-radius: 2rem; }
+  .ai-panel { width: 25rem; height: min(36.25rem, 100svh - 7.5rem); }
+}

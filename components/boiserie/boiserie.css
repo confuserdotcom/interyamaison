@@ -126,7 +126,7 @@
 .cp-openall:hover { border-color: var(--ink); }
 .cp-acts > :focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; }
 
-.cp-dock { position: relative; z-index: 5; width: min(1120px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: 16px clamp(22px, 2.6vw, 38px); box-sizing: border-box; background: var(--paper); }
+.cp-dock { position: relative; z-index: 5; width: min(70rem, 100% - 2 * var(--gutter)); margin: 0 auto; padding: 16px clamp(22px, 2.6vw, 38px); box-sizing: border-box; background: var(--paper); }
 .cp-tabs { display: flex; gap: clamp(20px, 2.6vw, 40px); margin-bottom: 26px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .cp-tabs button { flex: none; min-height: 48px; margin: 0 0 -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 400 1.0625rem/1.2 var(--font-text), system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: color 0.2s var(--ease), border-color 0.2s var(--ease); }
 .cp-tabs button:hover { color: var(--ink); }
