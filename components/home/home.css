@@ -145,28 +145,32 @@ html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s va
 .home-more b { font: 300 clamp(2rem, 5vw, 4.5rem)/1 var(--font-display), system-ui, sans-serif; letter-spacing: -0.03em; }
 .home-more span { font-size: 1rem; color: var(--muted); }
 
-/* 6. the atelier: the arch, the pebble, the promises */
-.home-atelier-in { align-items: start; }
-.atelier-a { grid-column: 1 / span 3; }
-.atelier-a .pic { --ar: 3 / 4; width: 100%; }
-.atelier-b { grid-column: 10 / span 3; grid-row: 1; margin-top: 30%; }
-.atelier-b .pic { --ar: 3 / 4; width: 100%; }
-.atelier-copy { grid-column: 4 / span 6; grid-row: 1; align-self: center; justify-self: center; max-width: 34rem; text-align: center; }
-.atelier-copy .neon-line { margin-inline: auto; }
-.atelier-copy h2 { margin: 0 0 24px; }
-.atelier-copy .lede { margin: 0; }
-.atelier-promise { margin: clamp(20px, 2.4vw, 32px) 0 clamp(32px, 3.6vw, 48px); max-width: 52ch; font-size: 1rem; }
-
-/* 6b. the atelier is the home's one dark band: cedar, a faint mashrabiya lattice */
+/* 6. Atelier story */
+.home-atelier-in {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center;
+  gap: clamp(36px, 7vw, 112px); max-width: 1240px;
+}
+.home-atelier .title { margin: 0; }
+.home-atelier .tag { color: var(--brass-light); }
+.home-atelier .title-h { font-size: clamp(2.6rem, 5.1vw, 4.75rem); line-height: 1.04; text-wrap: balance; }
+.atelier-copy { max-width: 32rem; }
+.atelier-copy .lede { margin: 0; font-size: clamp(1.125rem, 1.5vw, 1.375rem); text-wrap: pretty; }
+.atelier-promise {
+  margin: 24px 0 32px; padding-top: 22px;
+  border-top: 1px solid color-mix(in srgb, var(--brass-light) 32%, transparent);
+  font-size: 1rem; line-height: 1.6; text-wrap: pretty;
+}
+@media (max-width: 760px) {
+  .home-atelier-in { grid-template-columns: 1fr; max-width: 34rem; }
+  .home-atelier .title-h { max-width: 12ch; }
+}
 .home-atelier { margin-top: var(--section); padding-block: var(--section); color: var(--tadelakt); background-color: var(--cedar);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M24 0 48 24 24 48 0 24Z M24 12 36 24 24 36 12 24Z' fill='none' stroke='%23c4a26c' stroke-opacity='.07'/%3E%3C/svg%3E"); }
 .home-atelier .lede { color: color-mix(in srgb, var(--tadelakt) 86%, transparent); }
-.home-atelier .atelier-copy .title { margin-bottom: 24px; }
 .home-atelier .atelier-promise { color: color-mix(in srgb, var(--tadelakt) 72%, transparent); }
 .home-atelier .btn--primary { background: var(--tadelakt); border-color: var(--tadelakt); color: var(--cedar); }
 .home-atelier .btn--primary:hover { background: #fff; border-color: #fff; }
 .home-atelier + .home-reviews { padding-top: var(--section); }
-.atelier-a, .atelier-b { overflow: hidden; }
 .home-head { align-items: flex-end; }
 
 /* 7. clients' messages, then the footer's closing line */
@@ -223,13 +227,79 @@ html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s va
 .home-reviews-links .link { color: var(--ink); }
 
 @media (max-width: 1024px) {
-  .atelier-copy { grid-column: 1 / -1; }
   /* the mirrors slide by hand, the next one always in sight */
   .shelf { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .shelf-card { flex: 0 0 min(78vw, 400px); scroll-snap-align: center; }
   .shelf-next:not(:empty) { grid-template-columns: 1fr; }
-  .atelier-a { grid-column: 1 / span 7; }
-  .atelier-b { grid-column: 8 / span 5; margin-top: 40%; }
-  .atelier-copy { grid-row: 2; margin-top: 24px; }
 }
-.atelier-note { margin-top: 18px; font-size: 0.8125rem; opacity: 0.7; }
+
+/* One photograph per finish. The shadow and light layers follow the source crop,
+   including the wall previews' object-position on small screens. */
+.looks-walls .fade, .shelf-link .pic { isolation: isolate; }
+.looks-walls .fade::before, .looks-walls .fade::after, .shelf-link .pic::after {
+  content: ""; position: absolute; z-index: 3; inset: 0; pointer-events: none;
+}
+.looks-walls .fade::before, .looks-walls .fade::after {
+  background-repeat: no-repeat;
+  background-size: var(--crop);
+  background-position: var(--anchor);
+}
+.looks-walls .looks-entree {
+  --crop: 148.148% 100%; --anchor: 92% 50%;
+  --strip: linear-gradient(transparent 5.9%, #412a1ac9 6.6%, #472f1e85 10%, transparent 18%),
+    radial-gradient(ellipse 11.5% 20.5% at 67.4% 40%, transparent 83%, #49342777 89%, transparent 100%),
+    radial-gradient(ellipse 21% 7% at 67.5% 74%, #331e117d 25%, transparent 100%);
+}
+.looks-walls .looks-tv {
+  --crop: 100% 120%; --anchor: 50% 62%;
+  --strip: linear-gradient(transparent 16.4%, #432f25c2 16.9%, #482e2070 20%, transparent 26%),
+    radial-gradient(ellipse 38% 5% at 58.6% 75%, #311e1175 25%, transparent 100%);
+}
+@media (max-width: 699px) {
+  .looks-walls .looks-entree { --crop: 133.333% 100%; }
+  .looks-walls .looks-tv { --crop: 100% 133.333%; }
+}
+.looks-walls .fade::before {
+  background-image: var(--strip);
+  mix-blend-mode: multiply;
+  mask: linear-gradient(to right, transparent, black 2% 98%, transparent) var(--zone) no-repeat;
+}
+.looks-entree { --zone: 95% 0 / 87% 100%; }
+@media (max-width: 699px) { .looks-entree { --zone: 100% 0 / 80% 100%; } }
+.looks-tv { --zone: 92% 0 / 76% 100%; }
+.looks-walls .fade::after, .shelf-link .pic::after {
+  opacity: 0;
+  background-image: linear-gradient(115deg, #26190f88, #4a230926 65%, #301b124d);
+}
+.looks-walls .looks-entree::after {
+  background-image: linear-gradient(#21140d86, transparent 7%, #2a110812 19% 75%, #22140987),
+    linear-gradient(90deg, #1d120bb3 30%, transparent 52% 89%, #22140f3d);
+}
+.looks-walls .looks-tv::after {
+  background-image: linear-gradient(#231810a3, transparent 17%, #31160a5c 36% 65%, transparent 76%, #21150f9c),
+    linear-gradient(90deg, #21150f96, transparent 31% 92%, #22140f3d);
+}
+.shelf-link .light-round::after { background-image: radial-gradient(ellipse 47% 40% at 50% 36%, transparent 64%, #31170775 100%); }
+.shelf-link .light-capsule::after { background-image: radial-gradient(ellipse 28% 36% at 50% 32%, transparent 52%, #321a0a7d 100%); }
+[data-appearance="dark"] .looks-walls .fade::before { opacity: 0; }
+[data-appearance="dark"] .looks-walls .fade::after,
+[data-appearance="dark"] .shelf-link .pic::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .looks-walls .fade::before { transition: opacity 250ms ease-out; }
+  .looks-walls .fade::after, .shelf-link .pic::after { transition: opacity var(--dur-1) var(--ease); }
+}
+
+/* Dim the LED spill in daylight without moving the edge of the mirror. */
+.shelf-link :is(.light-round, .light-capsule)::before {
+  content: ""; position: absolute; z-index: 2; pointer-events: none;
+  box-shadow: 0 0 16px 5px #40281366;
+  mix-blend-mode: multiply;
+}
+.shelf-link .light-round::before { inset: 12% 21% 39%; border-radius: 50%; }
+.shelf-link .light-capsule::before { inset: 8% 35% 43%; border-radius: 50% / 24%; }
+[data-appearance="dark"] .shelf-link .pic::before { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-link .pic::before { transition: opacity 250ms ease-out; }
+}
+
+.home-wood-link { display: flex; justify-content: center; margin-top: 24px; }

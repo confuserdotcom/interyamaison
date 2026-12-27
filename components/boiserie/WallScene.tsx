@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { CSSProperties } from "react";
 import { type MirrorShape, type Wall, finishPaint, isPale } from "@/lib/boiserie";
 import { type Front, type Layout, type Prop, type Rect, frontStyle } from "@/lib/boiserie/layout";
@@ -50,12 +51,17 @@ function Mirror({ shape, on }: { shape: Exclude<MirrorShape, "none">; on: Prop }
 function Vase({ on }: { on: Prop }) {
   return (
     <svg className="ws-at ws-prop" viewBox="0 0 44 78" style={at(on)} aria-hidden="true">
+      <defs>
+        <radialGradient id="ws-ceramic" cx="30%" cy="32%" r="72%">
+          <stop stopColor="#fff9ed" /><stop offset=".58" stopColor="#d4c7b3" /><stop offset="1" stopColor="#88715a" />
+        </radialGradient>
+      </defs>
       <g fill="none" stroke="#6e6047" strokeWidth="0.7" strokeLinecap="round">
         <path d="M21 50C20 34 14 22 8 11M21 50C22 32 24 18 23 3M22 50C25 36 32 25 38 17M20 40C17 34 12 31 7 29M23 34C27 29 30 24 31 17" />
       </g>
       <g fill="#a08a62"><circle cx="8" cy="11" r="1.7" /><circle cx="6" cy="16" r="1.2" /><circle cx="23" cy="3" r="1.8" /><circle cx="21" cy="9" r="1.2" /><circle cx="38" cy="17" r="1.7" /><circle cx="35" cy="22" r="1.2" /><circle cx="7" cy="29" r="1.4" /><circle cx="31" cy="17" r="1.5" /><circle cx="14" cy="24" r="1.1" /></g>
-      <path d="M17 47H27C27 52 34 55 34 64C34 72 29 78 22 78C15 78 10 72 10 64C10 55 17 52 17 47Z" fill="#d8d0c3" />
-      <path d="M25 47H27C27 52 34 55 34 64C34 72 29 78 22 78C29 74 30 58 25 47Z" fill="#a99e8e" />
+      <path d="M17 47H27C27 52 34 55 34 64C34 72 29 78 22 78C15 78 10 72 10 64C10 55 17 52 17 47Z" fill="url(#ws-ceramic)" />
+      <ellipse cx="22" cy="47" rx="5" ry="1" fill="#655644" />
     </svg>
   );
 }
@@ -114,11 +120,16 @@ export function WallScene({ wall, plan, open, lang, onToggle }: { wall: Wall; pl
   const boxes = Math.max(2, Math.round(wall.width / 62));
   const lit = plan.panel ?? { x: 0, y: 0, w: plan.w, h: plan.h };
   return (
-    <div className="ws" data-work={wall.work} data-panel={wall.panel} data-wood={wall.wood} data-wet={wall.room === "bain" || wall.room === "cuisine"} data-around={wall.light.includes("around")}
+    <div className="ws" data-work={wall.work} data-panel={wall.panel} data-wood={wall.wood} data-around={wall.light.includes("around")}
       style={{ "--w": wall.width, "--view": plan.view, "--paint": finishPaint(wall.wood) } as CSSProperties}>
-      <div className="ws-floor" />
-      <div className="ws-dusk" />
+
+      <Image suppressHydrationWarning className="ws-room" src="/materials/wall-room.webp" width={1600} height={603} unoptimized loading="lazy" alt="" />
+
       <div className="ws-piece" key={wall.work}>
+        {wall.work === "cuisine" && <span className="ws-at ws-backsplash" style={at({ x: 0, y: 90, w: plan.boards[0].w, h: 55 })} />}
+        {(wall.work === "commode" || wall.work === "cuisine") && (
+          <span className="ws-at ws-plinth" style={at({ x: 1, y: 0, w: plan.w - 2, h: plan.bodies[0].y })} />
+        )}
         {plan.panel && (
           <div className="ws-at ws-panel" style={at(plan.panel)}>
             <span className="ws-face ws-wood" data-panel={wall.panel} data-pale={isPale(wall.wood)} />
@@ -138,7 +149,7 @@ export function WallScene({ wall, plan, open, lang, onToggle }: { wall: Wall; pl
         {plan.fronts.map((f, i) => <Opening key={f.id} f={f} i={i} wall={wall} lang={lang} open={open.has(f.id)} onToggle={() => onToggle(f.id)} />)}
         {plan.props.filter((p) => p.kind === "bed" || p.kind === "chair").map((p) => <Around key={p.kind} on={p} wall={wall} />)}
       </div>
-      <div className="ws-light" />
+
     </div>
   );
 }

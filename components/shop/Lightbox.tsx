@@ -1,6 +1,7 @@
 "use client";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { galleryLighting } from "@/lib/shop/evening";
 import { Pic } from "@/components/site/Pic";
 import type { Img } from "@/lib/shop/catalog";
 import { productWords } from "@/lib/shop/copy/product";
@@ -89,7 +90,7 @@ export function Lightbox({ images, lang, index, onClose }: { images: Img[]; lang
           <ul className="lightbox-track" ref={track} onScroll={onScroll} onPointerDown={byHand} onWheel={byHand}>
             {images.map((im, k) => (
               <li key={im.src} aria-hidden={k !== at || undefined}>
-                <Pic src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes="100vw" />
+                <Pic lighting={galleryLighting(im.src)} src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes="100vw" />
               </li>
             ))}
           </ul>

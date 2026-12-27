@@ -35,6 +35,12 @@
 @source "../../components/admin";
 @source "../../lib/admin";
 
+/* Keep the Astryx variable intact. Tailwind treats its leading underscore as
+   a space when this subtraction is written inside an arbitrary class. */
+@utility max-h-shell-panel {
+  max-height: calc(100dvh - var(--_app-shell-header-height, 0px) - 2rem);
+}
+
 /* Phones: Astryx controls are 28/32/36 px, under the house rule of 44 px touch targets
    (AGENTS.md). Under Tailwind's `sm` the standard and large sizes grow to 44/48; `sm` grows to
    40 and is for dense desktop toolbars, not the main tap actions. Later layer, so it wins. */

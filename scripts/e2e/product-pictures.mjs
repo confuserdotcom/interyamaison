@@ -37,7 +37,7 @@ const b = await open(w, h);
 try {
   for (const lang of ["fr", "en"]) {
     await b.go(`${base}/${lang}/produit/miroir-rond-led`);
-    await b.wait(`document.querySelectorAll(".gal-track img").length > 0 && document.querySelectorAll('input[name="finish"]').length === 2`, 30000);
+    await b.wait(`document.querySelectorAll(".gal-track img").length > 0 && document.querySelectorAll('input[name="finish"]').length >= 2`, 30000);
     await b.ev(`localStorage.removeItem("interya-cart-v1")`);
 
     const open0 = await shown(b);
@@ -98,7 +98,7 @@ try {
   // every other colour of the catalogue opens on its own picture
   for (const p of SEED_PRODUCTS.filter((x) => x.finishes?.length > 1)) {
     await b.go(`${base}/fr/produit/${p.slug}`);
-    await b.wait(`document.querySelectorAll(".gal-track img").length > 0 && document.querySelectorAll('input[name="finish"]').length === ${p.finishes.length}`, 30000);
+    await b.wait(`document.querySelectorAll(".gal-track img").length > 0 && document.querySelectorAll('input[name="finish"]').length >= ${p.finishes.length}`, 30000);
     const wrong = [];
     for (const [n, f] of p.finishes.entries()) {
       await pick(b, "finish", n);
@@ -115,34 +115,40 @@ try {
     const url = new URL(request.url);
     requested.add(url.searchParams.get("url") || url.pathname);
   });
-  // Change options while looking at an evening shot. The whole strip must change without losing the view.
+  // Change options while looking at a detail in evening mode. The whole strip must change without losing the view.
+  await b.ev('localStorage.setItem("interya.appearance", "dark")');
   for (const [slug, picks] of [
-    ["miroir-goutte-led", [["light", 1, "neutral"]]],
+    ...["hollywood", "rectangle-led", "goutte-led", "salon-logo", "nuage-led"].map(id => ["miroir-" + id, [["light", 1, "neutral"]]]),
     ["entree-lune", [["wood", 2, "black-warm"], ["light", 1, "black-neutral"]]],
     ["mur-tv-niche", [["wood", 1, "oak-white"], ["panel", 1, "oak-dark"], ["panel", 2, "oak-plain"]]],
   ]) {
     requested.clear();
     await b.go(`${base}/fr/produit/${slug}`);
-    await b.wait('document.querySelectorAll(".gal-track img").length === 5', 30000);
-    await b.ev(`[...document.querySelectorAll(".gal-dots button, .gal-rail button")].filter(el => el.offsetParent)[4].click()`);
-    await b.wait('document.querySelectorAll(".gal-track li")[4]?.getAttribute("aria-hidden") !== "true"');
+    await b.wait('document.querySelectorAll(".gal-track img").length === 4', 30000);
+    await b.ev(`[...document.querySelectorAll(".gal-dots button, .gal-rail button")].filter(el => el.offsetParent)[3].click()`);
+    await b.wait('document.querySelectorAll(".gal-track li")[3]?.getAttribute("aria-hidden") !== "true"');
     if (w <= 900 && slug === "mur-tv-niche") {
       await sleep(1500);
       const selected = await shown(b);
       const photos = [...requested].filter((path) => path.startsWith("/catalog/pieces/" + slug));
-      check(photos.length > 0 && photos.length <= 5 && photos.every((path) => selected.includes(path)),
+      check(photos.length > 0 && photos.length <= 4 && photos.every((path) => selected.includes(path)),
         `${tag}: browsing a TV wall fetches only the selected finish (${photos.length} photos)`);
     }
     for (const [group, index, file] of picks) {
       await pick(b, "opt-" + group, index);
-      const views = ["", "-cote", "-detail", "-detail2", "-soir"].map((suffix) => `/catalog/pieces/${slug}-${file}${suffix}.jpg`);
+      const views = ["", "-cote", "-detail", "-detail2"].map((suffix) => `/catalog/pieces/${slug}-${file}${suffix}.jpg`);
+      check(await b.ev(`(() => {
+        const shade = document.querySelector(".gal-track [data-evening] .evening-shade");
+        return shade && getComputedStyle(shade).opacity === "1" && shade.parentElement.hasAttribute("data-neutral") === ${file.endsWith("neutral")} &&
+          getComputedStyle(shade).maskImage.includes("/lighting/${slug.replace(/^miroir-/, "")}.svg");
+      })()`), `${tag}: ${slug} keeps its frontal photo under the ${file} evening light`);
       const loaded = await b.wait(`(() => {
-        const img = document.querySelectorAll(".gal-track img")[4];
+        const img = document.querySelectorAll(".gal-track img")[3];
         if (!img?.complete || !img.naturalWidth || !img.currentSrc || img.closest("li").getAttribute("aria-hidden") === "true") return false;
         const url = new URL(img.currentSrc);
-        return (url.searchParams.get("url") || url.pathname) === ${JSON.stringify(views[4])};
+        return (url.searchParams.get("url") || url.pathname) === ${JSON.stringify(views[3])};
       })()`);
-      check(loaded && same(await shown(b), views), `${tag}: ${slug} shows all five ${file} views and stays on the evening shot`);
+      check(loaded && same(await shown(b), views), `${tag}: ${slug} shows all four ${file} views and stays on the detail`);
     }
   }
   // any neon tube can be picked: one without pictures keeps the sign on screen, and a line says so

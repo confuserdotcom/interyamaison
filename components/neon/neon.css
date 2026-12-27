@@ -50,9 +50,10 @@
 .np-light { display: flex; gap: 8px; }
 .np-stage { position: relative; }
 .np-stage .np-light { position: absolute; top: 8px; right: 8px; gap: 0; }
-.np-stage .np-light .chip span { padding: 0 12px; border-color: transparent; background: rgb(255 255 255 / 0.7); font-size: 0.875rem; }
+/* Match the preview wall independently of the surrounding site theme. */
+.np-stage .np-light .chip span { color: #17120f; padding: 0 12px; border-color: transparent; background: rgb(255 255 255 / 0.7); font-size: 0.875rem; }
 .np-stage .np-preview[data-night] + .np-light .chip span { background: rgb(255 255 255 / 0.12); color: #f2ebe0; }
-.np-stage .np-light .chip input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.np-stage .np-light .chip input:checked + span { background: #17120f; color: #f2ebe0; border-color: #17120f; }
 .np-stage .np-preview[data-night] + .np-light .chip input:checked + span { background: #f2ebe0; color: #17120f; border-color: #f2ebe0; }
 .np-stage .np-preview { min-height: 120px; padding-top: 52px; }
 @media (max-width: 600px) {

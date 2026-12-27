@@ -3,12 +3,11 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useStat
 import { track } from "@vercel/analytics";
 import { sendLead } from "@/app/[lang]/leads";
 import { useCart } from "@/components/shop/cart";
-import Link from "@/components/site/Link";
 import { Pic } from "@/components/site/Pic";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
 import {
   DRESS_EVENT, STEP, WALL_EVENT, WOOD_EVENT, WORKS, type Family, type Key, type Panel, type Wall, type WallOff, type Work,
-  choose, families, familyOf, finishPaint, finishes, fittings, lights, mirrorShapes, movedWords, offered, opens, readPick, readShape, readWood, startWall, studioUrl, wallText, wallWords, why, whyWords,
+  choose, families, familyOf, finishPaint, finishes, fittings, lights, mirrorShapes, movedWords, offered, opens, readPick, readShape, readWood, startWall, wallText, wallWords, why, whyWords,
 } from "@/lib/boiserie";
 import { layout } from "@/lib/boiserie/layout";
 import { styleLook, workLook } from "@/lib/looks";
@@ -22,7 +21,7 @@ const T = {
   fr: {
     tabs: { work: "Ouvrage", style: "Style", material: "Matière", storage: "Rangements", size: "Mesures", price: "Mon prix" }, choices: "Votre projet en six étapes", finishes: "Finitions", nothing: "Aucun", later: "Demander mon prix",
     work: "Ouvrage", room: "Pièce", panel: "Style", material: "Matière", wood: "Finition", core: "Cœur du panneau", storage: "Rangements", opening: "Ouverture", mirror: "Miroir", width: "Largeur", height: "Hauteur", led: "LED",
-    light: "Lumière du mur", all: "Tout ouvrir", none: "Tout fermer", next: "Suivant : ", studio: "Voir en 3D",
+    light: "Lumière du mur", all: "Tout ouvrir", none: "Tout fermer", next: "Suivant : ",
     name: "Nom", phone: "Téléphone", send: "Recevoir mon prix", sending: "Envoi…", wa: "Ou sur WhatsApp",
     ok: "C’est reçu, avec votre projet tel que vous l’avez dessiné. L’atelier vous rappelle avec le prix.",
     bad: "Vérifiez votre nom et votre téléphone.", rate: "Trop de demandes d’un coup. Réessayez dans un moment, ou écrivez-nous sur WhatsApp.",
@@ -31,7 +30,7 @@ const T = {
   en: {
     tabs: { work: "Piece", style: "Style", material: "Material", storage: "Storage", size: "Size", price: "My price" }, choices: "Your project in six steps", finishes: "Finishes", nothing: "None", later: "Ask for my price",
     work: "Piece", room: "Room", panel: "Style", material: "Material", wood: "Finish", core: "Panel core", storage: "Storage", opening: "Opening", mirror: "Mirror", width: "Width", height: "Height", led: "LED",
-    light: "Wall light", all: "Open everything", none: "Close everything", next: "Next: ", studio: "See it in 3D",
+    light: "Wall light", all: "Open everything", none: "Close everything", next: "Next: ",
     name: "Name", phone: "Phone", send: "Get my price", sending: "Sending…", wa: "Or on WhatsApp",
     ok: "We have it, with your project just as you designed it. The atelier will call you back with the price.",
     bad: "Please check your name and phone number.", rate: "Too many requests at once. Try again in a moment, or write to us on WhatsApp.",
@@ -46,8 +45,6 @@ const calm = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)
  * and it opens. Then a name and a phone number, no account, no other page. The request reaches the atelier
  * in words (lib/boiserie/text.ts). One question at a time: each step shows its main choice, the finer ones
  * wait in a line that says the current answer and opens on a tap; the name and the phone come last (CON-454). What cannot be made is greyed with its reason (lib/boiserie/rules.ts).
- * Sent lit. When the wall is still off screen its light goes off, and comes on as the visitor
- * arrives; from then on the switch on the wall decides.
  */
 export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: string | null; off: WallOff }) {
   const t = T[lang], w = wallWords(lang);
@@ -59,12 +56,11 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
   // the family of finishes on show; null: the one of the finish picked
   const [shownFamily, setShownFamily] = useState<Family | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const [lit, setLit] = useState(true);
+  const [lit, setLit] = useState(false);
   const [state, setState] = useState<"idle" | "busy" | "ok" | "bad" | "rate">("idle");
   const kept = useCart().filter((l) => l.slug?.startsWith("miroir")).map((l) => `${l.title} (${l.detail})`);
   const text = wallText(wall, lang, kept);
   const plan = useMemo(() => layout(wall), [wall]);
-  const studio = studioUrl(wall, lang);
   const set = (part: Partial<Wall>) => {
     setChosen((x) => choose(x.wall, part, off));
     // other doors than before: they start closed
@@ -72,15 +68,6 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
     if ("material" in part) setShownFamily(null);
     if (state !== "busy") setState("idle");
   };
-
-  useEffect(() => {
-    const el = stage.current;
-    if (!el || el.getBoundingClientRect().top <= innerHeight) return;
-    const id = requestAnimationFrame(() => setLit(false));
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); setLit(true); } }, { threshold: 0.55 });
-    io.observe(el);
-    return () => { cancelAnimationFrame(id); io.disconnect(); };
-  }, []);
 
   // a mirror chosen in the shop arrives with its shape: from another page in the address, from this one as an event
   useEffect(() => {
@@ -175,12 +162,11 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
         <div className="cp-picture" role="group" aria-label={t.picture + text.slice(text.indexOf(":") + 1).trim()}>
           <WallScene wall={wall} plan={plan} open={open} lang={lang} onToggle={(id) => setOpen((o) => { const n = new Set(o); if (!n.delete(id)) n.add(id); return n; })} />
         </div>
-        <button type="button" className="wall-switch" role="switch" aria-checked={lit} aria-label={t.light} onClick={() => setLit((on) => !on)}>
+        {wall.light.length > 0 && <button type="button" title={t.light} className="wall-switch" role="switch" aria-checked={lit} aria-label={t.light} onClick={() => setLit((on) => !on)}>
           <span className="wall-switch-key" aria-hidden="true" />
-        </button>
+        </button>}
         <div className="cp-acts">
           {plan.fronts.length > 0 && <button type="button" className="cp-openall" onClick={() => setOpen(anyOpen ? new Set() : new Set(plan.fronts.map((f) => f.id)))}>{anyOpen ? t.none : t.all}</button>}
-          {studio && <Link className="cp-3d" href={studio} prefetch={false} onClick={() => track("wood_wall_3d", { panel: wall.panel })}>{t.studio}</Link>}
         </div>
       </div>
       <div className="cp-dock">

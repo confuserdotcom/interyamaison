@@ -1,3 +1,4 @@
+import { CategoryIcon } from "./CategoryIcon";
 import { ProductFilm } from "./ProductFilm";
 import { Woodwork } from "@/components/looks/Woodwork";
 import { Btn } from "@/components/site/Btn";
@@ -63,8 +64,8 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
           lang={lang}
           base={base}
           tabs={[
-            { href: `${home}/catalogue`, label: t.shop.all, n: all.length, current: !cat },
-            ...CATEGORIES.map((c) => ({ href: `${home}/catalogue/${c.id}`, label: c.name[lang], n: all.filter((p) => p.category === c.id).length, current: cat === c.id, pic: <Pic className="cat-tab-pic" src={c.cover.src} alt="" w={c.cover.w} h={c.cover.h} sizes="48px" /> })),
+            { href: `${home}/catalogue`, label: t.shop.all, n: all.length, current: !cat, icon: <CategoryIcon id="all" /> },
+            ...CATEGORIES.map((c) => ({ href: `${home}/catalogue/${c.id}`, label: c.name[lang], n: all.filter((p) => p.category === c.id).length, current: cat === c.id, icon: <CategoryIcon id={c.id} /> })),
           ]}
           rooms={roomSlugs.map((r) => ({ value: r, label: ROOM_LABELS[r][lang] }))}
           items={list.map((p) => ({ slug: p.slug, rooms: p.rooms, min: minPrice(p), tones: tonesOf(p) }))}

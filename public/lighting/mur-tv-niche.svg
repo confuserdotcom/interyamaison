@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 420">
+  <defs>
+    <filter id="spill" filterUnits="userSpaceOnUse" x="-100" y="-100" width="536" height="620"><feGaussianBlur stdDeviation="11.5"/></filter>
+    <filter id="edge" filterUnits="userSpaceOnUse" x="-10" y="-10" width="356" height="440"><feGaussianBlur stdDeviation="3.5"/></filter>
+    <path id="lamps" fill="none" stroke="black" stroke-linecap="round" d="M60 65L251 68M253 104H67V238H251M20 69H54M20 111H54M20 151H54M20 189H54M20 225H54"/>
+    <mask id="shade">
+      <rect width="336" height="420" fill="white"/>
+      <use href="#lamps" stroke-width="25" filter="url(#spill)" opacity=".78"/>
+      <use href="#lamps" stroke-width="5" filter="url(#edge)" opacity=".78"/>
+    </mask>
+  </defs>
+  <rect width="336" height="420" fill="white" mask="url(#shade)"/>
+</svg>

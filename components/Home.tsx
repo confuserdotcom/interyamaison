@@ -1,3 +1,4 @@
+import { Btn } from "@/components/site/Btn";
 import { Atelier } from "@/components/home/Atelier";
 import { WoodWall } from "@/components/boiserie/WoodWall";
 import { Hero } from "@/components/home/Hero";
@@ -20,6 +21,7 @@ import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/money";
 import type { Locale } from "@/lib/site";
 import "./home/home.css";
+import "./home/motion.css";
 
 /** The home page: hero, the woods in pictures, the wood wall composed on the spot, mirrors bought on the spot with their frames and lights in pictures, neon, the atelier, the rest, reviews; the footer closes it (CON-448). The rest slides up over the pinned hero like a curtain. */
 export async function Home({ lang }: { lang: Locale }) {
@@ -30,10 +32,13 @@ export async function Home({ lang }: { lang: Locale }) {
   return (
     <>
       <Hero lang={lang} from={from} film={HERO_FILMS[film]} />
-      <div className="curtain">
+      <div className="curtain" data-home-motion="">
         <WoodLooks lang={lang} />
         <WoodWall lang={lang} />
         <BeforeAfter lang={lang} pairs={["salon"]} />
+        <div className="wrap home-wood-link">
+          <Btn href={`/${lang}/catalogue/bois`}>{lang === "fr" ? "Voir le catalogue de boiserie" : "Browse the woodwork catalogue"}</Btn>
+        </div>
         {mirrors.length > 0 && (
           <section className="home-mirrors" id="miroirs" aria-labelledby="mir-h">
             <div className="wrap home-head"><Title id="mir-h" lines={[c.mirrors.h2]} align="center" /></div>

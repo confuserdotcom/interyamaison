@@ -1,0 +1,59 @@
+/* The homepage alone owns these effects. Reuse its existing title observer. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes interya-arrive {
+    from { opacity: .12; transform: translateY(9px); }
+    to { opacity: 1; transform: none; }
+  }
+  :root:has(.curtain[data-home-motion])::view-transition-new(.page) { animation: interya-arrive 250ms var(--ease-out-expo) both; }
+  :root:has(.curtain[data-home-motion])::view-transition-old(.page) { animation: page-out 200ms var(--ease) both; }
+
+  @keyframes interya-unfold {
+    from { opacity: .65; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  .curtain[data-home-motion] .looks-head:has(.title.is-in) + .ba-stage,
+  .curtain[data-home-motion] .home-head:has(.title.is-in) + div .shelf-link,
+  .curtain[data-home-motion] .looks-head:has(.title.is-in) + div > .looks-walls {
+    animation: interya-unfold 600ms var(--ease-out-expo) backwards;
+  }
+  .curtain[data-home-motion] .home-head:has(.title.is-in) + div .shelf-card:nth-child(2) .shelf-link { animation-delay: 50ms; }
+  .curtain[data-home-motion] .home-head:has(.title.is-in) + div .shelf-card:nth-child(3) .shelf-link { animation-delay: 100ms; }
+  .curtain[data-home-motion] .home-head:has(.title.is-in) + div .shelf-card:nth-child(4) .shelf-link { animation-delay: 150ms; }
+
+  /* Each room and its relighting move as one layer. Never move a split comparison. */
+  @supports (animation-timeline: view()) {
+    @media (min-width: 700px) {
+      .curtain[data-home-motion] .looks-walls { overflow: clip; view-timeline: --interya-room; }
+      .curtain[data-home-motion] .looks-walls > .fade {
+        animation: interya-depth linear both;
+        animation-timeline: --interya-room;
+        animation-range: entry 0% exit 100%;
+        clip-path: inset(0 2.38%);
+      }
+      @keyframes interya-depth {
+        from { transform: translateY(-2.3%) scale(1.05); }
+        to { transform: translateY(2.3%) scale(1.05); }
+      }
+    }
+  }
+
+  .curtain[data-home-motion] .ba-line i, .curtain[data-home-motion] .cp-pick--tile img, .curtain[data-home-motion] .home-more b, .curtain[data-home-motion] .cp-pick--wood > span {
+    transition: transform 180ms var(--ease-out-expo);
+  }
+  .curtain[data-home-motion] .ba-stage:has(input:active) .ba-line i { transform: scale(.94); }
+  .curtain[data-home-motion] .cp-pick--wood:has(input:active) > span { transform: scale(.94); }
+  .curtain[data-home-motion] .home-wood-link .btn::after, .curtain[data-home-motion] .home-more b::after {
+    content: "↗" / ""; display: inline-block; margin-left: .55em;
+    font: 400 1em/1 var(--font-text), sans-serif;
+    transition: transform 200ms var(--ease-out-expo);
+  }
+  .curtain[data-home-motion] .home-more b::after { font-size: .57em; vertical-align: .3em; }
+  @media (hover: hover) and (pointer: fine) {
+    .curtain[data-home-motion] .ba-stage:has(input:hover:not(:active)) .ba-line i { transform: scale(1.11); }
+    .curtain[data-home-motion] .cp-pick--wood:hover > span { transform: translateY(-2px); }
+    .curtain[data-home-motion] .cp-pick--tile:not([data-no]):hover img { transform: scale(1.04); }
+    .curtain[data-home-motion] .home-more a:hover { padding-inline-start: 0; }
+    .curtain[data-home-motion] .home-more a:hover b { transform: translateX(8px); }
+    .curtain[data-home-motion] .home-more a:hover b::after, .curtain[data-home-motion] .home-wood-link .btn:hover::after { transform: translate(3px, -3px); }
+  }
+}

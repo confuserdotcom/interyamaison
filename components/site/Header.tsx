@@ -1,3 +1,4 @@
+import { Appearance } from "./Appearance";
 import Link from "@/components/site/Link";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { CartLink } from "@/components/shop/CartLink";
@@ -39,6 +40,7 @@ export async function Header({ lang, path = "", tone = "plain" }: { lang: Locale
           ))}
         </nav>
         <div className="site-header-end">
+          <Appearance lang={lang} />
           <LangSwitch lang={lang} label={t.footer.lang} path={path} />
           <FavLink href={`${home}/favoris`} label={shopCopy[lang].fav.title} />
           <CartLink href={`${home}/panier`} label={c.cart} />

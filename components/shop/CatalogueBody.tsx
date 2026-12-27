@@ -16,7 +16,7 @@ const extra = {
   en: { empty: "Nothing in this combination", clear: "Clear filters", filters: "Filters", see: "See", close: "Close the filters" },
 };
 
-export type Tab = { href: string; label: string; n: number; current: boolean; /** a small picture of the family, drawn on the server */ pic?: ReactNode };
+export type Tab = { href: string; label: string; n: number; current: boolean; icon: ReactNode };
 export type Item = Filterable & { slug: string };
 
 type Props = {
@@ -177,7 +177,7 @@ function Bar({ lang, base, tabs, rooms, items, f, pre, count }: Props & { f: Fil
           {tabs.map((tab) => (
             <li key={tab.href}>
               <Link suppressHydrationWarning href={`${tab.href}${qs}`} scroll={false} data-keep-scroll aria-current={tab.current ? "page" : undefined}>
-                {tab.pic}<span>{tab.label}</span><sup>{tab.n}</sup>
+                {tab.icon}<span>{tab.label}</span><sup>{tab.n}</sup>
               </Link>
             </li>
           ))}

@@ -22,7 +22,7 @@ image wipes, a footer that closes the loop). Identity is Interya's own:
 
 The brand line is **« On allume vos murs. » / "We light up your walls."** (owner's pick, 2026-12-24). It opens the home page and
 closes every page as a question (« On allume votre mur ? »). The page does what it says: the hero's words rise unlit, then the
-light comes on, and the home's wood wall lights up as the visitor reaches it, with a switch to press (`components/boiserie/Composer.tsx`).
+light comes on, and the home wood wall stays in daylight until the visitor presses its switch (`components/boiserie/Composer.tsx`).
 In that wall, doors and drawers open when tapped, in CSS perspective: drawn to scale, no 3D engine, still under reduced motion.
 
 - Say what we do for the wall, not the list of what we sell. The list belongs in the menu, the catalogue and search titles.
@@ -55,8 +55,10 @@ The token names are the first palette's (`--tadelakt`, `--cedar`): the values ch
 
 Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails below AA): ink on the ground 14.6:1; muted on the ground 5.9:1 and on a card 5.2:1; light text on the dark bands 12.5:1; brass-light on the dark bands 6.2:1; brass on the ground 4.1:1 (lines and marks, 3:1 needed); error 5.5:1; success 8.0:1. Hero text sits on a dark scrim (70% to 0% from the left), checked ≥ 4.5:1 by pixel sampling.
 
-**Dark mode** follows the visitor's device; there is no switch. Walnut by lamplight, never grey: `:root` in `app/galerie.css` changes `--bg` `#1c1410`, `--paper` `#281d16`, `--surface` `#33261d`, `--ink` `#f0ebe3`, `--muted` `#b9ac9d`, `--line` `#4b3a2d`, `--brass` `#c4a26c`, `--zellige` `#8fc0b0` and the three status colours.
-`--tadelakt` (light text) and `--cedar` (the dark bands) mean the same in both, so bands, scrims and the footer need nothing. What lies on the page takes `--bg`, never `--tadelakt`. Photos and the 3D room keep their own light.
+**Appearance** starts in light mode. The sun or moon in the header switches modes in one click and saves the choice in this browser. The hero film keeps playing. In the wood previews and mirror shelf, the same photograph stays in place while the lighting fades. Catalogue cards with a matching `-soir.jpg` show the selected lighting first and the opposite on hover or keyboard focus.
+
+For the walnut dark palette, `:root` in `app/galerie.css` changes `--bg` `#1c1410`, `--paper` `#281d16`, `--surface` `#33261d`, `--ink` `#f0ebe3`, `--muted` `#b9ac9d`, `--line` `#4b3a2d`, `--brass` `#c4a26c`, `--zellige` `#8fc0b0` and the three status colours.
+`--tadelakt` (light text) and `--cedar` (the dark bands) mean the same in both, so bands, scrims and the footer need nothing. What lies on the page takes `--bg`, never `--tadelakt`. The catalogue, lighting demo and 3D room keep their own light.
 
 ## Type
 
@@ -80,8 +82,8 @@ Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails 
 ## Space and grid
 
 12 columns, gutter `clamp(16px, 4vw, 56px)`, max width 1440. Section padding `--section: clamp(96px, 11vw, 168px)`.
-Square corners (radius 0) everywhere except the arch and pebble photo shapes, which belong to the atelier only:
-the atelier page's photo and the home atelier section. Every other photo is a plain rectangle (CON-373).
+Square corners (radius 0) everywhere except the arch and pebble photo shapes, which belong to the atelier page only.
+Every other photo is a plain rectangle (CON-373).
 
 **No text on the left with a picture on the right on the home page** (owner's decision 2026-12-24, CON-448). Each section has its own
 composition: a wall with a sheet laid over it, two photographs edge to edge, a row of four, one centred word, a list of names,
@@ -116,7 +118,7 @@ Primitives (all rest under `prefers-reduced-motion`; content readable from the f
 Hover: links draw their underline, photos zoom 1.03 in their frame, buttons darken and press to 0.98.
 
 **The page scrolls as the computer does** (visitors' feedback, December 2026): no smooth-scroll library, nothing that follows the pointer, no magnetic buttons, no ripple on pictures. They felt slow, above all on a modest PC.
-After two screens a button goes back to the top; not in the studio, not at the checkout.
+Once the header can hide, a translucent capsule at bottom centre offers theme switching and a return to the top. It clears the finish controls and mobile purchase bar. The studio and checkout keep their own actions.
 
 ## Finding a piece
 
@@ -141,3 +143,23 @@ gentle shadow, cream seamless `#efe9df` for packshots. Shots per product: packsh
 
 Focus ring 2px brass, 2px offset. Tap targets ≥ 44px. All motion off under reduced motion; hero film off. A film that loops has a pause button.
 Every canvas action in the studio has a panel equivalent.
+
+### Wood preview and living-room comparison
+
+The elevation uses a single lazy room backdrop. The floor seam is at 90.4% of its height. Keep the finish scale at 120 cm per tile and slats at 27 mm with a 13 mm gap in both views. The light switch previews the lighting independently of the site's colour scheme. The composer has no link to the separate studio. Recessed bases support the chest and the lower kitchen cabinets.
+
+The living-room slider and all nine wall styles share salon-avant.webp. Room.tsx traces the parts that change in a 500 × 500 square. The room stays registered at every crop. Keep the original stems visible under the finish and check the bed, patterned sofa, clothes rail and espresso machine at both slider extremes when replacing assets. Woodwork cards and details use the same Pic evening layer. Chooser thumbnails stay in their original light. The desktop previews use the full 1120px width and category navigation uses line icons.
+
+For the twelve catalogue scenes with an evening view, `lib/shop/evening.ts` maps each evening image to the frontal photo of the exact same finish and its mask in `public/lighting`. Cards keep one photo mounted. Only the light changes. For the remaining 15 cards, cardLighting maps each lead photo to its own evening treatment. All 27 cards preview the opposite lighting on hover. Side angles and close-ups stay available in the product gallery. Check light placement at 4:5 and in the enlarged view whenever replacing frontal photos.
+
+The home atelier section pairs the location and headline with the workshop story, promises and atelier link. Keep it text-only until a workshop photograph is available.
+
+Product galleries use galleryLighting for the rail, main photo and enlarged view. The 56 paired evening entries collapse into their matching fronts when both are present. Keep separate room views. Each lighting layer stays on the original photograph. When adding a finish or a new photo, check the side and detail lighting as well as the front.
+
+Language links opt out of both Next scrolling and the site's page reset. The selected appearance is reapplied before paint when the locale layout remounts. The translated main content fades in over 480 ms unless reduced motion is enabled. The home category links are Woodwork, Art and Wallpaper, in that order.
+
+Reuse gallery lighting for catalogue photos in category covers, advice results, recently viewed items, cart and checkout. The site's theme sets the default exposure. Hover and keyboard focus on a product card preview the opposite exposure. The neon designer's day and night controls follow the preview wall so they remain readable in either site theme. Use --brass-text for small accent labels and --brass for decorative marks.
+
+On the mirror frame and light photos, a circular lens follows a fine pointer at 2.4×. It uses the currently visible exposure and matches the photo's 34% vertical crop. Keep the high-resolution detail off the initial request path and allow native touch scrolling.
+
+The homepage motion lives in components/home/motion.css under the home curtain. The small page movement runs only on arrival at home. Keep catalogue transitions and controls unchanged. The title observer already triggers the section entrances. Use native view timelines only for the paired desktop photos so that each lighting layer moves with its room. Leave comparison photos registered and respect reduced motion.

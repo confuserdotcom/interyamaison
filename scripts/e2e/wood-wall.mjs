@@ -34,14 +34,16 @@ check(await b.wait(UNLIT), `${tag}: the wall waits, unlit`);
 // where it stands: the first screen is pinned, and scrolling it into view would slide the page over it
 const at = await b.ev(`(() => { const r = ${q(".hero-link")}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
 for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
-check(await b.wait(LIT, 8000), `${tag}: the first button leads to the wall, which lights up on arrival`);
-await shot("entree");
-await b.click(".wall-switch");
-check(await b.wait(UNLIT), `${tag}: the switch turns it off`);
+check(await b.wait(`${q(".cp-stage")}.getBoundingClientRect().top < innerHeight`), `${tag}: the first button leads to the wall`);
+await sleep(950);
+check(await b.ev(UNLIT), `${tag}: no automatic lighting on arrival`);
 await shot("jour");
+await b.click(".wall-switch");
+check(await b.wait(LIT), `${tag}: manual light switch`);
+await shot("entree");
 await b.ev(`${q(".wall-switch")}.focus({ preventScroll: true }); true`);
 await b.key(" ");
-check(await b.wait(LIT), `${tag}: the keyboard turns it on`);
+check(await b.wait(UNLIT), `${tag}: the keyboard turns it off`);
 
 // a step wider than the phone makes it zoom out, and every press lands beside its choice
 const wide = [];
@@ -84,6 +86,13 @@ for (const work of ["entree", "mur", "tv", "lit", "niche", "biblio", "bureau", "
   await b.ev(`${q(`input[name="cp-work"][value="${work}"]`)}.click(); true`);
   await b.wait(`${q(".ws")}.dataset.work === "${work}"`); await sleep(520);
   const bad = await b.ev(`(() => { const s = ${q(".cp-picture")}.getBoundingClientRect(), all = [...document.querySelectorAll(".ws-piece :is(.ws-panel, .ws-body, .ws-front, .ws-bay, .ws-board, .ws-mirror)")].map((e) => e.getBoundingClientRect()); return !all.length ? "nothing" : all.filter((r) => r.width < 2 || r.left < s.left || r.right > s.right || r.top < s.top - 1 || r.bottom > s.bottom).length; })()`);
+  if (work === "commode" || work === "cuisine") {
+    check(await b.ev(`(() => {
+      const rect = s => document.querySelector(s).getBoundingClientRect();
+      const base = rect(".ws-plinth");
+      return base.height > 1 && Math.abs(base.bottom - rect(".ws-piece").bottom) < 1 && Math.abs(base.top - rect(".ws-body").bottom) < 1;
+    })()`), `${tag}: ${work} stands on its base without a gap`);
+  }
   if (bad) drawn.push(`${work}: ${bad}`);
 }
 check(!drawn.length, `${tag}: the 11 pieces are drawn whole, inside the picture ${drawn.join(", ")}`);
@@ -96,9 +105,8 @@ check(await b.wait(`/Tissu|Fabric/.test(${q(".cp-said")}.textContent)`), `${tag}
 await tab("material");
 check(await b.ev(`[...document.querySelectorAll('input[name="cp-wood"]')].map((i) => i.value).join() === "linen,boucle,velvet,leather,cane"`), `${tag}: it is offered in fabrics only`);
 await pick("work", "mur"); await pick("panel", "slats"); await pick("wood", "oak");
-check(await b.ev(`/type=wood.*style=slats.*wood=oak/.test(document.querySelector('.cp-3d')?.href ?? "")`), `${tag}: a slatted oak wall opens in the 3D studio as composed`);
+check(await b.ev(`!document.querySelector('.cp a[href*="configurateur"]') && document.querySelector('.ws').dataset.wood === 'oak'`), `${tag}: the oak preview stays in the composer`);
 await pick("work", "dressing");
-check(await b.ev(`/made=dressing\\./.test(document.querySelector('.cp-3d')?.href ?? "")`), `${tag}: a wardrobe opens in 3D too, with its doors (CON-457)`);
 // the next step brings the sheet back in sight
 await b.ev(`${q(".cp-next")}.scrollIntoView({ block: "center", behavior: "instant" }); true`);
 await b.click(".cp-next"); await sleep(900);
@@ -144,13 +152,6 @@ check(await b.ev(`!!${q(".cp")} && document.querySelectorAll("h1").length === 1`
 
 // neon: the word written goes to the studio
 await b.go(`${base}/${lang}`, { wait: 1500 });
-// a mirror picked in the composer is on the wood when the 3D opens, not left behind
-await pick("work", "entree"); await pick("mirror", "halfmoon");
-await b.click(".cp-3d");
-check(await b.wait(`location.pathname.endsWith("/configurateur") && document.querySelectorAll(".onwall-list li").length === 2`, 20000), `${tag}: the 3D opens on the wall and its mirror`);
-check(/demi-lune|half-moon/i.test(await b.ev(`document.querySelector(".onwall-list")?.innerText ?? ""`)), `${tag}: the mirror is the one picked`);
-check(/Sur devis|On quote/.test(await b.ev(`document.querySelector(".studio-amount")?.innerText ?? ""`)), `${tag}: composed woodwork is on quote, no price is made up`);
-await b.go(`${base}/${lang}`, { wait: 1500 });
 const cut = `(() => { const e = ${q(".neon-word input")}; e.scrollIntoView({ block: "center", behavior: "instant" }); return e.scrollWidth - e.clientWidth; })()`;
 await b.ev(`document.fonts.ready.then(() => true)`); await sleep(500);
 check((await b.ev(cut)) <= 0, `${tag}: the neon word is whole`);
@@ -160,5 +161,5 @@ check(b.errors.filter((e) => !/_vercel/.test(e)).length === 0, `${tag}: no scrip
 b.close();
 
 const html = await (await fetch(`${base}/${lang}`)).text();
-check(/class="cp-stage" data-lit="true"/.test(html), `${lang}: without scripts the wall is there, lit`);
+check(/class="cp-stage" data-lit="false"/.test(html), `${lang}: without scripts the wall is there in daylight`);
 process.exit(done() ? 1 : 0);
