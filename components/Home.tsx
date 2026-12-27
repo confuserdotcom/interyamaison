@@ -21,6 +21,7 @@ import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/money";
 import type { Locale } from "@/lib/site";
 import "./home/home.css";
+import "./home/motion.css";
 
 /** The home page: hero, the woods in pictures, the wood wall composed on the spot, mirrors bought on the spot with their frames and lights in pictures, neon, the atelier, the rest, reviews; the footer closes it (CON-448). The rest slides up over the pinned hero like a curtain. */
 export async function Home({ lang }: { lang: Locale }) {
@@ -31,7 +32,7 @@ export async function Home({ lang }: { lang: Locale }) {
   return (
     <>
       <Hero lang={lang} from={from} film={HERO_FILMS[film]} />
-      <div className="curtain">
+      <div className="curtain" data-home-motion="">
         <WoodLooks lang={lang} />
         <WoodWall lang={lang} />
         <BeforeAfter lang={lang} pairs={["salon"]} />

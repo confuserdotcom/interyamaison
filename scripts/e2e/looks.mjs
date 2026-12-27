@@ -82,6 +82,7 @@ check(b.errors.filter((e) => !/_vercel/.test(e)).length === 0, `${tag}: no scrip
 await b.go(`${base}/${lang}`, { wait: 1800 });
 check(await b.ev(`[...document.querySelectorAll(".s3d-type")].map((a) => new URL(a.href).searchParams.get("type")).join() === "mirror,neon,art,wallpaper,wood" && document.querySelectorAll("canvas").length === 0`), `${tag}: five buttons open the 3D studio, no 3D is loaded with the page`);
 check(await b.ev(`document.querySelector(".home-wood-link a")?.pathname === "/${lang}/catalogue/bois"`), `${tag}: direct link to woodwork under the comparison`);
+check(await b.ev('!!document.querySelector(".curtain[data-home-motion]")'), `${tag}: home owns the motion layer`);
 const cut = `getComputedStyle(${q(".ba-reveal")}).clipPath`;
 await b.ev(`${q(".ba-stage")}.scrollIntoView({ block: "center", behavior: "instant" }); true`);
 check(await b.wait(`[...document.querySelectorAll(".ba-stage img")].every((i) => i.complete && i.naturalWidth > 0)`, 15000), `${tag}: before and after are both there`);
@@ -103,6 +104,7 @@ await b.ev('window.livingRoom = document.querySelector(".looks-style .ba-room > 
 await b.click('input[name="look-style"][value="geo"]');
 check(await b.wait(`${q(".looks-style")}.dataset.showing.includes("style-geo")`, 15000), `${tag}: a style fades in`);
 check(await b.ev('livingRoom === document.querySelector(".looks-style .ba-room > img") && livingRoom.src.includes("salon-avant")'), `${tag}: one living room under every wall finish`);
+check(await b.ev('!document.querySelector("[data-home-motion]") && !document.getAnimations().some(a => a.animationName?.startsWith("interya-"))'), `${tag}: homepage motion stays off the catalogue`);
 const woodLight = (opacity) => b.wait(`(() => {
   const layers = document.querySelectorAll(".look-piece .evening-shade, .looks-trio .evening-shade, .looks-style .ba-evening");
   return layers.length === 16 && [...layers].every(e => getComputedStyle(e).opacity === "${opacity}");
