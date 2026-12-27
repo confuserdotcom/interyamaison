@@ -81,7 +81,7 @@ For the walnut dark palette, `:root` in `app/galerie.css` changes `--bg` `#1c141
 
 ## Space and grid
 
-12 columns, gutter `clamp(16px, 4vw, 56px)`, max width 1440. Section padding `--section: clamp(96px, 11vw, 168px)`.
+12 columns, gutter `clamp(16px, 4vw, 56px)`, max width 1440px through 90em. Above 90em, the storefront grid grows to 1920px, with a 3.5rem gutter. Root type grows to 125% and the 3D panel caps at 28.75rem. Section padding `--section: clamp(96px, 11vw, 168px)`.
 Square corners (radius 0) everywhere except the arch and pebble photo shapes, which belong to the atelier page only.
 Every other photo is a plain rectangle (CON-373).
 

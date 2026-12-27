@@ -17,15 +17,15 @@ html[data-door]:not([data-door="open"]) :is(.studio-foot, .studio-tools, .studio
 @media (min-width: 901px) {
   html[data-door] .studio { transition: grid-template-columns 0.7s var(--ease-out-expo); }
   html[data-door]:not([data-door="open"]) .studio { grid-template-columns: minmax(0, 1fr) 0px; }
-  html[data-door] .studio-panel { box-sizing: border-box; width: clamp(360px, 31vw, 460px); }
+  html[data-door] .studio-panel { box-sizing: border-box; width: clamp(360px, 31vw, 28.75rem); }
 }
 @media (max-width: 900px) {
   html[data-door] .studio { height: 100svh; }
   html[data-door]:not([data-door="open"]) .studio { --sheet: 0%; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-door] .studio { transition: none; } }
-.studio { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 460px); min-height: calc(100svh - 72px); }
-.studio-view { position: sticky; top: 0; height: 100svh; margin-top: -72px; background: var(--surface); touch-action: none; }
+.studio { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 28.75rem); min-height: calc(100svh - 4.5rem); }
+.studio-view { position: sticky; top: 0; height: 100svh; margin-top: -4.5rem; background: var(--surface); touch-action: none; }
 .studio-view canvas { cursor: grab; }
 /* over a piece: it can be clicked; once picked up, it can be moved (components/studio/hand.tsx) */
 .studio-view[data-over] canvas { cursor: pointer; }
@@ -339,4 +339,12 @@ svg.tile-pic[viewBox="0 0 18 18"] { stroke-width: 0.8; }
   .sheet-rows div { grid-template-columns: 6.5em 1fr; }
   .slider { grid-template-columns: 5.5em minmax(0, 1fr) 4em; }
   .studio .chips { flex-wrap: wrap; overflow: visible; }
+}
+
+@media (width > 90em) {
+  .studio-tools, .studio .studio-view .studio-back { top: 6rem; }
+  .studio-tools .tool { width: 2.75rem; height: 2.75rem; }
+  .studio-tools svg, .studio-quick .s-icon { width: 1.25rem; height: 1.25rem; }
+  .tab { min-height: 3rem; }
+  .tab .s-icon { width: 1.125rem; height: 1.125rem; }
 }
