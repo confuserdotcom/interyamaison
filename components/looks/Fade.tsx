@@ -3,13 +3,13 @@ import { useState } from "react";
 import Image from "next/image";
 import COLOURS from "@/lib/photoColours.json";
 
-type Props = { src: string; alt: string; size: readonly [number, number]; sizes: string; className?: string; /** pictures likely next: fetched early, never shown */ soon?: string[] };
+type Props = { magnify?: boolean; src: string; alt: string; size: readonly [number, number]; sizes: string; className?: string; /** pictures likely next: fetched early, never shown */ soon?: string[] };
 
 /**
  * One scene in several finishes, pictures of the same framing laid over each other. The new one fades in
  * over the old only once it is downloaded, so a slow phone keeps the old picture instead of a blank.
  */
-export function Fade({ src, alt, size: [w, h], sizes, className = "", soon = [] }: Props) {
+export function Fade({ magnify, src, alt, size: [w, h], sizes, className = "", soon = [] }: Props) {
   const [first] = useState(src);
   const [ready, setReady] = useState<string[]>([src]); // in the order they were last shown
   const [asked, setAsked] = useState<string[]>([src]);
@@ -28,6 +28,7 @@ export function Fade({ src, alt, size: [w, h], sizes, className = "", soon = [] 
           onLoad={() => setReady((r) => (r.includes(s) ? r : [s, ...r]))}
         />
       ))}
+      {magnify && <span aria-hidden="true" className="mirror-lens" style={{ "--detail": `url("${top}")` } as React.CSSProperties} />}
     </div>
   );
 }

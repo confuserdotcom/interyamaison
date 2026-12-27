@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { type ComponentProps, type PointerEvent, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { ShapeIcon } from "@/components/boiserie/WallScene";
 import Link from "@/components/site/Link";
@@ -22,6 +22,35 @@ const T = {
 };
 const SIZES = "(min-width:700px) 50vw, 100vw";
 
+// Match the photograph's cover crop. Only the lens moves, with no React render per pointer event.
+function inspect(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType === "touch" || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
+  const view = event.currentTarget;
+  const lens = view.querySelector<HTMLElement>(".mirror-lens");
+  if (!lens) return;
+  const rect = view.getBoundingClientRect();
+  const x = event.clientX - rect.left, y = event.clientY - rect.top;
+  const d = lens.offsetWidth;
+  const left = Math.max(0, Math.min(rect.width - d, x - d / 2));
+  const top = Math.max(0, Math.min(rect.height - d, y - d / 2));
+  const zoom = 2.4;
+  const [w, h] = LOOK_SIZE.mirror;
+  const crop = (rect.width * h / w - rect.height) * 0.34;
+  lens.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+  lens.style.backgroundSize = `${rect.width * zoom}px auto`;
+  lens.style.backgroundPosition = `${-left - x * (zoom - 1)}px ${-top - y * (zoom - 1) - crop * zoom}px`;
+  lens.dataset.active = "";
+}
+
+function MirrorPhoto(props: ComponentProps<typeof Fade>) {
+  return (
+    <div className="mirror-inspect" onPointerEnter={inspect} onPointerMove={inspect}
+      onPointerLeave={event => event.currentTarget.querySelector(".mirror-lens")?.removeAttribute("data-active")}>
+      <Fade {...props} magnify />
+    </div>
+  );
+}
+
 /** Two mirrors edge to edge: one to try frames on, one to try lights on. Each opens as chosen in the 3D studio; `studio` holds those links, made on the server. */
 export function MirrorLooks({ lang, studio }: { lang: Locale; studio: Record<string, string> }) {
   const t = T[lang], shapes = wallWords(lang).mirrors;
@@ -36,7 +65,7 @@ export function MirrorLooks({ lang, studio }: { lang: Locale; studio: Record<str
   return (
     <div className="looks-pair" ref={root} data-early="">
       <section className="look-card" aria-labelledby="look-frame-h" data-look="frame">
-        <Fade src={frameLook(a.shape, a.frame)} soon={soonA} alt={t.alt(low(shapes[a.shape]), low(t.frameNames[a.frame]))} size={LOOK_SIZE.mirror} sizes={SIZES} />
+        <MirrorPhoto src={frameLook(a.shape, a.frame)} soon={soonA} alt={t.alt(low(shapes[a.shape]), low(t.frameNames[a.frame]))} size={LOOK_SIZE.mirror} sizes={SIZES} />
         <div className="look-bar">
           <h3 id="look-frame-h">{t.frame}</h3>
           <Picks name="look-shape" legend={t.shape} list={lookShapes} names={shapes} value={a.shape} look="shape" draw={icon}
@@ -47,7 +76,7 @@ export function MirrorLooks({ lang, studio }: { lang: Locale; studio: Record<str
         </div>
       </section>
       <section className="look-card" aria-labelledby="look-light-h" data-look="light">
-        <Fade src={lightLook(b.shape, b.tone)} soon={soonB} alt={t.altLight(low(shapes[b.shape]), low(t.toneNames[b.tone]))} size={LOOK_SIZE.mirror} sizes={SIZES} />
+        <MirrorPhoto src={lightLook(b.shape, b.tone)} soon={soonB} alt={t.altLight(low(shapes[b.shape]), low(t.toneNames[b.tone]))} size={LOOK_SIZE.mirror} sizes={SIZES} />
         <div className="look-bar">
           <h3 id="look-light-h">{t.light}</h3>
           <Picks name="look-lit" legend={t.shape} list={litShapes} names={shapes} value={b.shape} look="shape" draw={icon}

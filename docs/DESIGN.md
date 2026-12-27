@@ -159,3 +159,5 @@ Product galleries use galleryLighting for the rail, main photo and enlarged view
 Language links opt out of both Next scrolling and the site's page reset. The selected appearance is reapplied before paint when the locale layout remounts. The translated main content fades in over 480 ms unless reduced motion is enabled. The home category links are Woodwork, Art and Wallpaper, in that order.
 
 Reuse gallery lighting for catalogue photos in category covers, advice results, recently viewed items, cart and checkout. The site's theme sets the default exposure. Hover and keyboard focus on a product card preview the opposite exposure. The neon designer's day and night controls follow the preview wall so they remain readable in either site theme. Use --brass-text for small accent labels and --brass for decorative marks.
+
+On the mirror frame and light photos, a circular lens follows a fine pointer at 2.4×. It uses the currently visible exposure and matches the photo's 34% vertical crop. Keep the high-resolution detail off the initial request path and allow native touch scrolling.

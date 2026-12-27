@@ -45,6 +45,24 @@ for (const shape of ["round", "capsule"]) {
   }
 }
 await shot("lumiere", '[data-look="light"]');
+// The detail must follow the selected photo, including after a finish or tone change.
+for (const side of ["frame", "light"]) {
+  const selector = `[data-look="${side}"] .fade`;
+  await see(selector);
+  const r = await b.ev(`${q(selector)}.getBoundingClientRect().toJSON()`);
+  const lens = q(selector + " .mirror-lens");
+  if (+W > 900) {
+    await b.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: r.left + r.width * 0.34, y: r.top + r.height * 0.4 });
+    check(await b.wait(`getComputedStyle(${lens}).opacity === "1" &&
+      getComputedStyle(${lens}).backgroundImage.includes(${q(selector)}.dataset.showing) &&
+      parseFloat(getComputedStyle(${lens}).backgroundSize) > ${r.width * 2}`), `${tag}: magnifies the current ${side} photo`);
+    await b.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+    check(await b.wait(`getComputedStyle(${lens}).opacity === "0"`), `${tag}: the lens fades away on exit`);
+  } else {
+    await b.ev(`${q(selector)}.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "touch" }))`);
+    check(await b.ev(`!${lens}.hasAttribute("data-active")`), `${tag}: touching the ${side} photo leaves scrolling alone`);
+  }
+}
 check((await query("light")) === `/${lang}/configurateur capsule brass cool back`, `${tag}: the 3D link carries the light (${await query("light")})`);
 check(await b.ev(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.looks-bar .cp-pick, .look-bar .cp-pick, .look-bar a')].every((e) => e.getBoundingClientRect().height >= 44)`), `${tag}: nothing widens the page, every choice is 44 px`);
 check(await b.ev(`[...document.querySelectorAll('.fade img[data-at="top"]')].every((i) => i.alt.length > 10) && /d’ambiance|Ambiance pictures/.test(${q(".looks-note")}.textContent)`), `${tag}: each picture is described, and the page says they are ambiance pictures`);
