@@ -1,4 +1,5 @@
 import "server-only";
+import { publicRead } from "@/lib/publicRead";
 import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
 import { type Product } from "./catalog";
@@ -18,7 +19,7 @@ const productsFromDb = unstable_cache(
   async (): Promise<Product[] | null> => {
     const sb = supabasePublic();
     if (!sb) return null;
-    const { data, error } = await sb.from("products").select("slug, category, featured, active, data").eq("active", true).order("position").abortSignal(TIMEOUT(4000));
+    const { data, error } = await publicRead((signal) => sb.from("products").select("slug, category, featured, active, data").eq("active", true).order("position").abortSignal(signal));
     if (error) throw new Error(`products: ${error.message}`);
     if (!data?.length) return null;
     // pictures waiting for approval (ADR 0013) never reach the shop
@@ -61,7 +62,7 @@ const settingsFromDb = unstable_cache(
   async (): Promise<ShopSettings> => {
     const sb = supabasePublic();
     if (!sb) return DEFAULT_SETTINGS;
-    const { data, error } = await sb.from("shop_settings").select("data").eq("id", 1).abortSignal(TIMEOUT(4000)).maybeSingle();
+    const { data, error } = await publicRead((signal) => sb.from("shop_settings").select("data").eq("id", 1).abortSignal(signal).maybeSingle());
     if (error) throw new Error(`shop_settings: ${error.message}`);
     const s = mergeDeep(DEFAULT_SETTINGS, data?.data ?? {});
     return { ...s, off: cleanOff(s.off) };
@@ -88,7 +89,7 @@ const publicPromotions = unstable_cache(
   async (): Promise<Promotion[]> => {
     const sb = supabasePublic();
     if (!sb) return [];
-    const { data, error } = await sb.from("promotions").select(PROMO_COLUMNS).abortSignal(TIMEOUT(4000));
+    const { data, error } = await publicRead((signal) => sb.from("promotions").select(PROMO_COLUMNS).abortSignal(signal));
     if (error) throw new Error(`promotions: ${error.message}`);
     return promoRows(data);
   },
@@ -117,7 +118,7 @@ const reviewsFromDb = unstable_cache(
   async (): Promise<Review[] | null> => {
     const sb = supabasePublic();
     if (!sb) return null;
-    const { data, error } = await sb.from("shop_reviews").select("author, city, rating, body, product_slug, photo").eq("published", true).order("created_at", { ascending: false }).limit(30).abortSignal(TIMEOUT(4000));
+    const { data, error } = await publicRead((signal) => sb.from("shop_reviews").select("author, city, rating, body, product_slug, photo").eq("published", true).order("created_at", { ascending: false }).limit(30).abortSignal(signal));
     if (error) throw new Error(`reviews: ${error.message}`);
     if (!data?.length) return null;
     return data.map((r) => ({ author: r.author, city: r.city, rating: r.rating, body: r.body, product: r.product_slug, photo: r.photo }));

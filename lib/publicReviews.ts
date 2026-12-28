@@ -1,4 +1,5 @@
 import "server-only";
+import { publicRead } from "@/lib/publicRead";
 import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
 
@@ -21,7 +22,7 @@ const fromDatabase = unstable_cache(
   async (): Promise<OwnReviews> => {
     const sb = supabasePublic();
     if (!sb) return NONE;
-    const { data, error } = await sb.rpc("public_reviews").abortSignal(AbortSignal.timeout(4000));
+    const { data, error } = await publicRead((signal) => sb.rpc("public_reviews").abortSignal(signal));
     if (error) throw new Error(`public_reviews: ${error.message}`);
     return shape(data);
   },
@@ -43,7 +44,7 @@ const ofProduct = unstable_cache(
   async (slug: string): Promise<OwnReviews> => {
     const sb = supabasePublic();
     if (!sb) return NONE;
-    const { data, error } = await sb.rpc("product_reviews", { p_slug: slug }).abortSignal(AbortSignal.timeout(4000));
+    const { data, error } = await publicRead((signal) => sb.rpc("product_reviews", { p_slug: slug }).abortSignal(signal));
     if (error) throw new Error(`product_reviews: ${error.message}`);
     return shape(data);
   },
