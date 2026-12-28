@@ -1,5 +1,6 @@
 "use client";
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Pause, Play } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useQuietVideo } from "@/components/shop/useQuietVideo";
 import { DOOR, DOOR_KIND, type Door, FILM } from "@/lib/door";
@@ -7,8 +8,8 @@ import { filmSrc } from "@/lib/heroFilm";
 import type { Locale } from "@/lib/site";
 
 const T = {
-  fr: { enter: "Entrer dans la pièce", resume: "Reprendre mon projet", leave: "Fermer", title: "Le studio 3D", wait: "La pièce s’installe…" },
-  en: { enter: "Step into the room", resume: "Resume my design", leave: "Close", title: "The 3D studio", wait: "Setting up the room…" },
+  fr: { pause: "Mettre l’aperçu en pause", play: "Animer l’aperçu", enter: "Entrer dans la pièce", resume: "Reprendre mon projet", leave: "Fermer", title: "Le studio 3D", wait: "La pièce s’installe…" },
+  en: { pause: "Pause preview", play: "Play preview", enter: "Step into the room", resume: "Resume my design", leave: "Close", title: "The 3D studio", wait: "Setting up the room…" },
 };
 /** the room behind the door: the riad living room, a lit round mirror on its wall. The film and its first pictures show it (scripts/studio/door-film.mjs). */
 const ROOM = "r=living&st=riad&s=round&w=100&h=100&l=back";
@@ -65,7 +66,29 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
   const [resumeUrl, setResumeUrl] = useState<string>();
   const cut = useSyncExternalStore(never, myFilm, () => "");
   const reduced = useSyncExternalStore(onMotionChange, still, () => true);
-  useQuietVideo(video, cut, !cut || live || reduced, true);
+  const travel = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+  useQuietVideo(video, cut, !cut || live || reduced || paused, true);
+
+  // The compositor moves the existing room, leaving the WebGL canvas on
+  // demand. Preserve the point in the movement when out of view or paused.
+  useEffect(() => {
+    const layer = travel.current;
+    if (!layer || !live || reduced || paused || stage !== "shut") return;
+    let seen = false;
+    const sync = () => layer.toggleAttribute("data-moving", seen && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(holder.current!);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      layer.removeAttribute("data-moving");
+    };
+  }, [live, paused, reduced, stage]);
 
   // shut, the world is as large as the screen and drawn smaller, so growing it changes no size inside
   const fit = useCallback(() => {
@@ -223,7 +246,9 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
     const root = document.documentElement;
     root.style.setProperty("--bar", `${window.innerWidth - root.clientWidth}px`);
     root.setAttribute("data-immersed", "");
-    const start = fit();
+    // Compose the current card motion into the first full-screen keyframe.
+    const pan = travel.current && parked.current ? getComputedStyle(travel.current).transform : "none";
+    const start = (pan === "none" ? "" : pan + " ") + fit();
     // everything else on the page is behind it: out of reach of the keyboard
     shelve(w);
     w.dataset.top = "1";
@@ -262,13 +287,20 @@ export function StudioDoor({ lang, types, nav, picture }: { lang: Locale; types:
       </nav>
       <div className="s3d-holder" ref={holder}>
         <div className="s3d-world" ref={world} data-stage={stage} data-ready={ready || undefined} data-live={live || undefined} role={stage === "shut" ? undefined : "dialog"} aria-modal={stage === "shut" ? undefined : true} aria-label={stage === "shut" ? undefined : t.title}>
-          <div className="s3d-inner" ref={inner}>
-            {src && <iframe ref={frame} className="s3d-frame" name={DOOR} src={src} title={t.title} data-door="shut" tabIndex={stage === "open" ? 0 : -1} inert={stage !== "open"} aria-hidden={stage !== "open" || undefined} />}
-            <div className="s3d-film" aria-hidden="true">
-              {picture}
-              <video ref={video} muted playsInline loop preload="none" tabIndex={-1} disablePictureInPicture />
+          <div className="s3d-travel" ref={travel}>
+            <div className="s3d-inner" ref={inner}>
+              {src && <iframe ref={frame} className="s3d-frame" name={DOOR} src={src} title={t.title} data-door="shut" tabIndex={stage === "open" ? 0 : -1} inert={stage !== "open"} aria-hidden={stage !== "open" || undefined} />}
+              <div className="s3d-film" aria-hidden="true">
+                {picture}
+                <video ref={video} muted playsInline loop preload="none" tabIndex={-1} disablePictureInPicture />
+              </div>
             </div>
           </div>
+          {stage === "shut" && !reduced && (
+            <button className="s3d-motion" type="button" aria-label={paused ? t.play : t.pause} onClick={() => setPaused(!paused)}>
+              {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+            </button>
+          )}
           {stage === "shut"
             ? <a className="s3d-enter" href={resumeUrl ?? room} onClick={(e) => void enter(e)}><span onPointerEnter={(e) => { if (!live && e.pointerType === "mouse") intend("mirror"); }} onPointerLeave={forget}>{live ? t.resume : t.enter}</span></a>
             : <button type="button" className="s3d-leave" ref={leaveBtn} onClick={() => { if (stage === "open") history.back(); }}><span aria-hidden="true">×</span>{t.leave}</button>}

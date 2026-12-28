@@ -19,6 +19,10 @@ async function test(w, h, lang) {
     await sleep(1200);
     check(await b.ev(`document.querySelector(".site-header").hasAttribute("data-hidden") && ${clear}`),w+" two reachable targets while the header is hidden");
     check(await b.ev(`${tools}.getBoundingClientRect().bottom <= document.querySelector("#teintes .looks-bar").getBoundingClientRect().top`),w+" wood swatches are clear");
+    if (w >= 1920) {
+      const size = await b.ev(`${tools}.querySelector(".back-top").offsetHeight`);
+      check(size >= 60, w+" scales the top button ("+size+"px)");
+    }
     await shot("wood");
     const y = await b.ev("scrollY");
     await b.click(".page-tools .appearance",{block:"nearest"});
@@ -44,4 +48,7 @@ async function test(w, h, lang) {
   } finally { b.close(); }
 }
 await Promise.all([test(1440,900,"en"),test(390,844,"fr"),test(320,740,"en")]);
+await test(1920,1080,"fr");
+await test(2560,1440,"en");
+await test(3840,2160,"fr");
 process.exit(done()?1:0);

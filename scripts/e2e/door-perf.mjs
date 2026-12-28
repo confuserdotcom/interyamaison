@@ -44,9 +44,27 @@ for (const [reduce, cpu] of [[true, 1], [false, 4], [false, 1]]) {
       })()`);
       console.log({ width, reduce, cpu, ...metrics });
       if (reduce) assert(metrics.duration < 150, "Reduced motion should bypass the return animation");
+      // Allow pending textures to finish before measuring idle WebGL.
+      assert(await b.wait("studio.performance.now() - studio.__studioDrawn.last >= 750", 15000));
+      const transform = 'getComputedStyle(card.querySelector(".s3d-travel")).transform';
+      const before = await b.ev(transform);
       const last = await b.ev("studio.__studioDrawn.last");
       await sleep(800);
-      assert.equal(await b.ev("studio.__studioDrawn.last"), last, "The preview should rest");
+      assert.equal(await b.ev("studio.__studioDrawn.last"), last, "The canvas should rest");
+      assert.equal((await b.ev(transform)) !== before, !reduce, "Only the framing should move");
+      if (!reduce) {
+        await b.click(".s3d-motion");
+        await sleep(120);
+        const paused = await b.ev(transform);
+        await sleep(400);
+        assert.equal(await b.ev(transform), paused, "Pause should freeze framing");
+        await b.click(".s3d-motion");
+        assert(await b.wait('card.querySelector(".s3d-travel").hasAttribute("data-moving")'));
+        await b.ev('scrollTo({top:0, behavior:"instant"}); true');
+        assert(await b.wait('!card.querySelector(".s3d-travel").hasAttribute("data-moving")'));
+        await b.ev('card.scrollIntoView({block:"center", behavior:"instant"}); true');
+        assert(await b.wait('card.querySelector(".s3d-travel").hasAttribute("data-moving")'));
+      }
       assert(await b.ev('studio.document.documentElement.dataset.door === "parked" && card.querySelector("video").paused'));
       await b.send("Emulation.setCPUThrottlingRate", { rate: 1 });
       await b.click(".s3d-enter");
