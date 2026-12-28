@@ -481,17 +481,17 @@ a:hover .pic img { transform: scale(1.03); }
 .page-tools {
   position: fixed; z-index: 39; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
   display: flex; align-items: center; padding: 3px; border-radius: 999px;
-  background: rgb(255 255 255 / 68%); color: var(--cedar);
+  background: rgb(255 255 255 / 86%); color: var(--cedar);
   border: 1px solid rgb(255 255 255 / 76%);
-  box-shadow: 0 4px 16px rgb(30 18 8 / 14%), inset 0 1px rgb(255 255 255 / 42%);
+  box-shadow: 0 0 0 1px rgb(52 36 26 / 26%), 0 6px 22px rgb(30 18 8 / 22%), inset 0 1px rgb(255 255 255 / 42%);
   -webkit-backdrop-filter: blur(20px) saturate(115%);
   backdrop-filter: blur(20px) saturate(115%);
   opacity: 0; visibility: hidden; transform: translate(-50%, 10px);
   transition: opacity 200ms ease, transform 250ms var(--ease), visibility 0s 250ms, bottom 350ms var(--ease), translate 180ms var(--ease), background-color 250ms ease, color 250ms ease, border-color 250ms ease;
 }
 [data-appearance="dark"] .page-tools {
-  background: rgb(39 30 23 / 73%); color: var(--tadelakt);
-  border-color: rgb(255 246 228 / 26%);
+  background: rgb(39 30 23 / 89%); color: var(--tadelakt);
+  border-color: rgb(255 246 228 / 48%);
   box-shadow: 0 4px 16px rgb(30 18 8 / 15%), inset 0 1px rgb(255 255 255 / 8%);
 }
 .page-tools[data-on] { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
@@ -501,17 +501,34 @@ a:hover .pic img { transform: scale(1.03); }
 .page-tools button { border-radius: 999px; transition: background-color 200ms ease; }
 .page-tools button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .back-top {
-  display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 14px 0 11px;
-  border: 0; background: transparent; color: inherit; cursor: pointer;
-  font: 500 .9375rem/1 var(--font-text), system-ui, sans-serif; letter-spacing: .02em;
+  display: inline-flex; align-items: center; height: var(--tool-size); gap: .46em;
+  padding: 0 .94em 0 .375em; border: 0; background: transparent; color: inherit; cursor: pointer;
+  font: 600 clamp(1rem, 1.16vw, 1.35rem)/1 var(--font-text), system-ui, sans-serif;
+  letter-spacing: .01em; white-space: nowrap;
 }
-.back-top svg { width: 20px; height: 20px; }
+@media (max-width: 63.999em) {
+  .back-prefix { display: none; }
+  .back-top > span::first-letter { text-transform: uppercase; }
+}
+.page-tools { --tool-size: clamp(44px, 3.2vw, 4rem); }
+.page-tools .appearance { width: var(--tool-size); height: var(--tool-size); }
+.page-tools .appearance svg { width: calc(var(--tool-size) * .46); height: calc(var(--tool-size) * .46); }
+.page-tools .back-top svg {
+  width: calc(var(--tool-size) * .73); height: calc(var(--tool-size) * .73);
+  box-sizing: border-box; padding: calc(var(--tool-size) * .12);
+  background: var(--cedar); color: white; border-radius: 50%;
+}
+[data-appearance="dark"] .back-top svg { color: var(--cedar); background: var(--glow); }
+@media (min-width: 64em) {
+  .page-tools { bottom: clamp(24px, 1.6vw, 48px); padding: .25rem; }
+  .page-tools::before { height: calc(var(--tool-size) * .43); margin-inline: .25rem; }
+}
 @media (hover: hover) and (pointer: fine) {
   .page-tools button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 }
 .page-tools button:active { background: color-mix(in srgb, currentColor 17%, transparent); }
 body:has(.ai[data-open], .site-header[data-menu-open]) .page-tools { visibility: hidden; opacity: 0; pointer-events: none; transition: none; }
-body:has(.page-tools) .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+body:has(.page-tools) .site-footer { padding-bottom: calc(clamp(96px, 6vw, 8rem) + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) {
   .page-tools { transition: none; }
 }
@@ -1553,8 +1570,7 @@ html[data-going] { cursor: progress; }
   .site-header .lang a, .cart-link { min-width: 2.75rem; }
   .appearance { width: 2.75rem; height: 2.75rem; }
   .appearance svg, .cart-link svg, .back-top svg, .ai-open svg { width: 1.25rem; height: 1.25rem; }
-  .back-top { height: 2.75rem; padding-inline: .6875rem .875rem; gap: .25rem; }
-  .page-tools::before { height: 1.125rem; }
+
   .btn { min-height: 3.25rem; padding-inline: 1.75rem; }
   .cat-tabs a { min-height: 3.25rem; gap: .375rem; }
   .cat-tabs sup { margin-top: 1rem; }

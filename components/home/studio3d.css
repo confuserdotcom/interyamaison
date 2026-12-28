@@ -51,3 +51,26 @@ html[data-immersed] body { padding-right: var(--bar, 0px); }
   .s3d-world[data-live] .s3d-enter span { animation: s3d-resume 240ms var(--ease-out-expo) both; }
 }
 @keyframes s3d-resume { from { opacity: 0; transform: translateY(6px); } }
+
+.s3d-travel { position: absolute; inset: 0; transform-origin: 0 0; }
+.s3d-motion {
+  position: absolute; top: 16px; right: 16px; z-index: 3; display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 50%; cursor: pointer; color: var(--ink);
+  background: var(--bg); border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  box-shadow: 0 3px 14px rgb(30 18 8 / 16%);
+}
+.s3d-motion svg { width: 18px; height: 18px; fill: currentColor; }
+.s3d-motion:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .s3d-world[data-stage="shut"][data-live] .s3d-travel {
+    animation: s3d-travel 18s cubic-bezier(.4,0,.4,1) infinite paused;
+  }
+  .s3d-world[data-stage="shut"][data-live] .s3d-travel[data-moving] { animation-play-state: running; }
+}
+/* Pan only within the extra area created by the push in. The room stays
+   edge to edge and the controls remain stationary outside this layer. */
+@keyframes s3d-travel {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40% { transform: translate(-7%, -4%) scale(1.10); }
+  70% { transform: translate(-2%, -5%) scale(1.085); }
+}

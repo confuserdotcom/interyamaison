@@ -58,8 +58,8 @@ export function BackTop({ lang }: { lang: Locale }) {
   return (
     <div ref={tools} className="page-tools" data-on={on || undefined} inert={!on}>
       <button type="button" className="back-top" data-on={on || undefined} onClick={go} aria-label={lang === "en" ? "Back to top" : "Revenir en haut"}>
-        <ArrowUp aria-hidden="true" strokeWidth={1.6} />
-        {lang === "en" ? "Top" : "Haut"}
+        <ArrowUp aria-hidden="true" strokeWidth={2.1} />
+        <span><span className="back-prefix">{lang === "en" ? "Back to " : "Retour en "}</span>{lang === "en" ? "top" : "haut"}</span>
       </button>
       <Appearance lang={lang} />
     </div>
