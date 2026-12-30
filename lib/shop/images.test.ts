@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { imageRow, readImages } from "@/lib/admin/productRows";
 import { type Img, type Product } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
-import { checkImages, galleryLabel, hashedName, imgShows, imgSource, isIllustration, imageProblems, readPictureName, readProposal, showsLabel } from "./images";
+import { checkImages, galleryFor, galleryLabel, hashedName, imgShows, imgSource, isIllustration, imageProblems, readPictureName, readProposal, showsLabel } from "./images";
 
 const SHA = "a".repeat(64);
 const oak = SEED_PRODUCTS.find((p) => p.slug === "tasseaux-chene")!;
@@ -22,6 +22,17 @@ describe("reading a picture", () => {
     expect(imgSource({ shot: "room", source: "photo" })).toBe("photo");
     expect(isIllustration({ source: "render" })).toBe(true);
     expect(isIllustration({ source: "standin" })).toBe(false);
+  });
+});
+
+describe("galleryFor: what opens the gallery", () => {
+  const room = pic({ src: "room", shot: "room", source: "ambiance" }), whole = pic({ src: "whole", shot: "packshot", source: "ambiance" }), own = pic({ src: "own" });
+  const order = (images: Img[]) => galleryFor(images, { size, choices: {} }).images.map((i) => i.src);
+  it("never puts an ambiance picture before the atelier's own (CON-453)", () => {
+    expect(order([own, room, whole])).toEqual(["own", "room", "whole"]);
+  });
+  it("opens on the whole piece when every picture is ambiance", () => {
+    expect(order([room, whole])).toEqual(["whole", "room"]);
   });
 });
 
