@@ -211,8 +211,10 @@ export function productTitle(p: Pick<Product, "name" | "kind" | "finishes" | "va
   const detail = first ? ` — ${/^\p{Lu}{2}/u.test(first) ? first : first.charAt(0).toLowerCase() + first.slice(1)}` : "";
   const t = `${p.kind[lang]} ${p.name}${detail}`;
   const made = lang === "fr" ? "fait à Oujda" : "made in Oujda";
-  const options = [`${t}, Oujda | Interya`, `${t}, ${made} | Interya`, `${t}, Oujda`];
-  return options.find((o) => o.length >= 45 && o.length <= 60) ?? options.find((o) => o.length <= 60) ?? options[2];
+  // a set's sizes are long: its title goes without them before it is cut in the results
+  const bare = `${p.kind[lang]} ${p.name}`;
+  const options = [`${t}, Oujda | Interya`, `${t}, ${made} | Interya`, `${t}, Oujda`, `${bare}, ${made} | Interya`, `${bare}, Oujda | Interya`, `${bare}, ${made}`, `${bare}, Oujda`];
+  return options.find((o) => o.length >= 45 && o.length <= 60) ?? options.find((o) => o.length <= 60) ?? `${t}, Oujda`;
 }
 
 /** what a short product description ends with, longest first: where to ask the atelier */

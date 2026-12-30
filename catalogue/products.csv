@@ -129,3 +129,39 @@ Support au sol
 Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass
 Floor support
 1 cm strip: gold, silver or black",10,20,yes,yes,no,yes,"chambre, entree, commerces"
+miroir-duo-arches,miroirs,Riwaq,Deux miroirs arche rétroéclairés,Pair of backlit arch mirrors,,,"Deux arches côte à côte, comme une galerie de riad. Une par vasque, chacune avec sa lumière.","Two arches side by side, like a riad gallery. One for each basin, each with its own light.","Verre argenté 5 mm, bord poli
+Bandeau LED, transformateur caché","5 mm silvered glass, polished edge
+LED strip, hidden power supply",10,20,yes,yes,yes,yes,"salle-de-bain, commerces"
+miroir-duo-ovales,miroirs,Jumeaux,Deux miroirs ovales rétroéclairés,Pair of backlit oval mirrors,,,Deux ovales debout au-dessus d’une double vasque. Leurs courbes adoucissent un long plan de toilette.,Two upright ovals above a double basin. Their curves soften a long vanity.,"Verre argenté 5 mm, bord poli
+Bandeau LED, transformateur caché","5 mm silvered glass, polished edge
+LED strip, hidden power supply",10,20,yes,yes,no,yes,salle-de-bain
+miroir-duo-rectangles,miroirs,Parallèle,Deux miroirs rectangulaires rétroéclairés,Pair of backlit rectangular mirrors,,,"Deux rectangles aux angles arrondis, la même lumière des deux côtés du matin.","Two rectangles with rounded corners, the same light on both sides of the morning.","Verre argenté 5 mm, bord poli
+Bandeau LED, transformateur caché","5 mm silvered glass, polished edge
+LED strip, hidden power supply",10,20,yes,yes,no,yes,"salle-de-bain, commerces"
+miroir-duo-galets,miroirs,Oued,Deux miroirs galet rétroéclairés,Pair of backlit pebble mirrors,,,"Un grand galet et un petit, posés l’un près de l’autre comme au bord de l’eau.","One large pebble and one small, resting close together as if by the water.","Verre argenté 5 mm, bord poli
+Bandeau LED, transformateur caché","5 mm silvered glass, polished edge
+LED strip, hidden power supply",10,20,yes,yes,yes,yes,"salle-de-bain, entree"
+miroir-trio-ronds,miroirs,Perles,Trois miroirs ronds rétroéclairés,Three backlit round mirrors,,,"Trois ronds de plus en plus petits qui descendent sur le mur. Le soir, ils éclairent la pièce à eux seuls.","Three circles, smaller and smaller, stepping down the wall. In the evening they light the room on their own.","Verre argenté 5 mm, bord poli
+Bandeau LED, transformateur caché","5 mm silvered glass, polished edge
+LED strip, hidden power supply",10,20,yes,yes,yes,yes,"salon, chambre, entree"
+miroir-duo-eclipse,miroirs,Éclipse,Deux miroirs ronds emboîtés,Two interlocking round mirrors,,,"Le petit rond entre dans l’échancrure du grand, à un trait de distance.","The small circle sits in the hollow of the large one, a thin line apart.","Verre argenté 5 mm, bord poli
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
+1 cm strip: gold, silver or black",10,20,yes,yes,yes,yes,"entree, salon, chambre"
+miroir-duo-demi-lunes,miroirs,Décalé,Deux miroirs demi-lune,Two half-moon mirrors,,,"Un rond coupé en deux, dont une moitié a glissé. Le décalage se règle au moment de l’accrocher.","A circle cut in two, one half slipped down. You choose how far when it is hung.","Verre argenté 5 mm, bord poli
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
+1 cm strip: gold, silver or black",10,20,yes,yes,no,yes,"entree, chambre"
+miroir-trio-arches,miroirs,Triptyque,Trois miroirs arche,Three arch mirrors,,,"Une grande arche entre deux plus petites, alignées par le bas, comme les portes d’un vieux palais.","A tall arch between two smaller ones, level at the foot, like the doors of an old palace.","Verre argenté 5 mm, bord poli
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
+1 cm strip: gold, silver or black",10,20,yes,yes,yes,yes,"salon, entree, commerces"
+miroir-trio-galets,miroirs,Archipel,Trois miroirs galet,Three pebble mirrors,,,"Trois galets tous différents, au-dessus d’un canapé. Ils se touchent presque, sans jamais se ressembler.","Three pebbles, no two alike, above a sofa. They nearly touch and never match.","Verre argenté 5 mm, bord poli
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
+1 cm strip: gold, silver or black",10,20,yes,yes,yes,yes,"salon, chambre"
+miroir-trio-vagues,miroirs,Marée,Trois miroirs coupés par deux vagues,Three mirrors cut by two waves,,,"Un grand rectangle coupé par deux vagues qui se suivent. Trois miroirs, un seul mouvement.","One large rectangle cut by two waves that follow each other. Three mirrors, a single movement.","Verre argenté 5 mm, bord poli
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
+1 cm strip: gold, silver or black",10,20,yes,yes,no,yes,"salon, chambre"
+miroir-trio-capsules,miroirs,Cascade,Trois miroirs capsule en escalier,Three stepped capsule mirrors,,,Trois capsules fines qui descendent d’un cran à chaque fois. Elles suivent très bien un escalier.,"Three slim capsules, each a step lower than the last. They follow a staircase beautifully.","Verre argenté 5 mm, bord poli
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
+1 cm strip: gold, silver or black",10,20,yes,yes,no,yes,"entree, salon"
+miroir-quatuor-rosace,miroirs,Rosace,Quatre quarts de rond,Four quarter-circle mirrors,,,"Un grand rond en quatre quarts, séparés par une croix fine. Il passe par les portes et les escaliers où un miroir d’une pièce ne passe pas.",A large circle in four quarters with a fine cross between them. It gets through doors and stairs where a single mirror would not.,"Verre argenté 5 mm, bord poli
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
+1 cm strip: gold, silver or black",10,20,yes,yes,yes,yes,"salon, entree, commerces"

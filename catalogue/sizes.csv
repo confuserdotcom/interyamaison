@@ -88,3 +88,27 @@ miroir-vagues-jumelles,2 × (40 × 120 cm),2 × (40 × 120 cm),1000,2 × (40 × 
 miroir-vagues-jumelles,2 × (50 × 150 cm),2 × (50 × 150 cm),1000,2 × (50 × 150 cm),2 × (50 × 150 cm),2x50x150
 miroir-sur-support,60 × 160 cm,60 × 160 cm,0,60 × 160 cm,60 × 160 cm,60x160
 miroir-sur-support,80 × 180 cm,80 × 180 cm,0,80 × 180 cm,80 × 180 cm,80x180
+miroir-duo-arches,2 × (60 × 100 cm),2 × (60 × 100 cm),1300,2 × (60 × 100 cm),2 × (60 × 100 cm),2x60x100
+miroir-duo-arches,2 × (70 × 120 cm),2 × (70 × 120 cm),1300,2 × (70 × 120 cm),2 × (70 × 120 cm),2x70x120
+miroir-duo-ovales,2 × (50 × 80 cm),2 × (50 × 80 cm),1300,2 × (50 × 80 cm),2 × (50 × 80 cm),2x50x80
+miroir-duo-ovales,2 × (60 × 100 cm),2 × (60 × 100 cm),1300,2 × (60 × 100 cm),2 × (60 × 100 cm),2x60x100
+miroir-duo-rectangles,2 × (60 × 90 cm),2 × (60 × 90 cm),1300,2 × (60 × 90 cm),2 × (60 × 90 cm),2x60x90
+miroir-duo-rectangles,2 × (80 × 100 cm),2 × (80 × 100 cm),1300,2 × (80 × 100 cm),2 × (80 × 100 cm),2x80x100
+miroir-duo-galets,60 × 90 + 50 × 65 cm,60 × 90 + 50 × 65 cm,1300,60 × 90 + 50 × 65 cm,60 × 90 + 50 × 65 cm,60x90-50x65
+miroir-duo-galets,75 × 110 + 60 × 80 cm,75 × 110 + 60 × 80 cm,1300,75 × 110 + 60 × 80 cm,75 × 110 + 60 × 80 cm,75x110-60x80
+miroir-trio-ronds,Ø 80 + Ø 56 + Ø 36 cm,Ø 80 + Ø 56 + Ø 36 cm,1950,Ø 80 + Ø 56 + Ø 36 cm,Ø 80 + Ø 56 + Ø 36 cm,80-56-36
+miroir-trio-ronds,Ø 100 + Ø 70 + Ø 45 cm,Ø 100 + Ø 70 + Ø 45 cm,1950,Ø 100 + Ø 70 + Ø 45 cm,Ø 100 + Ø 70 + Ø 45 cm,100-70-45
+miroir-duo-eclipse,Ø 90 + Ø 50 cm,Ø 90 + Ø 50 cm,1000,Ø 90 + Ø 50 cm,Ø 90 + Ø 50 cm,90-50
+miroir-duo-eclipse,Ø 110 + Ø 60 cm,Ø 110 + Ø 60 cm,1110,Ø 110 + Ø 60 cm,Ø 110 + Ø 60 cm,110-60
+miroir-duo-demi-lunes,2 × (50 × 100 cm),2 × (50 × 100 cm),1000,2 × (50 × 100 cm),2 × (50 × 100 cm),2x50x100
+miroir-duo-demi-lunes,2 × (60 × 120 cm),2 × (60 × 120 cm),1000,2 × (60 × 120 cm),2 × (60 × 120 cm),2x60x120
+miroir-trio-arches,50 × 150 + 2 × (40 × 120) cm,50 × 150 + 2 × (40 × 120) cm,1500,50 × 150 + 2 × (40 × 120) cm,50 × 150 + 2 × (40 × 120) cm,50x150-40x120
+miroir-trio-arches,60 × 180 + 2 × (50 × 150) cm,60 × 180 + 2 × (50 × 150) cm,1540,60 × 180 + 2 × (50 × 150) cm,60 × 180 + 2 × (50 × 150) cm,60x180-50x150
+miroir-trio-galets,55 × 85 + 42 × 65 + 50 × 65 cm,55 × 85 + 42 × 65 + 50 × 65 cm,1500,55 × 85 + 42 × 65 + 50 × 65 cm,55 × 85 + 42 × 65 + 50 × 65 cm,55x85-42x65-50x65
+miroir-trio-galets,70 × 105 + 52 × 80 + 62 × 80 cm,70 × 105 + 52 × 80 + 62 × 80 cm,1500,70 × 105 + 52 × 80 + 62 × 80 cm,70 × 105 + 52 × 80 + 62 × 80 cm,70x105-52x80-62x80
+miroir-trio-vagues,110 × 120 cm (3 miroirs),110 × 120 cm (3 mirrors),1500,110 × 120 cm (3 miroirs),110 × 120 cm (3 mirrors),110x120
+miroir-trio-vagues,150 × 150 cm (3 miroirs),150 × 150 cm (3 mirrors),1500,150 × 150 cm (3 miroirs),150 × 150 cm (3 mirrors),150x150
+miroir-trio-capsules,3 × (30 × 120 cm),3 × (30 × 120 cm),1500,3 × (30 × 120 cm),3 × (30 × 120 cm),3x30x120
+miroir-trio-capsules,3 × (40 × 150 cm),3 × (40 × 150 cm),1500,3 × (40 × 150 cm),3 × (40 × 150 cm),3x40x150
+miroir-quatuor-rosace,Ø 120 cm (4 miroirs),Ø 120 cm (4 mirrors),2000,Ø 120 cm (4 miroirs),Ø 120 cm (4 mirrors),120
+miroir-quatuor-rosace,Ø 160 cm (4 miroirs),Ø 160 cm (4 mirrors),2000,Ø 160 cm (4 miroirs),Ø 160 cm (4 mirrors),160

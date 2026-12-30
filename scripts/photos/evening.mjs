@@ -29,11 +29,11 @@ for (const file of readdirSync(DIR).sort()) {
   const px = await sharp(`${DIR}/${from}.jpg`).resize(W, H, { fit: "cover" }).removeAlpha().raw().toBuffer();
   const lamp = Buffer.alloc(W * H);
   // how far a pixel is brighter and warmer than the daylight wall
-  for (let i = 0; i < W * H; i++) { const [r, g, b] = [px[i * 3], px[i * 3 + 1], px[i * 3 + 2]]; lamp[i] = 255 * ramp((r + g) / 2, 212, 240) * ramp(r - b, 38, 78); }
+  for (let i = 0; i < W * H; i++) { const [r, g, b] = [px[i * 3], px[i * 3 + 1], px[i * 3 + 2]]; lamp[i] = 255 * ramp((r + g) / 2, 200, 234) * ramp(r - b, 40, 80); }
   const blur = async (s, k) => (await sharp(lamp, { raw: { width: W, height: H, channels: 1 } }).blur(s).linear(k, 0).toColourspace("b-w").raw().toBuffer());
-  const [edge, spill] = [await blur(1.6, 1.25), await blur(11, 2.1)];
+  const [edge, spill] = [await blur(2.2, 1.7), await blur(13, 3.2)];
   const rgba = Buffer.alloc(W * H * 4);
-  for (let i = 0; i < W * H; i++) rgba[i * 4 + 3] = Math.round(255 * (1 - 0.86 * (edge[i] / 255)) * (1 - 0.62 * (spill[i] / 255)));
+  for (let i = 0; i < W * H; i++) rgba[i * 4 + 3] = Math.round(255 * (1 - 0.92 * (edge[i] / 255)) * (1 - 0.74 * (spill[i] / 255)));
   await sharp(rgba, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 70, alphaQuality: 80 }).toFile(`${OUT}/${name}.webp`);
 }
 writeFileSync("lib/shop/eveningPieces.json", `${JSON.stringify(list, null, 1)}\n`);
