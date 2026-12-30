@@ -5,7 +5,7 @@ import { pageIds } from "./pages";
 import { type Photo, PHOTOS, roomPhotos } from "./photos";
 import { type RoomSlug, roomSlugs } from "./roomPages";
 import { type Locale, SITE_URL, locales } from "./site";
-import { CATEGORIES, type Product } from "./shop/catalog";
+import { SHOWN_CATEGORIES, type Product } from "./shop/catalog";
 
 /**
  * Search and sharing data for every page: the canonical address, the other
@@ -79,7 +79,7 @@ export function indexablePaths(articles: Listed[], products: Sold[]): string[] {
   return [
     "",
     "/catalogue",
-    ...CATEGORIES.map((c) => `/catalogue/${c.id}`),
+    ...SHOWN_CATEGORIES.map((c) => `/catalogue/${c.id}`),
     ...products.filter((p) => p.active !== false).map((p) => `/produit/${p.slug}`),
     "/creer",
     "/photo",

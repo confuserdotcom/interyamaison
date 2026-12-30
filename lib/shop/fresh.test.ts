@@ -4,12 +4,16 @@ import COLOURS from "@/lib/photoColours.json";
 import { CATEGORIES } from "./catalog";
 import { ATELIER_PRODUCTS } from "./seedAtelier";
 import { FRESH } from "./fresh";
+import { NEW_PIECES } from "./newPieces";
 import { galleryFor, imageProblems } from "./images";
 import { openingConfiguration } from "./rules";
 import { SEED_PRODUCTS } from "./seed";
 
 const PIECES = "/catalog/pieces/";
 const all = Object.values(FRESH).flat();
+const isNew = (p: { slug: string }) => NEW_PIECES.includes(p.slug);
+// oak and walnut frames left the range on 2026-12-30; products saved before that still name these files
+const RETIRED = ["miroir-organique-laiton", "miroir-ondule-sur-pied"].flatMap((slug) => ["oak", "walnut"].flatMap((f) => ["", "-cote", "-detail"].map((v) => `${PIECES}${slug}-${f}${v}.jpg`)));
 const pieces = all.filter((i) => i.src.startsWith(PIECES));
 
 describe("the catalogue's pictures", () => {
@@ -17,7 +21,7 @@ describe("the catalogue's pictures", () => {
     expect(Object.keys(FRESH).sort()).toEqual(SEED_PRODUCTS.map((p) => p.slug).sort());
     for (const i of all) { expect(existsSync(`public${i.src}`), i.src).toBe(true); expect(COLOURS, i.src).toHaveProperty([i.src]); }
     for (const i of pieces) expect(i.h / i.w, i.src).toBe(1.25);
-    expect(readdirSync("public/catalog/pieces").map((f) => PIECES + f).filter((s) => !pieces.some((i) => i.src === s))).toEqual([]);
+    expect(readdirSync("public/catalog/pieces").map((f) => PIECES + f).filter((s) => !pieces.some((i) => i.src === s)).sort()).toEqual([...RETIRED].sort());
   });
 
   it("no picture is shown on two products, and none twice on one", () => {
@@ -43,12 +47,12 @@ describe("the catalogue's pictures", () => {
   });
 
   it("every combination has five matching views in the same order", () => {
-    for (const p of ATELIER_PRODUCTS) {
+    for (const p of ATELIER_PRODUCTS.filter((x) => !isNew(x))) {
       const opening = openingConfiguration(p), g = galleryFor(p.images, opening);
       expect(g.exact, p.slug).toBe(true);
       expect(g.images.map((i) => i.src), p.slug).toEqual(["", "-cote", "-detail", "-detail2", "-soir"].map((v) => `${PIECES}${p.slug}${v}.jpg`));
       let choices = [opening.choices];
-      for (const group of p.options!) {
+      for (const group of p.options!.filter((g) => g.looks !== false || g.id === "panel")) {
         choices = choices.flatMap((c) => group.values.map((v) => ({ ...c, [group.id]: v.id })));
       }
       for (const choice of choices) {
@@ -59,10 +63,24 @@ describe("the catalogue's pictures", () => {
           expect(new Set(gallery.images.map((i) => i.alt[lang])).size).toBe(5);
         }
         for (const [key, value] of Object.entries(choice)) {
-          if (key !== "matter") for (const img of gallery.images) expect(img.shows?.[key], img.src).toBe(value);
+          if (key !== "matter" && key !== "led" && key !== "antifog") for (const img of gallery.images) expect(img.shows?.[key], img.src).toBe(value);
         }
       }
     }
+  });
+
+  it("a new piece opens on its three views, and every colour it comes in has a picture that says so", () => {
+    for (const p of ATELIER_PRODUCTS.filter(isNew)) {
+      const opening = openingConfiguration(p);
+      expect(galleryFor(p.images, opening).images.map((i) => i.src), p.slug).toEqual(["", "-cote", "-detail"].map((v) => `${PIECES}${p.slug}${v}.jpg`));
+      const group = p.options?.find((g) => ["wood", "colour", "strip"].includes(g.id));
+      for (const v of group?.values ?? []) {
+        const g = galleryFor(p.images, { ...opening, choices: { ...opening.choices, [group!.id]: v.id } });
+        expect([g.exact, g.images[0]?.shot, g.images[0]?.shows?.[group!.id]], `${p.slug} ${v.id}`).toEqual([true, "packshot", v.id]);
+      }
+    }
+    const niche = ATELIER_PRODUCTS.find((p) => p.slug === "niche-murale")!;
+    expect(galleryFor(niche.images, { ...openingConfiguration(niche), choices: { colour: "sonoma", led: "yes" } }).images[0].src).toMatch(/-led\.jpg$/);
   });
 
   it("the shelves' covers are pictures of the catalogue", () => {

@@ -5,19 +5,19 @@ import { ShapeIcon } from "@/components/boiserie/WallScene";
 import Link from "@/components/site/Link";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { wallWords } from "@/lib/boiserie";
-import { LOOK_SIZE, type LitShape, type LookShape, frameLook, lightLook, litShapes, lookFrames, lookShapes, lookTones } from "@/lib/looks";
+import { LOOK_SIZE, type LitShape, type LookFrame, type LookShape, frameLook, lightLook, litShapes, lookFrames, lookShapes, lookTones } from "@/lib/looks";
 import type { ToneId } from "@/lib/mirror";
-import type { FrameId, Locale } from "@/lib/site";
+import type { Locale } from "@/lib/site";
 import { Fade } from "./Fade";
 import { Picks } from "./Picks";
 import "./looks.css";
 
 const T = {
   fr: { frame: "Le cadre.", light: "La lumière.", shape: "Forme", frames: "Cadre", tones: "Lumière", go: "Ouvrir ce miroir en 3D",
-    frameNames: { brass: "Laiton brossé", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" }, toneNames: { warm: "Chaude", neutral: "Neutre", cool: "Froide" },
+    frameNames: { brass: "Doré", silver: "Argenté", black: "Noir mat" }, toneNames: { warm: "Chaude", neutral: "Neutre", cool: "Froide" },
     alt: (s: string, f: string) => `Miroir ${s}, cadre ${f}`, altLight: (s: string, l: string) => `Miroir ${s}, lumière ${l}` },
   en: { frame: "The frame.", light: "The light.", shape: "Shape", frames: "Frame", tones: "Light", go: "Open this mirror in 3D",
-    frameNames: { brass: "Brushed brass", oak: "Light oak", walnut: "Walnut", black: "Matt black" }, toneNames: { warm: "Warm", neutral: "Neutral", cool: "Cool" },
+    frameNames: { brass: "Gold", silver: "Silver", black: "Matt black" }, toneNames: { warm: "Warm", neutral: "Neutral", cool: "Cool" },
     alt: (s: string, f: string) => `${s} mirror, ${f} frame`, altLight: (s: string, l: string) => `${s} mirror, ${l} light` },
 };
 const SIZES = "(min-width:700px) 50vw, 100vw";
@@ -68,7 +68,7 @@ export function MirrorLooks({ lang, studio }: { lang: Locale; studio: Record<str
   const low = (s: string) => s.toLocaleLowerCase(lang);
   const root = useRef<HTMLDivElement>(null);
   useEarlyTaps(root);
-  const [a, setA] = useState<{ shape: LookShape; frame: FrameId }>({ shape: "round", frame: "brass" });
+  const [a, setA] = useState<{ shape: LookShape; frame: LookFrame }>({ shape: "round", frame: "brass" });
   const [b, setB] = useState<{ shape: LitShape; tone: ToneId }>({ shape: "capsule", tone: "warm" });
   const [soonA, setSoonA] = useState<string[]>([]), [soonB, setSoonB] = useState<string[]>([]);
   const add = (src: string) => (s: string[]) => (s.includes(src) ? s : [...s, src]);

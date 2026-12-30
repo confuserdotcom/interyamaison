@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Pic } from "@/components/site/Pic";
 import { Btn } from "@/components/site/Btn";
 import { Shell, isLocale } from "@/components/shop/Shell";
-import { CATEGORIES } from "@/lib/shop/catalog";
+import { SHOWN_CATEGORIES } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { getShopSettings } from "@/lib/shop/data";
 import { mad } from "@/lib/shop/money";
@@ -34,7 +34,7 @@ export default async function Page({ params }: Props) {
   const c = C[lang];
   const s = await getShopSettings();
   const types = shopCopy[lang].studio.types;
-  const items = CATEGORIES.filter((x) => x.config).map((cat) => {
+  const items = SHOWN_CATEGORIES.filter((x) => x.config).map((cat) => {
     const k = cat.config!;
     const e = k === "mirror" ? mirrorEstimate({ ...DEFAULT_SPEC, width: 50, height: 70, frame: "none" }, s.rates) : pieceEstimate({ ...defaultPiece(k), ...(k === "neon" ? { width: 40, text: "love" } : k === "art" ? { width: 40, height: 50, frame: "none" } : k === "wood" ? { width: 60, height: 120 } : { area: 4 }) } as never, s.rates);
     return { cat, k, href: `/${lang}/configurateur${k === "mirror" ? "" : `?type=${k}`}`, from: e.price };

@@ -10,7 +10,8 @@ import { SITE_URL, dicts, shapeName } from "@/lib/site";
  */
 export function sizeRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, string][] {
   const t = dicts[lang], s = t.studio;
-  const frame: [string, string] = [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}` + (spec.double ? `, ${s.double.toLowerCase()}` : "")];
+  const frame: [string, string] = [t.config.frame, spec.frame === "none" ? s.noFrame : // the strip has one width now (CON-167): only an older design with another one says it
+    t.config.frames[spec.frame] + (spec.thickness === "thin" ? "" : `, ${s.thicknesses[spec.thickness].toLowerCase()}`) + (spec.double ? `, ${s.double.toLowerCase()}` : "")];
   if (!hasPanel(spec)) return [[s.dimensions, isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height)], frame];
   const g = glassSize(spec), gw = Math.round(g.w), gh = Math.round(g.h);
   const roundPanel = spec.fo === "round" || spec.fo === "sun";
@@ -43,7 +44,7 @@ export function designRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string,
 /** the public configurator, opened on exactly this design */
 export const designLink = (query: string) => `${SITE_URL}/fr/configurateur?${query}`;
 
-const FRAME: Record<string, string> = { brass: "#b08a4f", oak: "#C9A77C", walnut: "#7A5238", black: "#2b211c", none: "#cfc9c3" };
+const FRAME: Record<string, string> = { brass: "#b08a4f", silver: "#c3c7cb", oak: "#C9A77C", walnut: "#7A5238", black: "#2b211c", none: "#cfc9c3" };
 const GLASS: Record<string, string> = { clear: "#dde9ee", bronze: "#E6CBAA", smoked: "#BDB7B2" };
 const LED: Record<string, string> = { warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff" };
 

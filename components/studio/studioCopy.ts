@@ -1,4 +1,6 @@
 export const KINDS = ["mirror", "neon", "art", "wood", "wallpaper"] as const;
+/** the kinds a visitor may start: wallpaper is off the shop (lib/shop/catalog.ts), a saved design that has it still opens */
+export const OFFERED_KINDS = KINDS.filter((k) => k !== "wallpaper");
 export type Kind = (typeof KINDS)[number];
 export const kindOf = (q: URLSearchParams): Kind => (KINDS.includes(q.get("type") as Kind) ? (q.get("type") as Kind) : "mirror");
 

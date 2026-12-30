@@ -5,7 +5,7 @@ import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { Title } from "@/components/site/Title";
 import { roomSlugs } from "@/lib/roomPages";
-import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
+import { SHOWN_CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { tonesOf } from "@/lib/shop/tones";
 import { shopCopy } from "@/lib/shop/copy";
 import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
@@ -30,7 +30,7 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
   // the category in words, with its from price, lead time and delivery, and its questions (CON-283)
   const seo = cat ? categorySeo(cat, categoryFacts(cat, all, promotions.length ? { promotions, now: new Date() } : undefined), settings, lang) : null;
   const list = all.filter((p) => !cat || p.category === cat);
-  const here = cat ? CATEGORIES.find((c) => c.id === cat)! : null;
+  const here = cat ? SHOWN_CATEGORIES.find((c) => c.id === cat)! : null;
   const base = cat ? `${home}/catalogue/${cat}` : `${home}/catalogue`;
   return (
     <>
@@ -65,7 +65,7 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
           base={base}
           tabs={[
             { href: `${home}/catalogue`, label: t.shop.all, n: all.length, current: !cat, icon: <CategoryIcon id="all" /> },
-            ...CATEGORIES.map((c) => ({ href: `${home}/catalogue/${c.id}`, label: c.name[lang], n: all.filter((p) => p.category === c.id).length, current: cat === c.id, icon: <CategoryIcon id={c.id} /> })),
+            ...SHOWN_CATEGORIES.map((c) => ({ href: `${home}/catalogue/${c.id}`, label: c.name[lang], n: all.filter((p) => p.category === c.id).length, current: cat === c.id, icon: <CategoryIcon id={c.id} /> })),
           ]}
           rooms={roomSlugs.map((r) => ({ value: r, label: ROOM_LABELS[r][lang] }))}
           items={list.map((p) => ({ slug: p.slug, rooms: p.rooms, min: minPrice(p), tones: tonesOf(p) }))}

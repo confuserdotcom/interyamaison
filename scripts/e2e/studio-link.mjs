@@ -29,11 +29,11 @@ const checked = (name) => q(`document.querySelector('input[name=${name}]:checked
 const rows = () => q(`[...document.querySelectorAll('.sheet-rows dd')].map((d) => d.textContent)`);
 
 // 2. a shared link
-await b.go(`${root}/en/configurateur?r=salon&s=round&w=80&f=oak&g=bronze&q=2&b=1`);
+await b.go(`${root}/en/configurateur?r=salon&s=round&w=80&f=silver&g=bronze&q=2&b=1`);
 await sleep(500);
 check((await checked("room")) === "Hair salon", `the link's room is picked (${await checked("room")})`);
 check((await checked("shape")) === "Round", `the link's shape is picked (${await checked("shape")})`);
-check((await param("s")) === "round" && (await param("f")) === "oak" && (await param("g")) === "bronze" && (await param("b")) === "1" && (await param("q")) === "2",
+check((await param("s")) === "round" && (await param("f")) === "silver" && (await param("g")) === "bronze" && (await param("b")) === "1" && (await param("q")) === "2",
   `the address keeps the shared mirror (${await q("location.search")})`);
 check(await q(`document.querySelector('[data-fold=glass] input[type=checkbox]:checked') !== null`), "the bevel from the link is ticked");
 
@@ -120,7 +120,7 @@ check((await q("location.search")) === savedSearch, `the design rides along (${a
 check(await h1() === "Votre miroir, à vos mesures", `and the page is in French (${await h1()})`);
 check((await param("s")) === after, `the picked shape survived (${await param("s")})`);
 check(+(await q(`document.querySelector('.slider input[type=range]').value`)) === w1, "and the size");
-check((await param("f")) === "oak" && (await param("g")) === "bronze" && (await param("q")) === "2", "and the frame, glass and LED choices");
+check((await param("f")) === "silver" && (await param("g")) === "bronze" && (await param("q")) === "2", "and the frame, glass and LED choices");
 
 await switchLang("en");
 check((await q("location.search")) === savedSearch, `and back to English with the same design (${await q("location.search")})`);

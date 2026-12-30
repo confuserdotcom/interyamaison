@@ -12,7 +12,10 @@ export const materials = ["veneer", "solid", "melamine", "laminate", "lacquer", 
 export const cores = ["standard", "hydro"] as const;
 export const storages = ["niches", "shelves", "doors", "slides", "glass", "mirrored", "drawers", "rail", "soft"] as const;
 export const openings = ["groove", "push", "handle", "grip"] as const;
-export const lights = ["top", "niches", "under", "around"] as const;
+/** where a strip can go. New ones are added at the end: a saved design lists them in this order */
+export const lights = ["top", "niches", "under", "around", "edge", "slats", "tv", "floor"] as const;
+/** the strips a new piece opens with; the others are one tap away */
+export const START_LIGHTS: readonly (typeof lights)[number][] = ["top", "niches", "under", "around", "edge", "tv"];
 export const mirrorShapes = ["round", "arch", "capsule", "organic", "halfmoon", "rect", "drop", "cloud", "none"] as const;
 export const families = ["walnuts", "oaks", "greys", "lights", "deeps", "marbles", "fabrics"] as const;
 
@@ -97,31 +100,57 @@ type Info = {
 const r = (min: number, max: number, start: number): Range => ({ min, max, start });
 const doors = ["doors", "slides", "glass", "mirrored"] as const;
 export const WORKS: Record<Work, Info> = {
-  entree: { panel: "slats", rooms: ["entree", "salon"], width: r(100, 300, 200), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers", "soft"], wall: true, unit: true },
+  entree: { panel: "slats", rooms: ["entree", "salon"], width: r(100, 300, 200), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers"], wall: true, unit: true },
   mur: { panel: "slats", rooms: ["salon", "entree", "chambre", "bureau", "enfant", "bain", "cuisine"], width: r(80, 600, 300), height: r(100, 300, 250), storage: ["niches", "shelves"], start: [], wall: true, unit: false },
-  tv: { panel: "slats", rooms: ["salon", "chambre"], width: r(160, 450, 320), height: r(200, 300, 250), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["drawers", "soft"], wall: true, unit: true },
-  lit: { panel: "slats", rooms: ["chambre", "enfant"], width: r(120, 420, 300), height: r(90, 280, 130), storage: ["niches", "shelves", "drawers", "soft"], start: ["drawers", "soft"], wall: true, unit: true },
+  tv: { panel: "slats", rooms: ["salon", "chambre"], width: r(90, 450, 160), height: r(200, 300, 250), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["drawers"], wall: true, unit: true },
+  lit: { panel: "slats", rooms: ["chambre", "enfant"], width: r(120, 420, 300), height: r(90, 280, 130), storage: ["niches", "shelves", "drawers", "soft"], start: ["drawers"], wall: true, unit: true },
   niche: { panel: "slats", rooms: ["salon", "entree", "chambre", "bureau", "bain"], width: r(60, 300, 140), height: r(100, 280, 230), storage: ["niches", "shelves"], start: ["shelves"], wall: true, unit: false },
-  biblio: { panel: "smooth", rooms: ["salon", "bureau", "chambre", "enfant", "entree"], width: r(80, 450, 240), height: r(120, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["shelves", "doors", "soft"], wall: false, unit: false },
-  bureau: { panel: "smooth", rooms: ["bureau", "chambre", "enfant", "salon"], width: r(90, 300, 160), height: r(72, 260, 75), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers", "soft"], wall: false, unit: false },
-  commode: { panel: "flute", rooms: ["chambre", "entree", "salon", "enfant"], width: r(60, 220, 140), height: r(60, 130, 85), storage: ["niches", "doors", "glass", "drawers", "soft"], start: ["drawers", "soft"], wall: false, unit: false },
-  dressing: { panel: "smooth", rooms: ["chambre", "entree", "enfant"], width: r(80, 500, 260), height: r(180, 300, 250), storage: ["niches", "shelves", ...doors, "drawers", "rail", "soft"], start: ["doors", "drawers", "rail", "soft"], wall: false, unit: false },
-  vasque: { panel: "flute", rooms: ["bain"], width: r(50, 240, 120), height: r(35, 90, 50), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers", "soft"], wall: false, unit: false },
+  biblio: { panel: "smooth", rooms: ["salon", "bureau", "chambre", "enfant", "entree"], width: r(80, 450, 240), height: r(120, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["shelves", "drawers"], wall: false, unit: false },
+  bureau: { panel: "smooth", rooms: ["bureau", "chambre", "enfant", "salon"], width: r(90, 300, 160), height: r(72, 260, 75), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers"], wall: false, unit: false },
+  commode: { panel: "flute", rooms: ["chambre", "entree", "salon", "enfant"], width: r(60, 220, 140), height: r(60, 130, 85), storage: ["niches", "doors", "glass", "drawers", "soft"], start: ["drawers"], wall: false, unit: false },
+  dressing: { panel: "smooth", rooms: ["chambre", "entree", "enfant"], width: r(80, 500, 260), height: r(180, 300, 250), storage: ["niches", "shelves", ...doors, "drawers", "rail", "soft"], start: ["shelves", "drawers", "rail"], wall: false, unit: false },
+  vasque: { panel: "flute", rooms: ["bain"], width: r(50, 240, 120), height: r(35, 90, 50), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers"], wall: false, unit: false },
   separation: { panel: "slats", rooms: ["entree", "salon", "bureau", "cuisine"], width: r(60, 300, 120), height: r(200, 300, 250), storage: ["niches", "shelves"], start: ["niches"], wall: false, unit: false },
-  cuisine: { panel: "smooth", rooms: ["cuisine", "salon"], width: r(150, 600, 340), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["doors", "drawers", "soft"], wall: false, unit: false },
+  cuisine: { panel: "smooth", rooms: ["cuisine", "salon"], width: r(150, 600, 340), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["shelves", "drawers"], wall: false, unit: false },
 };
 /** step of the size sliders, in cm */
 export const STEP = 5;
 /** a sliding door needs this much width, in cm */
 export const SLIDE_MIN = 140;
 
+/** a niche or a drawer the visitor put on the wall: cm from its left edge and from the floor */
+export type Item = { kind: "niche" | "drawer"; x: number; y: number; w: number; h: number; led: boolean; glass: boolean };
+
 export type Wall = {
   work: Work; room: Room; panel: Panel; material: Material; wood: Wood; core: Core;
   storage: readonly Storage[]; opening: Opening; light: readonly Light[];
   mirror: MirrorShape; unit: boolean; width: number; height: number;
+  /** the television's diagonal, in inches; null: none given (an older link) */
+  tv: number | null;
+  /** the niches and drawers where the visitor put them; null: where the atelier would */
+  items: readonly Item[] | null;
 };
 export const START: Wall = {
   work: "entree", room: "entree", panel: "slats", material: "veneer", wood: "walnut", core: "standard",
-  storage: WORKS.entree.start, opening: "groove", light: ["top", "under", "around"], mirror: "round", unit: true,
+  storage: WORKS.entree.start, opening: "groove", light: ["top", "under", "around", "edge"], mirror: "round", unit: true, tv: null, items: null,
   width: WORKS.entree.width.start, height: WORKS.entree.height.start,
+};
+
+/** the television sizes offered as buttons, in inches; any size from TV_RANGE can be typed */
+export const TV_SIZES = [32, 43, 50, 55, 65, 75, 85] as const;
+export const TV_RANGE = [24, 100] as const;
+export const TV_START = 55;
+/** a 16:9 screen in cm, from its diagonal in inches */
+export const tvBox = (inches: number) => ({ w: (inches * 2.54 * 16) / Math.hypot(16, 9), h: (inches * 2.54 * 9) / Math.hypot(16, 9) });
+/** cm of wood left on each side of the screen: 15 to 20 (the owner's rule, 2026-12-30) */
+export const TV_SIDE = 15;
+/** the panel for a television: the first width that leaves at least TV_SIDE on each side. With STEP that is never more than 20 */
+export const panelForTv = (inches: number) => Math.max(WORKS.tv.width.min, Math.ceil((tvBox(inches).w + 2 * TV_SIDE + STEP) / STEP) * STEP);
+/** the narrowest panel that still holds it */
+export const tvMin = (inches: number) => Math.max(WORKS.tv.width.min, Math.ceil((tvBox(inches).w + 2 * TV_SIDE) / STEP) * STEP);
+
+/** the piece's mirror in cm, as both drawings show it; `s`: its shape in the 3D studio */
+export const MIRROR_CM: Record<Exclude<MirrorShape, "none">, { w: number; h: number; s: string }> = {
+  round: { w: 90, h: 90, s: "round" }, arch: { w: 75, h: 130, s: "arch" }, capsule: { w: 60, h: 130, s: "capsule" }, organic: { w: 90, h: 110, s: "organic" },
+  halfmoon: { w: 60, h: 120, s: "halfmoon" }, rect: { w: 100, h: 70, s: "rect" }, drop: { w: 65, h: 100, s: "drop" }, cloud: { w: 110, h: 75, s: "cloud" },
 };

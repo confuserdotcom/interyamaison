@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fromAddress, parseDocument, toAddress } from "@/lib/design/document";
 import { madeOf, pieceFromQuery } from "@/lib/shop/pieces";
-import { priceFor } from "@/lib/shop/pricing";
+import { DEFAULT_RATES, priceFor, wallPrice } from "@/lib/shop/pricing";
 import {
   FAMILIES, MESSAGE_MAX, NO_WALL_OFF, START, WORKS, type Key, type Storage, type Wall, type WallOff,
   choose, cores, dressUrl, families, familyOf, finishPaint, finishes, isWet, materials, mirrorShapes, MIRROR_CM, footOf, readMade, studioAddress, movedWords, offered, openings, panels, readShape, readWood, rooms, shapeOf, startWall, storages, studioUrl, wallText, wallWords, whyWords, why, woods, works,
@@ -51,7 +51,7 @@ describe("a wood piece composed on the page", () => {
 
   it("shows each kind of door or drawer that was asked for, at the usual size", () => {
     const kind: Partial<Record<Storage, string>> = { doors: "door", slides: "slide", glass: "glass", mirrored: "mirrored", drawers: "drawer" };
-    for (const work of works) for (const s of WORKS[work].storage) if (kind[s]) {
+    for (const work of works) for (const s of WORKS[work].storage) if (kind[s] && offered("storage").includes(s)) {
       const w = choose(START, { work, storage: [s] }).wall;
       expect(layout(w).fronts.some((f) => f.kind === kind[s]), `${work} ${s}`).toBe(true);
     }
@@ -98,7 +98,7 @@ describe("a wood piece composed on the page", () => {
   });
 
   it("says the whole piece in one message that fits the form", () => {
-    expect(wallText(startWall(), "fr")).toBe("Bonjour Interya ! Je voudrais un prix pour ce projet : Entrée ; entrée, couloir ; 200 × 240 cm ; tasseaux ; placage bois naturel ; noyer naturel ; MDF standard ; miroir rond ; console suspendue ; rangements : tiroirs, fermeture amortie ; ouverture : sans poignée, à gorge ; LED : en haut, sous le meuble, autour du miroir.");
+    expect(wallText(startWall(), "fr")).toBe("Bonjour Interya ! Je voudrais un prix pour ce projet : Entrée ; entrée, couloir ; 200 × 240 cm ; tasseaux ; placage bois naturel ; noyer naturel ; MDF standard ; miroir rond ; console suspendue ; rangements : tiroirs ; tiroir 100 × 22 cm (à 50 cm du bord gauche, 60 cm du sol) ; ouverture : sans poignée, à gorge ; LED : en haut, sous le meuble, autour du miroir, derrière le bardage.");
     const kept = Array.from({ length: 4 }, (_, i) => `Lune ${i} (Ø 80 cm, LED blanc chaud)`);
     for (const lang of ["fr", "en"] as const) for (const work of works) {
       const w = choose(START, { work, storage: WORKS[work].storage }).wall;
@@ -158,9 +158,11 @@ describe("a wood piece composed on the page", () => {
     expect(p.kind === "wood" && madeOf(p)?.wood).toBe("oak-grey");
   });
 
-  it("has no price of its own: the atelier gives it (CON-457)", () => {
+  it("is priced from the owner’s list, and left to the atelier when the list does not cover it (CON-167)", () => {
     const p = in3D(startWall()).items[0].piece;
-    expect(p.kind === "wood" && priceFor({ from: "studio", spec: p })).toMatchObject({ unit: 0, total: 0, estimate: false });
+    expect(p.kind === "wood" && priceFor({ from: "studio", spec: p })).toMatchObject({ unit: wallPrice(startWall(), DEFAULT_RATES, false).total });
+    const bed = in3D(choose(START, { work: "lit" }).wall).items[0].piece;
+    expect(bed.kind === "wood" && priceFor({ from: "studio", spec: bed })).toMatchObject({ unit: 0, total: 0, estimate: false });
   });
 
   it("finds the shape of a mirror sold in the shop, and keeps the links that exist", () => {

@@ -21,6 +21,9 @@ const price = (b) => b.ev(`document.querySelector(".buy-price .sr-only")?.textCo
 const moved = (b) => b.ev(`document.querySelector(".buy-moved")?.textContent.trim()`);
 const digits = (s) => Number(String(s ?? "").replace(/\D/g, ""));
 
+// the atelier stopped making anti-fog (CON-167), the only option with a rule: there is something to check only on a
+// catalogue whose Lune still has it. The rules themselves are tested in lib/shop/rules.test.ts
+if (!/opt-antifog/.test(await (await fetch(`${base}/fr/produit/miroir-rond-led`)).text())) { console.log("SKIP no product on sale has an option with a rule"); process.exit(0); }
 const b = await open(w, h);
 try {
   for (const lang of ["fr", "en"]) {

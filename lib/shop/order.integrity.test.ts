@@ -5,13 +5,14 @@
 import { describe, expect, it } from "vitest";
 import { type Product, finishOf, onQuote } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
+import { LUNE, WITH_LUNE } from "./testLune";
 import { type CartLine, catalogueLine, liveLines, priceLine, totals } from "./order";
 import { fromAddress } from "@/lib/design/document";
 import { fromQuery } from "@/lib/mirror";
 import { priceFor, priced, studioQuery } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
 
-const PRODUCTS = SEED_PRODUCTS.map(priced);
+const PRODUCTS = WITH_LUNE.map(priced);
 const mirror = SEED_PRODUCTS.find((p) => p.category === "miroirs" && p.variants.length > 1 && p.finishes?.length)
   ?? SEED_PRODUCTS.find((p) => p.category === "miroirs" && p.variants.length > 1)!;
 const small = mirror.variants[0];
@@ -143,7 +144,7 @@ describe("the design on an order line never changes its price (CON-20)", () => {
 
   it("CON-160: keeps a catalogue piece's design only when it shows the options ordered", () => {
     // Lune Ø 80 cm, warm LED: the studio drew it without anti-fog, the line orders it with
-    const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+    const lune = LUNE;
     const drawn = (fog: boolean) => at(`${lune.config!.query}&k=warm${fog ? "&fog=1" : ""}`);
     const order = (antifog: string, design: ReturnType<typeof at>) =>
       priceLine(line({ slug: lune.slug, variant: "80", finish: "warm", choices: { antifog }, design }), PRODUCTS, DEFAULT_SETTINGS)!;
@@ -152,12 +153,12 @@ describe("the design on an order line never changes its price (CON-20)", () => {
     // the atelier must never see a piece other than the one paid for; the price stays the line's
     expect(order("yes", drawn(false)).design).toBeUndefined();
     expect(order("no", drawn(true)).design).toBeUndefined();
-    expect(order("yes", drawn(false)).unit).toBe(2190 + 450);
+    expect(order("yes", drawn(false)).unit).toBe(lune.variants.find((v) => v.id === "80")!.price + 450);
   });
 
   it("CON-160: an option the studio cannot draw does not drop the design", () => {
     // a fixing choice with no studio parameter: the drawing says nothing about it, so it stays
-    const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+    const lune = LUNE;
     const withFixing: Product = {
       ...lune,
       options: [...lune.options!, { id: "fixing", label: { fr: "Fixation", en: "Fixing" }, values: [{ id: "hidden", label: { fr: "Invisible", en: "Hidden" } }, { id: "cleat", label: { fr: "Tasseau", en: "Cleat" } }] }],
@@ -185,7 +186,7 @@ describe("a catalogue piece added from the studio keeps its options (CON-160)", 
     const opened = spec(studioQuery(capsule, "60x120")!);
     expect(opened.led).toBe("none");
     const studio = priceFor({ from: "studio", spec: { ...opened, led: "back" }, product: capsule });
-    expect(studio.unit).toBe(2390 + 300);
+    expect(studio.unit).toBe(capsule.variants.find((v) => v.id === "60x120")!.price + 300);
     expect(studio.unit).toBe(priceFor({ from: "product", product: capsule, variant: "60x120", choices: { led: "back" } }).unit);
 
     const l = catalogueLine(capsule, studio, "fr");
@@ -201,8 +202,9 @@ describe("a catalogue piece added from the studio keeps its options (CON-160)", 
   });
 
   it("has no choices on a product without options", () => {
-    const q = priceFor({ from: "studio", spec: spec(studioQuery(base, "50x90")!), product: base });
-    expect(catalogueLine(base, q, "en")).not.toHaveProperty("choices");
+    const plain: Product = { ...base, options: undefined };
+    const q = priceFor({ from: "studio", spec: spec(studioQuery(plain, "50x90")!), product: plain });
+    expect(catalogueLine(plain, q, "en")).not.toHaveProperty("choices");
   });
 
   it("keeps a neon colour off the preset list as the line's finish", () => {

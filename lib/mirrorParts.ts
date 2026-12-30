@@ -13,6 +13,7 @@ import type { FrameId, GlassId } from "@/lib/site";
 /** each frame's plain look, before its scanned finish arrives */
 export const FRAME: Record<FrameId, { color: string; metalness: number; roughness: number }> = {
   brass: { color: "#b8935a", metalness: 1, roughness: 0.32 },
+  silver: { color: "#c9ccd0", metalness: 1, roughness: 0.28 },
   oak: { color: "#c9a77c", metalness: 0, roughness: 0.7 },
   walnut: { color: "#6f4a33", metalness: 0, roughness: 0.62 },
   // powder coat: a satin paint on metal, not a polished metal

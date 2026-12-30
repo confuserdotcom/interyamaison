@@ -3,7 +3,7 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 
 export const SWATCH: Record<string, string> = {
-  brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", white: "#f2eee6", black: "var(--ink)", none: "transparent",
+  brass: "var(--brass)", silver: "#c9ccd0", oak: "#C9A77C", walnut: "#7A5238", white: "#f2eee6", black: "var(--ink)", none: "transparent",
   clear: "var(--sky)", bronze: "#E6CBAA", smoked: "#BDB7B2",
   warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff",
 };

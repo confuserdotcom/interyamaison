@@ -41,27 +41,20 @@ describe("pricing", () => {
     expect(roundDeposit(1200, 0)).toBe(0);
     expect(roundDeposit(1200, 1)).toBe(1200);
   });
-  it("prices a bigger mirror higher, and LED and frames add to it", () => {
+  it("prices a bigger mirror higher, a LED adds to it, and the price is one figure, not a range", () => {
     const small = mirrorEstimate({ ...DEFAULT_SPEC, width: 50, height: 70 });
     const big = mirrorEstimate({ ...DEFAULT_SPEC, width: 100, height: 160 });
     expect(big.price).toBeGreaterThan(small.price);
     const led = mirrorEstimate({ ...DEFAULT_SPEC, led: "back" });
     expect(led.price).toBeGreaterThan(mirrorEstimate(DEFAULT_SPEC).price);
-    expect(small.low).toBeLessThan(small.price);
-    expect(small.high).toBeGreaterThan(small.price);
+    expect([small.low, small.high]).toEqual([small.price, small.price]);
   });
-  it("cuts a capsule at the oval's rate and a wavy outline at the organic one (owner, 2026-12-17, CON-158)", () => {
-    const at = (r: Partial<typeof DEFAULT_RATES.mirror.shapeExtra>) =>
-      ({ ...DEFAULT_RATES, mirror: { ...DEFAULT_RATES.mirror, shapeExtra: { ...DEFAULT_RATES.mirror.shapeExtra, ...r } } });
-    const big = (shape: "capsule" | "wavy") => ({ ...DEFAULT_SPEC, shape, width: 100, height: 200, frame: "none" as const });
-    // a dearer oval cut makes the capsule dearer; the organic rate does not touch it, and the other way round
-    expect(mirrorEstimate(big("capsule"), at({ oval: 0.5 })).price).toBeGreaterThan(mirrorEstimate(big("capsule")).price);
-    expect(mirrorEstimate(big("capsule"), at({ organic: 0.9 })).price).toBe(mirrorEstimate(big("capsule")).price);
-    expect(mirrorEstimate(big("wavy"), at({ organic: 0.9 })).price).toBeGreaterThan(mirrorEstimate(big("wavy")).price);
-    expect(mirrorEstimate(big("wavy"), at({ oval: 0.5 })).price).toBe(mirrorEstimate(big("wavy")).price);
+  it("counts the m² of the size, whatever the shape (owner, 2026-12-30, CON-167)", () => {
+    const at = (shape: typeof DEFAULT_SPEC.shape) => mirrorEstimate({ ...DEFAULT_SPEC, shape, width: 100, height: 200 }).price;
+    for (const shape of ["capsule", "wavy", "organic", "arch"] as const) expect(at(shape), shape).toBe(at("rect"));
   });
-  it("never goes under the minimum", () => {
-    expect(mirrorEstimate({ ...DEFAULT_SPEC, width: 30, height: 30, frame: "none" }).price).toBeGreaterThanOrEqual(roundPrice(DEFAULT_RATES.mirror.min));
+  it("counts at least 1 m²", () => {
+    expect(mirrorEstimate({ ...DEFAULT_SPEC, width: 30, height: 30, frame: "none" }).price).toBe(DEFAULT_RATES.mirror.m2.clear);
   });
   it("prices neon by length and options", () => {
     const n = defaultPiece("neon");

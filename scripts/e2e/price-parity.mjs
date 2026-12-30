@@ -53,22 +53,21 @@ for (const c of CASES) {
   ok(norm(lines[0]) === pdp && !/≈/.test(lines[0] ?? ""), `${c.slug}: order price = product page (${norm(lines[0])} / ${pdp})`);
 }
 
-// an option chosen in the studio (anti-fog on Lune, CON-160) is priced there and goes with the piece into the cart
+// anti-fog is no longer made (CON-167): an old studio link that asks for it is neither priced nor ordered with it
 {
-  const want = "2 640 DH"; // test data: Ø 80 cm 2 190 + anti-fog 450
   await b.go(`${base}/fr/panier`);
   await b.ev("localStorage.removeItem('interya-cart-v1')");
   await b.go(`${base}/fr/configurateur?r=bath&s=round&w=80&h=80&f=none&l=back&k=warm&fog=1&from=miroir-rond-led`);
   await sleep(2500);
   const studio = norm(await b.ev("document.querySelector('.studio-amount-wrap .sr-only')?.textContent"));
-  ok(studio.replace(/\s/g, "") === want.replace(/\s/g, ""), `anti-fog: studio price counts the option (${studio})`);
+  ok(studio.replace(/\D/g, "") === "650", `an old anti-fog link costs the plain lit mirror (${studio})`);
   await b.ev("document.querySelector('.studio-actions .btn').click()");
   await sleep(400);
   await b.go(`${base}/fr/panier`);
   await sleep(800);
   const line = norm(await b.ev("document.querySelector('.line-price .sr-only')?.textContent"));
-  ok(line === studio, `anti-fog: order price = studio (${line} / ${studio})`);
-  ok(await b.ev("/anti-buée/i.test(document.querySelector('main')?.textContent ?? '')"), "anti-fog: the cart line names the option");
+  ok(line === studio, `order price = studio (${line} / ${studio})`);
+  ok(await b.ev("!/anti-buée/i.test(document.querySelector('main')?.textContent ?? '')"), "the order names no anti-fog");
 }
 
 // a size the catalogue does not sell is made to measure: the studio says it is an estimate

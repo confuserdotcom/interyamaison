@@ -1,16 +1,12 @@
 ﻿product,choice (fr),choice (en),option (fr),option (en),extra (DH),colour,choice code,option code
-miroir-organique-laiton,Finition,Finish,Laiton brossé,Brushed brass,0,#a8865a,finish,brass
-miroir-organique-laiton,Finition,Finish,Chêne clair,Light oak,0,#c9a77c,finish,oak
-miroir-organique-laiton,Finition,Finish,Noyer,Walnut,150,#7a5238,finish,walnut
-miroir-organique-laiton,Finition,Finish,Noir mat,Matt black,0,#2b2420,finish,black
+miroir-organique-laiton,Finition,Finish,Doré,Gold,0,#a8865a,finish,brass
+miroir-organique-laiton,Finition,Finish,Argenté,Silver,0,#c3c7cb,finish,silver
+miroir-organique-laiton,Finition,Finish,Noir,Black,0,#2b2420,finish,black
 miroir-rond-led,Finition,Finish,LED blanc chaud,Warm white LED,0,#ffd49a,finish,warm
 miroir-rond-led,Finition,Finish,LED neutre,Neutral LED,0,#fff0dc,finish,neutral
-miroir-rond-led,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-rond-led,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,450,,antifog,yes
-miroir-ondule-sur-pied,Finition,Finish,Laiton brossé,Brushed brass,0,#a8865a,finish,brass
-miroir-ondule-sur-pied,Finition,Finish,Chêne clair,Light oak,0,#c9a77c,finish,oak
-miroir-ondule-sur-pied,Finition,Finish,Noyer,Walnut,150,#7a5238,finish,walnut
-miroir-ondule-sur-pied,Finition,Finish,Noir mat,Matt black,0,#2b2420,finish,black
+miroir-ondule-sur-pied,Finition,Finish,Doré,Gold,0,#a8865a,finish,brass
+miroir-ondule-sur-pied,Finition,Finish,Argenté,Silver,0,#c3c7cb,finish,silver
+miroir-ondule-sur-pied,Finition,Finish,Noir,Black,0,#2b2420,finish,black
 neon-salam,Finition,Finish,Blanc chaud,Warm white,0,#ffc27a,finish,warm
 neon-salam,Finition,Finish,Rose,Pink,0,#ff4fa0,finish,pink
 neon-salam,Finition,Finish,Bleu glacier,Ice blue,0,#4cc3ff,finish,blue
@@ -20,7 +16,7 @@ neon-logo,Finition,Finish,Rose,Pink,0,#ff4fa0,finish,pink
 neon-logo,Finition,Finish,Bleu glacier,Ice blue,0,#4cc3ff,finish,blue
 neon-logo,Finition,Finish,Multicolore (télécommande),Multicolour (remote),250,"conic-gradient(#ff3b3b, #ffd23b, #3dffa0, #4cc3ff, #b46bff, #ff3b3b)",finish,rgb
 tasseaux-chene,Finition,Finish,Chêne,Oak,0,#c9a77c,finish,oak
-tasseaux-chene,Finition,Finish,Noyer,Walnut,200,#7a5238,finish,walnut
+tasseaux-chene,Finition,Finish,Noyer,Walnut,0,#7a5238,finish,walnut
 tasseaux-chene,Finition,Finish,Noir,Black,0,#2b2420,finish,black
 claustra-moucharabieh,Finition,Finish,Bois naturel,Natural wood,0,#c9a77c,finish,oak
 claustra-moucharabieh,Finition,Finish,Blanc,White,0,#f2eee6,finish,white
@@ -48,6 +44,8 @@ mur-tv-tasseaux,Panneau de la TV,TV panel,Effet marbre noir,Black marble look,0,
 mur-tv-tasseaux,Panneau de la TV,TV panel,Bois,Wood,0,#8a6446,panel,plain
 bardage-mural,Matière,Material,PVC,PVC,0,,matter,pvc
 bardage-mural,Matière,Material,Bois,Wood,0,,matter,wood
+bardage-mural,LED,LED,Sans LED,Without LED,0,,led,no
+bardage-mural,LED,LED,Avec LED,With LED,200,,led,yes
 bardage-mural,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
 bardage-mural,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
 bardage-mural,Teinte du bois,Wood tone,Gris,Grey,0,#8d8c8a,wood,grey
@@ -78,3 +76,37 @@ miroir-nuage-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-nuage-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
 miroir-salon-logo,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-salon-logo,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+mur-tv-complet,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+mur-tv-complet,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+mur-tv-complet,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+entree-demi-lune-bois,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
+entree-demi-lune-bois,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
+entree-demi-lune-bois,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
+tiroir-suspendu,Couleur,Colour,Sonoma,Sonoma oak,0,#cdae86,colour,sonoma
+tiroir-suspendu,Couleur,Colour,Barreau (bois foncé),Barreau (dark wood),0,#4a3226,colour,barreau
+tiroir-suspendu,Couleur,Colour,Blanc,White,0,#f2eee6,colour,white
+tiroir-suspendu,Couleur,Colour,Noir,Black,0,#2b2420,colour,black
+niche-murale,LED,LED,Sans LED,Without LED,0,,led,no
+niche-murale,LED,LED,Avec LED,With LED,200,,led,yes
+niche-murale,Couleur,Colour,Sonoma,Sonoma oak,0,#cdae86,colour,sonoma
+niche-murale,Couleur,Colour,Barreau (bois foncé),Barreau (dark wood),0,#4a3226,colour,barreau
+niche-murale,Couleur,Colour,Blanc,White,0,#f2eee6,colour,white
+niche-murale,Couleur,Colour,Noir,Black,0,#2b2420,colour,black
+miroir-duo,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-duo,LED,LED,Avec LED,With LED,300,,led,yes
+miroir-duo,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-duo,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-duo,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-trio,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-trio,LED,LED,Avec LED,With LED,450,,led,yes
+miroir-trio,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-trio,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-trio,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-vagues-jumelles,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-vagues-jumelles,LED,LED,Avec LED,With LED,300,,led,yes
+miroir-vagues-jumelles,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-vagues-jumelles,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-vagues-jumelles,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-sur-support,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-sur-support,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-sur-support,Contour,Edge,Noir,Black,0,#2b2420,strip,black

@@ -6,35 +6,46 @@ import { useCart } from "@/components/shop/cart";
 import { Pic } from "@/components/site/Pic";
 import { useEarlyTaps } from "@/components/useEarlyTaps";
 import {
-  DRESS_EVENT, STEP, WALL_EVENT, WOOD_EVENT, WORKS, type Family, type Key, type Panel, type Wall, type WallOff, type Work,
-  choose, families, familyOf, finishPaint, finishes, fittings, lights, mirrorShapes, movedWords, offered, opens, readPick, readShape, readWood, startWall, wallText, wallWords, why, whyWords,
+  DRESS_EVENT, type Item, STEP, TV_RANGE, TV_SIZES, WALL_EVENT, WOOD_EVENT, WORKS, type Family, type Key, type Panel, type Wall, type WallOff, type Work,
+  choose, families, familyOf, finishPaint, finishes, fittings, isFree, itemsOf, lights, mirrorShapes, movedWords, offered, opens, readPick, readShape, readWood, startWall, tvBox, wallText, wallWords, why, whyWords,
 } from "@/lib/boiserie";
 import { layout } from "@/lib/boiserie/layout";
 import { styleLook, workLook } from "@/lib/looks";
+import { mad } from "@/lib/shop/money";
+import type { Rates } from "@/lib/shop/rates";
+import { wallPrice } from "@/lib/shop/wallPrice";
 import type { Locale } from "@/lib/site";
+import { Arrange, NicheTaps } from "./Arrange";
+import { Pieces } from "./Pieces";
 import { ShapeIcon, WallScene } from "./WallScene";
 
-const tabs = ["work", "style", "material", "storage", "size", "price"] as const;
+const tabs = ["work", "style", "material", "size", "storage", "light", "price"] as const;
 type Tab = (typeof tabs)[number];
 
 const T = {
   fr: {
-    tabs: { work: "Ouvrage", style: "Style", material: "Matière", storage: "Rangements", size: "Mesures", price: "Mon prix" }, choices: "Votre projet en six étapes", finishes: "Finitions", nothing: "Aucun", later: "Demander mon prix",
+    tabs: { work: "Ouvrage", style: "Style", material: "Matière", storage: "Rangements", size: "Mesures", light: "Lumière", price: "Mon prix" }, choices: "Votre projet en sept étapes", finishes: "Finitions", nothing: "Aucun", later: "Demander mon prix",
     work: "Ouvrage", room: "Pièce", panel: "Style", material: "Matière", wood: "Finition", core: "Cœur du panneau", storage: "Rangements", opening: "Ouverture", mirror: "Miroir", width: "Largeur", height: "Hauteur", led: "LED",
     light: "Lumière du mur", all: "Tout ouvrir", none: "Tout fermer", next: "Suivant : ",
     name: "Nom", phone: "Téléphone", send: "Recevoir mon prix", sending: "Envoi…", wa: "Ou sur WhatsApp",
     ok: "C’est reçu, avec votre projet tel que vous l’avez dessiné. L’atelier vous rappelle avec le prix.",
     bad: "Vérifiez votre nom et votre téléphone.", rate: "Trop de demandes d’un coup. Réessayez dans un moment, ou écrivez-nous sur WhatsApp.",
     note: "Sans engagement. L’atelier confirme la teinte, les mesures et le prix avant de commencer.", again: "Changer mon projet", picture: "Votre projet : ",
+    tv: "Votre télé", inches: "pouces", other: "Autre taille", fit: (w: number, h: number, side: number) => `Écran de ${w} × ${h} cm : ${side} cm de bois de chaque côté.`,
+    total: "Prix", from: "À partir de", quoted: "Sur devis", askAll: "L’atelier chiffre cet ouvrage et vous rappelle avec le prix.", askMore: (s: string) => `À chiffrer en plus : ${s}.`, extras: "Autres rangements",
+    lines: { wall: "Bardage, pose comprise", light: "LED du mur", niche: "Niche", nicheLed: "LED de niche", glass: "Vitre", drawer: "Tiroir", mirror: "Miroir", set: "Remise sur l’ensemble" }, lightHow: "Les LED du mur sont à prix unique : allumez-en autant que vous voulez.",
   },
   en: {
-    tabs: { work: "Piece", style: "Style", material: "Material", storage: "Storage", size: "Size", price: "My price" }, choices: "Your project in six steps", finishes: "Finishes", nothing: "None", later: "Ask for my price",
+    tabs: { work: "Piece", style: "Style", material: "Material", storage: "Storage", size: "Size", light: "Light", price: "My price" }, choices: "Your project in seven steps", finishes: "Finishes", nothing: "None", later: "Ask for my price",
     work: "Piece", room: "Room", panel: "Style", material: "Material", wood: "Finish", core: "Panel core", storage: "Storage", opening: "Opening", mirror: "Mirror", width: "Width", height: "Height", led: "LED",
     light: "Wall light", all: "Open everything", none: "Close everything", next: "Next: ",
     name: "Name", phone: "Phone", send: "Get my price", sending: "Sending…", wa: "Or on WhatsApp",
     ok: "We have it, with your project just as you designed it. The atelier will call you back with the price.",
     bad: "Please check your name and phone number.", rate: "Too many requests at once. Try again in a moment, or write to us on WhatsApp.",
     note: "No commitment. The atelier confirms the finish, the measurements and the price before starting.", again: "Change my project", picture: "Your project: ",
+    tv: "Your TV", inches: "inches", other: "Other size", fit: (w: number, h: number, side: number) => `${w} × ${h} cm screen: ${side} cm of wood on each side.`,
+    total: "Price", from: "From", quoted: "On quote", askAll: "The atelier works out this piece and calls you back with the price.", askMore: (s: string) => `To be quoted on top: ${s}.`, extras: "Other storage",
+    lines: { wall: "Cladding, fitting included", light: "Wall LED", niche: "Niche", nicheLed: "Niche LED", glass: "Glass", drawer: "Drawer", mirror: "Mirror", set: "Set discount" }, lightHow: "Wall LEDs have one price: switch on as many as you like.",
   },
 };
 
@@ -46,7 +57,7 @@ const calm = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)
  * in words (lib/boiserie/text.ts). One question at a time: each step shows its main choice, the finer ones
  * wait in a line that says the current answer and opens on a tap; the name and the phone come last (CON-454). What cannot be made is greyed with its reason (lib/boiserie/rules.ts).
  */
-export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: string | null; off: WallOff }) {
+export function Composer({ lang, whatsapp, off, rates }: { lang: Locale; whatsapp: string | null; off: WallOff; rates: Rates }) {
   const t = T[lang], w = wallWords(lang);
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -57,14 +68,23 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
   const [shownFamily, setShownFamily] = useState<Family | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [lit, setLit] = useState(false);
+  // the niche or drawer in hand, -1 for none
+  const [picked, setPicked] = useState(-1);
   const [state, setState] = useState<"idle" | "busy" | "ok" | "bad" | "rate">("idle");
   const kept = useCart().filter((l) => l.slug?.startsWith("miroir")).map((l) => `${l.title} (${l.detail})`);
-  const text = wallText(wall, lang, kept);
+  const price = useMemo(() => wallPrice(wall, rates), [wall, rates]);
+  const quoted = price.ask.includes("piece");
+  const shownPrice = quoted ? t.quoted : `${price.ask.length ? `${t.from.toLocaleLowerCase(lang)} ` : ""}${mad(price.total, lang)}`;
+  // the atelier reads the price the visitor saw
+  const text = `${wallText(wall, lang, kept)}${quoted ? "" : ` ${lang === "fr" ? "Prix affiché :" : "Price shown:"} ${shownPrice}.`}`;
   const plan = useMemo(() => layout(wall), [wall]);
   const set = (part: Partial<Wall>) => {
     setChosen((x) => choose(x.wall, part, off));
     // other doors than before: they start closed
-    if ("work" in part || "storage" in part || "unit" in part) setOpen(new Set());
+    if ("work" in part || "storage" in part || "unit" in part || "items" in part) setOpen(new Set());
+    if ("work" in part || "storage" in part || "unit" in part) setPicked(-1);
+    // a light just chosen is seen at once
+    if ("light" in part) setLit(true);
     if ("material" in part) setShownFamily(null);
     if (state !== "busy") setState("idle");
   };
@@ -124,6 +144,29 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
     <details key={`${tab}-${key}`} className="cp-fold" data-fold={key}><summary><span>{name}</span><b>{value}</b></summary>{body}</details>
   );
 
+  const setItems = (items: Item[]) => { set({ items }); if (items.some((i, k) => i.led && !itemsOf(wall)[k]?.led)) setLit(true); };
+  const placed = isFree(wall) ? itemsOf(wall) : [];
+  const arranging = isFree(wall) && (tab === "storage" || (tab === "size" && placed.length > 0));
+  const tvPick = () => {
+    if (wall.work !== "tv") return null;
+    const box = wall.tv ? tvBox(wall.tv) : null;
+    return (
+      <fieldset className="cp-group cp-tv">
+        <legend>{t.tv}{wall.tv && <b>{wall.tv} {t.inches}</b>}</legend>
+        <div className="cp-row">
+          {TV_SIZES.map((v) => <label key={v} className="cp-pick cp-pick--text"><input type="radio" name="cp-tv" value={v} checked={wall.tv === v} aria-label={`${v} ${t.inches}`} onChange={() => set({ tv: v })} /><span>{v}″</span></label>)}
+          {/* applied when it is left or on Enter: "5" on the way to "58" is not a television */}
+          <label className="cp-tv-other"><span className="sr-only">{t.other}</span>
+            <input key={wall.tv} inputMode="numeric" maxLength={3} placeholder={t.other} defaultValue={wall.tv && !(TV_SIZES as readonly number[]).includes(wall.tv) ? wall.tv : ""}
+              onBlur={(e) => { const n = Number(e.target.value); if (e.target.value && n >= TV_RANGE[0] && n <= TV_RANGE[1]) set({ tv: n }); else e.target.value = ""; }}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} />
+          </label>
+        </div>
+        {box && <p className="cp-why" data-tv-fit="">{t.fit(Math.round(box.w), Math.round(box.h), Math.round((wall.width - box.w) / 2))}</p>}
+      </fieldset>
+    );
+  };
+
   const colours = finishes(wall, off);
   const groups = families.filter((f) => colours.some((id) => familyOf(id) === f));
   const family = shownFamily && groups.includes(shownFamily) ? shownFamily : familyOf(wall.wood);
@@ -132,13 +175,16 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
   const glow = wall.light.map((x) => w.lights[x]).join(", ") || t.nothing;
   const recap: [Tab, string][] = [
     ["work", w.rooms[wall.room].startsWith(w.works[wall.work]) ? w.rooms[wall.room] : `${w.works[wall.work]}, ${w.rooms[wall.room].toLocaleLowerCase(lang)}`], ["style", w.panels[wall.panel]], ["material", `${w.woods[wall.wood]}, ${w.materials[wall.material].toLocaleLowerCase(lang)}`],
-    ["storage", [unitName, held].filter(Boolean).join(", ") || t.nothing], ["size", `${wall.width} × ${wall.height} cm`],
+    ["storage", [unitName, held].filter(Boolean).join(", ") || t.nothing], ["size", `${wall.tv ? `${lang === "fr" ? "Télé" : "TV"} ${wall.tv}″, ` : ""}${wall.width} × ${wall.height} cm`], ["light", glow],
   ];
   const next = tabs[tabs.indexOf(tab) + 1];
   const said = movedWords(wall, moved, lang);
   const anyOpen = open.size > 0;
   const go = (to: Tab, focus = false) => {
     setTab(to);
+    if (to === "light") setLit(true);
+    // a niche is in hand on arrival, so its size is there to change without having to find out how
+    if ((to === "storage" || to === "size") && picked < 0) setPicked(placed.findIndex((i) => i.kind === "niche"));
     requestAnimationFrame(() => {
       const list = root.current?.querySelector<HTMLElement>(".cp-tabs"), button = list?.querySelector<HTMLElement>(`#cp-tab-${to}`);
       if (!list || !button) return;
@@ -160,13 +206,17 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
     <div className="cp" ref={root} data-early="">
       <div className="cp-stage" ref={stage} data-lit={lit}>
         <div className="cp-picture" role="group" aria-label={t.picture + text.slice(text.indexOf(":") + 1).trim()}>
-          <WallScene wall={wall} plan={plan} open={open} lang={lang} onToggle={(id) => setOpen((o) => { const n = new Set(o); if (!n.delete(id)) n.add(id); return n; })} />
+          <WallScene wall={wall} plan={plan} open={open} lang={lang} onToggle={(id) => setOpen((o) => { const n = new Set(o); if (!n.delete(id)) n.add(id); return n; })}>
+            {arranging && <Arrange wall={wall} lang={lang} picked={picked} onPick={setPicked} onItems={setItems} />}
+            {!arranging && <NicheTaps wall={{ ...wall, items: placed }} lang={lang} onPick={(i) => { go("storage"); setPicked(i); }} />}
+          </WallScene>
         </div>
         {wall.light.length > 0 && <button type="button" title={t.light} className="wall-switch" role="switch" aria-checked={lit} aria-label={t.light} onClick={() => setLit((on) => !on)}>
           <span className="wall-switch-key" aria-hidden="true" />
         </button>}
+        <p className="cp-price" aria-live="polite" data-total={quoted ? 0 : price.total}><span className="sr-only">{t.total} : </span>{shownPrice}</p>
         <div className="cp-acts">
-          {plan.fronts.length > 0 && <button type="button" className="cp-openall" onClick={() => setOpen(anyOpen ? new Set() : new Set(plan.fronts.map((f) => f.id)))}>{anyOpen ? t.none : t.all}</button>}
+          {plan.fronts.length > 0 && !arranging && <button type="button" className="cp-openall" onClick={() => setOpen(anyOpen ? new Set() : new Set(plan.fronts.map((f) => f.id)))}>{anyOpen ? t.none : t.all}</button>}
         </div>
       </div>
       <div className="cp-dock">
@@ -201,26 +251,39 @@ export function Composer({ lang, whatsapp, off }: { lang: Locale; whatsapp: stri
           {tab === "storage" && (
             <>
               {w.unit[wall.work] && <label className="cp-check"><input type="checkbox" checked={wall.unit} onChange={(e) => set({ unit: e.target.checked, ...(e.target.checked ? { storage: WORKS[wall.work].start } : {}) })} /><span>{w.unit[wall.work]}</span></label>}
-              {pick("storage", fittings(wall, off), w.storage, { many: true, legend: false })}
+              {isFree(wall) && <Pieces wall={wall} lang={lang} picked={picked} onPick={setPicked} onItems={setItems} />}
+              {isFree(wall)
+                ? fold("storage", t.extras, wall.storage.filter((x) => x !== "niches" && x !== "drawers").map((x) => w.storage[x]).join(", ") || t.nothing, pick("storage", fittings(wall, off).filter((x) => x !== "niches" && x !== "drawers"), w.storage, { many: true, legend: false }))
+                : pick("storage", fittings(wall, off), w.storage, { many: true, legend: false })}
               {opens(wall) && fold("opening", t.opening, w.openings[wall.opening], pick("opening", offered("opening", off), w.openings, { legend: false }))}
             </>
           )}
           {tab === "size" && (
             <>
+              {tvPick()}
               <div className="cp-sizes">{slider("width")}{slider("height")}</div>
+              {placed.length > 0 && <Pieces wall={wall} lang={lang} picked={picked} onPick={setPicked} onItems={setItems} />}
               {(wall.work === "entree" || wall.work === "vasque") && pick("mirror", mirrorShapes, w.mirrors, { look: "shape" })}
-              {fold("light", t.led, glow, (
-                <fieldset className="cp-group cp-group--light">
-                  <legend className="sr-only">{t.led}</legend>
-                  <div className="cp-row">
-                    {lights.filter((l) => !why(wall, "light", l)).map((l) => (
-                      <label key={l} className="cp-pick cp-pick--text"><input type="checkbox" name="cp-light" value={l} checked={wall.light.includes(l)} onChange={(e) => set({ light: e.target.checked ? [...wall.light, l] : wall.light.filter((x) => x !== l) })} /><span>{w.lights[l]}</span></label>
-                    ))}
-                  </div>
-                </fieldset>
-              ))}
             </>
           )}
+          {tab === "light" && (
+            <fieldset className="cp-group cp-group--light">
+              <legend className="sr-only">{t.led}</legend>
+              <div className="cp-row cp-lights">
+                {lights.filter((l) => !why(wall, "light", l)).map((l) => (
+                  <label key={l} className="cp-pick cp-pick--text"><input type="checkbox" name="cp-light" value={l} checked={wall.light.includes(l)} onChange={(e) => set({ light: e.target.checked ? [...wall.light, l] : wall.light.filter((x) => x !== l) })} /><span>{w.lights[l]}</span></label>
+                ))}
+              </div>
+              {!quoted && <p className="cp-why">{t.lightHow}</p>}
+            </fieldset>
+          )}
+          {tab === "price" && !quoted && (
+            <dl className="cp-bill">
+              {price.lines.map((l) => <div key={l.id} data-line={l.id}><dt>{t.lines[l.id]}{l.qty > 1 && ` × ${l.qty}`}</dt><dd>{l.amount < 0 ? `− ${mad(-l.amount, lang)}` : mad(l.amount, lang)}</dd></div>)}
+              <div className="cp-bill-total"><dt>{price.ask.length ? t.from : t.total}</dt><dd>{mad(price.total, lang)}</dd></div>
+            </dl>
+          )}
+          {tab === "price" && price.ask.length > 0 && <p className="cp-why">{quoted ? t.askAll : t.askMore(price.ask.map((x) => w.storage[x as keyof typeof w.storage]).join(", ").toLocaleLowerCase(lang))}</p>}
           {tab === "price" && (
             <ul className="cp-recap">
               {recap.map(([k, v]) => <li key={k}><button type="button" onClick={() => go(k)}><span>{t.tabs[k]}</span><b>{v}</b></button></li>)}

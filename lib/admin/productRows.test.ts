@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Product, configTypes } from "@/lib/shop/catalog";
 import { SEED_PRODUCTS } from "@/lib/shop/seed";
+import { LUNE } from "@/lib/shop/testLune";
 import { checkOptions } from "@/lib/shop/choices";
 import { pieceFromQuery } from "@/lib/shop/pieces";
 import { priced, studioChoices, studioQuery } from "@/lib/shop/pricing";
@@ -141,7 +142,7 @@ describe("codesOf: the codes a save will give (CON-170, the rules editor)", () =
     for (const p of SEED_PRODUCTS) expect(codesOf(toValues(p)), p.slug).toEqual(ids(toValues(p)));
   });
   it("give new rows the code the save gives them, and a blank row none", () => {
-    const v = toValues(SEED_PRODUCTS.find((p) => p.options?.length && p.finishes?.length)!);
+    const v = toValues(LUNE);
     const blankSize = { id: "", fr: "", en: "", price: "", dimsFr: "", dimsEn: "" };
     const choice = (fr: string) => ({ id: "", fr, en: "", swatch: "", delta: "" });
     v.variants = [v.variants[0], blankSize, { ...blankSize, fr: "Sur mesure", price: "900" }, ...v.variants.slice(1)];

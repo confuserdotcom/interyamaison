@@ -27,6 +27,7 @@
 i[data-frame="brass"] { background: linear-gradient(135deg, var(--brass-light), var(--brass)); }
 i[data-frame="oak"] { background-image: linear-gradient(#f3e3c8, #f3e3c8), url("/materials/oak-color.webp"); background-blend-mode: multiply; }
 i[data-frame="walnut"] { background-image: linear-gradient(#a57f5e, #a57f5e), url("/materials/walnut-color.webp"); background-blend-mode: multiply; }
+i[data-frame="silver"] { background: linear-gradient(135deg, #eef0f1, #a4a9ad); }
 i[data-frame="black"] { background: linear-gradient(160deg, #3a3633, #211e1c); }
 .cp-pick--tone span { width: 46px; min-height: 46px; box-shadow: inset 0 0 0 4px var(--bg); }
 .cp-pick [data-tone="warm"] { background: #ffd59a; }

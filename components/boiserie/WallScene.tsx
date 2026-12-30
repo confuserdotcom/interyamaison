@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { type MirrorShape, type Wall, finishPaint, isPale } from "@/lib/boiserie";
 import { type Front, type Layout, type Prop, type Rect, frontStyle } from "@/lib/boiserie/layout";
 import { outline } from "@/lib/mirror";
@@ -116,8 +116,9 @@ function Opening({ f, i, wall, open, lang, onToggle }: { f: Front; i: number; wa
  * The piece, drawn to scale from its layout (lib/boiserie/layout.ts): `--u` is one centimetre
  * (boiserie.css). Real textures and light, no 3D and no picture to wait for, so a tap changes it at once.
  */
-export function WallScene({ wall, plan, open, lang, onToggle }: { wall: Wall; plan: Layout; open: ReadonlySet<string>; lang: Locale; onToggle: (id: string) => void }) {
+export function WallScene({ wall, plan, open, lang, onToggle, children }: { wall: Wall; plan: Layout; open: ReadonlySet<string>; lang: Locale; onToggle: (id: string) => void; /** what is laid over the piece, at its scale: the grid */ children?: ReactNode }) {
   const boxes = Math.max(2, Math.round(wall.width / 62));
+  const has = (l: Wall["light"][number]) => wall.light.includes(l);
   const lit = plan.panel ?? { x: 0, y: 0, w: plan.w, h: plan.h };
   return (
     <div className="ws" data-work={wall.work} data-panel={wall.panel} data-wood={wall.wood} data-around={wall.light.includes("around")}
@@ -130,24 +131,30 @@ export function WallScene({ wall, plan, open, lang, onToggle }: { wall: Wall; pl
         {(wall.work === "commode" || wall.work === "cuisine") && (
           <span className="ws-at ws-plinth" style={at({ x: 1, y: 0, w: plan.w - 2, h: plan.bodies[0].y })} />
         )}
+        {/* behind the wood: the light spills round it onto the wall */}
+        {plan.panel && has("edge") && <span className="ws-at ws-edge" style={at(plan.panel)} />}
+        {plan.panel && has("floor") && <span className="ws-at ws-floor" style={at({ x: 0, y: 0, w: plan.w, h: 0 })} />}
         {plan.panel && (
           <div className="ws-at ws-panel" style={at(plan.panel)}>
             <span className="ws-face ws-wood" data-panel={wall.panel} data-pale={isPale(wall.wood)} />
             {(wall.panel === "frames" || wall.panel === "dado") && <span className="ws-frames">{Array.from({ length: boxes }, (_, i) => <i key={i} />)}</span>}
           </div>
         )}
+        {plan.lines.map((r, i) => <span key={`l${i}`} className="ws-at ws-line" style={at(r)} />)}
+        {has("tv") && plan.props.filter((p) => p.kind === "tv").map((p) => <span key="tvglow" className="ws-at ws-tvglow" style={at(p)} />)}
         {plan.under.map((r, i) => <span key={`u${i}`} className="ws-at ws-under" style={at(r)} />)}
         {plan.bodies.map((r, i) => <span key={`b${i}`} className="ws-at ws-body" style={at(r)} />)}
         {plan.bays.map((r, i) => (
-          <span key={`o${i}`} className="ws-at ws-bay" data-lit={r.lit} data-rail={r.rail || undefined} style={at(r)}>
+          <span key={`o${i}`} className="ws-at ws-bay" data-lit={r.lit} data-rail={r.rail || undefined} data-glass={r.glass || undefined} style={at(r)}>
             {Array.from({ length: r.shelves }, (_, k) => <i key={k} style={{ bottom: `${((k + 1) * 100) / (r.shelves + 1)}%` }} />)}
           </span>
         ))}
         {plan.boards.map((r, i) => <span key={`s${i}`} className="ws-at ws-board" style={at(r)} />)}
-        {wall.light.includes("top") && <span className="ws-at ws-cove" style={at(lit)} />}
+        {has("top") && <span className="ws-at ws-cove" style={at(lit)} />}
         {plan.props.filter((p) => p.kind !== "bed" && p.kind !== "chair").map((p) => <Around key={p.kind} on={p} wall={wall} />)}
         {plan.fronts.map((f, i) => <Opening key={f.id} f={f} i={i} wall={wall} lang={lang} open={open.has(f.id)} onToggle={() => onToggle(f.id)} />)}
         {plan.props.filter((p) => p.kind === "bed" || p.kind === "chair").map((p) => <Around key={p.kind} on={p} wall={wall} />)}
+        {children}
       </div>
 
     </div>

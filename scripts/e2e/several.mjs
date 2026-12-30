@@ -150,7 +150,7 @@ check(await openAdd(), "'Add a piece' opens again");
 check(await b.ev(`!!document.querySelector('[data-add="mirror"]')`), "a second mirror on offer (CON-301)");
 check(await clickEl(`document.querySelector('[data-add="art"]')`), "an art print added");
 await settle();
-check(await addPiece("wallpaper"), "wallpaper added");
+check(await addPiece("wood"), "a wood wall added");
 await settle();
 check(await holds(4), `four pieces on the wall (${await count()})`);
 check(await openAdd(), "the wall is full but for mirrors");
@@ -161,12 +161,12 @@ await shot("full");
 await b.ev(`document.body.focus()`);
 await key("z", process.platform === "darwin" ? 4 : 2);
 await settle();
-check(await holds(3), `undo takes the wallpaper off (${await count()})`);
+check(await holds(3), `undo takes the wood wall off (${await count()})`);
 await key("z", (process.platform === "darwin" ? 4 : 2) | 8);
 await settle();
 check(await holds(4), `redo puts it back (${await count()})`);
 
-// remove the wallpaper (the piece in hand): the one before it comes to hand
+// remove the wood wall (the piece in hand): the one before it comes to hand
 check(await clickEl(`document.querySelector('[data-remove="3"]')`), "the remove button takes a piece off");
 await settle();
 check((await holds(3)) && (await pressed()) === 2, `three left, the art print in hand (${await count()}, in hand ${await pressed()})`);

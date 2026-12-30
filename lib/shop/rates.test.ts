@@ -16,12 +16,12 @@ const withRate = (path: string[], value: unknown) => {
 describe("parseRates", () => {
   it("takes a full, correct set as it is", () => {
     expect(parseRates(json(DEFAULT_RATES))).toEqual({ ok: true, rates: DEFAULT_RATES });
-    const own = withRate(["mirror", "glassM2", "clear"], 1100);
+    const own = withRate(["mirror", "m2", "clear"], 1100);
     expect(parseRates(json(own))).toEqual({ ok: true, rates: own });
   });
 
   it("accepts zero (a frame with no frame costs nothing)", () => {
-    expect(parseRates(json(withRate(["mirror", "frameM", "oak"], 0))).ok).toBe(true);
+    expect(parseRates(json(withRate(["mirror", "stripM", "oak"], 0))).ok).toBe(true);
   });
 
   it("refuses text that is not JSON", () => {
@@ -29,7 +29,7 @@ describe("parseRates", () => {
   });
 
   it("refuses a number typed as text and names it", () => {
-    expect(parseRates(json(withRate(["mirror", "glassM2", "clear"], "1100")))).toEqual({ ok: false, field: "mirror.glassM2.clear" });
+    expect(parseRates(json(withRate(["mirror", "m2", "clear"], "1100")))).toEqual({ ok: false, field: "mirror.m2.clear" });
   });
 
   it("refuses a negative number and names it", () => {

@@ -1,3 +1,11 @@
+import PIECES from "./eveningPieces.json";
+
+/** the pictures whose lamps were read by scripts/photos/evening.mjs: 1 with lamps, 0 without */
+const read = PIECES as Record<string, number>;
+const nameOf = (src: string) => /^\/catalog\/pieces\/([a-z0-9-]+)\.jpg$/.exec(src)?.[1] ?? "";
+/** the mask that keeps a picture's own lamps lit in dark mode */
+export const lampsOf = (src: string) => (read[nameOf(src)] ? `/lighting/pieces/${nameOf(src)}.webp` : undefined);
+
 /** Only these catalogue shoots have masks aligned to the front view.
  * Preserve the complete finish suffix when choosing the underlying photo. */
 const scene = /^\/catalog\/pieces\/(miroir-(?:hollywood|rectangle-led|goutte-led|salon-logo|nuage-led)|entree-(?:demi-)?lune|mur-tv-(?:niche|tasseaux)|bardage-mural|separation-(?:ajouree|niches))((?:-(?:oak|black|grey|walnut|dark|plain|white|neutral|warm))*)-soir\.jpg$/;
@@ -33,12 +41,12 @@ const cardScenes: Record<string, string> = {
 
 export function cardLighting(src: string) {
   const file = /^\/catalog\/pieces\/([a-z0-9-]+)\.jpg$/.exec(src);
-  return file ? cardScenes[file[1]] : undefined;
+  return file ? cardScenes[file[1]] ?? (file[1] in read ? "piece" : undefined) : undefined;
 }
 
 // Alternate finishes share the framing of the original shoot. Side and detail
 // shots use their own light positions, never a mask traced on the front view.
-const finishes = /(?:-(?:black|oak|walnut|dark|grey|white|warm|neutral|brass|green|terracotta|plain|pink|blue|rgb|sand|sage))+$/;
+const finishes = /(?:-(?:black|oak|walnut|dark|grey|white|warm|neutral|brass|silver|green|terracotta|plain|pink|blue|rgb|sand|sage))+$/;
 const fronts = new Map(Object.entries(cardScenes).map(([file, mask]) => [file.replace(finishes, ""), mask]));
 
 const workshopPhotos = new Map([
@@ -52,6 +60,7 @@ const workshopPhotos = new Map([
 ]);
 
 export function galleryLighting(src: string) {
+  if (nameOf(src) in read) return "piece";
   const workshop = /^\/photos\/([a-z-]+)\.jpg$/.exec(src);
   if (workshop) return workshopPhotos.get(workshop[1]);
   const shot = /-(cote|detail2?)\.jpg$/.exec(src);

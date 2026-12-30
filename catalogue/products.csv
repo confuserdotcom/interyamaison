@@ -1,8 +1,8 @@
 ﻿id,family,name,kind (fr),kind (en),collection (fr),collection (en),description (fr),description (en),materials (fr),materials (en),days min,days max,made to order,fragile,featured,on sale,rooms
-miroir-organique-laiton,miroirs,Sable,Miroir organique,Organic mirror,Collection Galets,Pebble collection,"Une forme de galet poli, un fin cadre en laiton brossé. Le verre de 5 mm est coupé et biseauté à l’atelier, le cadre est monté à la main.","A polished-pebble outline with a thin brushed-brass frame. The 5 mm glass is cut and bevelled in the atelier, the frame is fitted by hand.","Verre argenté 5 mm, sans plomb
-Cadre aluminium finition laiton brossé
+miroir-organique-laiton,miroirs,Sable,Miroir organique,Organic mirror,Collection Galets,Pebble collection,"Une forme de galet poli, bordée d’une fine bande dorée, argentée ou noire. Le verre de 5 mm est coupé et biseauté à l’atelier, la bande est posée à la main.","A polished-pebble outline edged with a thin gold, silver or black strip. The 5 mm glass is cut and bevelled in the atelier, the strip is fitted by hand.","Verre argenté 5 mm, sans plomb
+Bande décorative de 1 cm : dorée, argentée ou noire
 Fixation murale invisible incluse","5 mm lead-free silvered glass
-Aluminium frame, brushed-brass finish
+1 cm decorative strip: gold, silver or black
 Hidden wall fixing included",5,8,yes,yes,yes,yes,"entree, chambre, bureau"
 miroir-rond-led,miroirs,Lune,Miroir rond rétroéclairé,Round backlit mirror,Salle de bain,Bathroom,"Un halo de lumière derrière le verre, un interrupteur tactile, une alimentation étanche. Pensé pour la salle de bain.","A halo of light behind the glass, a touch switch and a sealed power supply. Made for bathrooms.","Verre argenté 5 mm
 Ruban LED IP65, 24 V
@@ -25,7 +25,7 @@ Acrylique transparent ou noir","Silicone LED neon
 Clear or black acrylic",5,9,yes,no,no,yes,"commerces, salon-de-coiffure"
 tasseaux-chene,bois,Atlas,Panneau à tasseaux,Slat panel,,,Des tasseaux plaqués bois sur un feutre acoustique noir. Ils réchauffent un mur et calment l’écho.,Wood-veneer slats on black acoustic felt. They warm a wall and soften echo.,"MDF plaqué bois véritable
 Feutre acoustique PET 9 mm","Real wood-veneer MDF
-9 mm PET acoustic felt",4,7,no,no,yes,yes,"salon, chambre, bureau"
+9 mm PET acoustic felt",4,7,yes,no,yes,yes,"salon, chambre, bureau"
 claustra-moucharabieh,bois,Moucharabieh,Claustra découpé CNC,CNC-cut screen,,,"Un motif traditionnel découpé à la CNC dans notre atelier, en décor mural ou en séparation.","A traditional pattern cut on our CNC, as wall decor or a room divider.",MDF 10 mm peint ou plaqué,10 mm painted or veneered MDF,5,8,yes,no,no,yes,"entree, salon, commerces"
 papier-peint-arches,papier-peint,Arches,Papier peint,Wallpaper,,,"Un motif d’arches doux, intissé lavable. La pose est proposée à Oujda.",A soft arch pattern on washable non-woven paper. Hanging is offered in Oujda.,"Intissé 150 g/m², lavable",150 g/m² washable non-woven,3,6,no,no,yes,yes,"salon, chambre, entree"
 papier-peint-zellige,papier-peint,Zellige,Papier peint,Wallpaper,,,"L’étoile du zellige en papier peint, pour une entrée ou une cuisine.","The zellige star as wallpaper, for a hallway or a kitchen.",Intissé lessivable,Scrubbable non-woven,3,6,no,no,no,yes,"entree, commerces"
@@ -52,7 +52,7 @@ Mesures et pose par l’atelier","Slats on a black backing
 Marble-look back
 Lacquered floating cabinet
 Measured and fitted by the atelier",10,20,yes,no,no,yes,salon
-bardage-mural,bois,Cèdre,Bardage mural PVC ou bois,"Wall cladding, PVC or wood",,,"Des lames rainurées qui couvrent un mur entier, du sol au plafond. En PVC pour les pièces humides et les passages, en bois pour le salon et la chambre.","Grooved boards that cover a whole wall, floor to ceiling. In PVC for damp rooms and busy passages, in wood for the living room and bedroom.","Lames PVC ou bois, au choix
+bardage-mural,bois,Cèdre,Bardage mural PVC ou bois,"Wall cladding, PVC or wood",,,"Des lames rainurées qui couvrent un mur entier, du sol au plafond. En PVC pour les pièces humides et les passages, en bois pour le salon et la chambre. La pose est comprise dans le prix.","Grooved boards that cover a whole wall, floor to ceiling. In PVC for damp rooms and busy passages, in wood for the living room and bedroom. Fitting is included in the price.","Lames PVC ou bois, au choix
 Mesures et pose par l’atelier","PVC or wood boards, your choice
 Measured and fitted by the atelier",10,20,yes,no,no,yes,"salon, entree, commerces"
 separation-niches,bois,Moulouya,Séparation à niches,Room divider with niches,,,"Des lames verticales du sol au plafond, avec des niches posées à des hauteurs différentes. Elle sépare l’entrée du salon et laisse passer le jour.","Vertical slats from floor to ceiling, with niches set at different heights. It parts the hallway from the living room and lets the daylight through.","Lames et niches ton bois
@@ -98,3 +98,34 @@ Mesures et pose par l’atelier","5 mm silvered glass
 Etched logo, lit from behind
 LED strip
 Measured and fitted by the atelier",10,20,yes,yes,no,yes,"salon-de-coiffure, commerces"
+mur-tv-complet,bois,Azrou,Ensemble mur TV complet,Complete TV wall set,,,"Tout le mur en une fois : le bardage à la taille de votre télé, la lumière autour, un tiroir suspendu et une niche éclairée. Moins cher que les pièces achetées une par une.","The whole wall in one go: cladding sized to your TV, light all around, a floating drawer and a lit niche. It costs less than buying the pieces one by one.","Bardage ton bois, pose comprise
+Tiroir suspendu de 1 m
+Niche de 1 m avec LED
+Bandeau LED, transformateur caché","Wood-tone cladding, fitting included
+1 m floating drawer
+1 m niche with LED
+LED strip, hidden power supply",10,20,yes,no,yes,yes,"salon, chambre"
+entree-demi-lune-bois,bois,Nisf,Miroir demi-lune et bois,Half-moon mirror cut by the wood,,,"Le pan de bois coupe le miroir net, en deux : une moitié de lune éclairée d’un côté, les tasseaux de l’autre.","The wood panel cuts the mirror clean in two: half a moon, lit, on one side, the slats on the other.","Bardage ton bois, pose comprise
+Miroir demi-lune rétroéclairé
+Bandeau LED, transformateur caché","Wood-tone cladding, fitting included
+Half-moon backlit mirror
+LED strip, hidden power supply",10,20,yes,yes,no,yes,"entree, salon"
+tiroir-suspendu,bois,Tiroir,Tiroir suspendu,Floating drawer,,,"Un tiroir fixé au mur, sans pied : 100 cm de large, 22 de haut, 30 de profondeur. Sous une télé, dans une entrée, ou plusieurs côte à côte.","A drawer fixed to the wall, with no legs: 100 cm wide, 22 high, 30 deep. Under a TV, in a hallway, or several side by side.","Panneau décor, quatre couleurs","Decor board, four colours",10,20,yes,no,no,yes,"entree, salon, chambre"
+niche-murale,bois,Niche,Niche murale,Wall niche,,,"Une niche ouverte de 30 cm de large et 30 de profondeur, debout ou couchée. Avec une LED à l’intérieur, elle devient une vitrine. La vitre se commande à part.","An open niche 30 cm wide and 30 deep, upright or lying down. With an LED inside it becomes a display. The glass is ordered separately.","Panneau décor, quatre couleurs
+Ruban LED en option","Decor board, four colours
+Optional LED strip",10,20,yes,no,no,yes,"salon, entree, chambre, bureau"
+vitre-niche,bois,Vitre,Vitre pour niche,Glass for a niche,,,La vitre qui ferme une niche et protège ce qu’on y expose. Coupée à la mesure exacte de la vôtre.,The glass that closes a niche and protects what you display. Cut to the exact size of yours.,Verre coupé et poli à l’atelier,Glass cut and polished in the atelier,10,20,yes,yes,no,yes,"salon, entree, commerces"
+miroir-duo,miroirs,Duo,Deux miroirs assortis,Pair of matching mirrors,,,"Deux miroirs de la même forme, posés côte à côte. Ils ouvrent un couloir ou encadrent une console.","Two mirrors of the same shape, side by side. They open up a hallway or frame a console.","Verre argenté 5 mm
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass
+1 cm strip: gold, silver or black",10,20,yes,yes,no,yes,"entree, salon, chambre"
+miroir-trio,miroirs,Trio,Trois miroirs assortis,Three matching mirrors,,,"Trois hauts miroirs à intervalles réguliers. Au-dessus d’un canapé ou d’une table, ils remplacent un grand tableau.","Three tall mirrors, evenly spaced. Above a sofa or a table, they take the place of a large painting.","Verre argenté 5 mm
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass
+1 cm strip: gold, silver or black",10,20,yes,yes,yes,yes,"salon, entree, commerces"
+miroir-vagues-jumelles,miroirs,Confluence,Paire de miroirs vague,Pair of wavy mirrors,,,"La vague de l’un entre dans le creux de l’autre, comme le yin et le yang. Deux miroirs coupés dans la même courbe, séparés d’un trait.","The wave of one fits the hollow of the other, like yin and yang. Two mirrors cut along the same curve, a thin line apart.","Verre argenté 5 mm, coupé dans la même courbe
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, cut along one curve
+1 cm strip: gold, silver or black",10,20,yes,yes,yes,yes,"entree, salon, chambre"
+miroir-sur-support,miroirs,Debout,"Miroir sur support, posé au sol",Standing mirror on a support,,,"Un miroir en pied qui tient seul sur son support, sans percer le mur. On le déplace quand la pièce change.","A full-length mirror that stands on its own support, with no hole in the wall. Move it when the room changes.","Verre argenté 5 mm
+Support au sol
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass
+Floor support
+1 cm strip: gold, silver or black",10,20,yes,yes,no,yes,"chambre, entree, commerces"

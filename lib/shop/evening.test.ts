@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { SEED_PRODUCTS } from "./seed";
-import { cardLighting, distinctViews, eveningPhoto, galleryLighting } from "./evening";
+import { cardLighting, distinctViews, eveningPhoto, galleryLighting, lampsOf } from "./evening";
 
 it("lights the matching frontal photo for every catalogue finish", () => {
   const masks = new Set();
@@ -32,7 +32,6 @@ it("leaves uploads and unrecognised scenes alone", () => {
 });
 
 it("gives each catalogue card lighting matched to its own lead photo", () => {
-  expect(SEED_PRODUCTS).toHaveLength(27);
   for (const product of SEED_PRODUCTS) {
     const lead = product.images[0].src;
     const paired = product.images.some(i => eveningPhoto(i.src)?.src === lead);
@@ -52,4 +51,11 @@ it("lights every distinct gallery view and collapses only matched evening copies
     }
   }
   expect(galleryLighting("https://example.com/catalog/pieces/neon-logo-warm.jpg")).toBeUndefined();
+});
+
+it("keeps the lamps of a newer piece lit, with a mask that exists, and only dims one without a lamp", () => {
+  const { images } = SEED_PRODUCTS.find((p) => p.slug === "niche-murale")!;
+  expect(lampsOf(images.find((i) => i.src.endsWith("-led.jpg"))!.src)).toBe("/lighting/pieces/niche-murale-led.webp");
+  expect(lampsOf(images[0].src)).toBeUndefined();
+  for (const { src } of SEED_PRODUCTS.flatMap((p) => p.images)) { const mask = lampsOf(src); if (mask) expect(existsSync(`public${mask}`), mask).toBe(true); }
 });

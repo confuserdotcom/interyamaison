@@ -28,13 +28,13 @@ const SMOOTH = 240;
 const hot = (color: string, k: number) => new THREE.Color(color).multiplyScalar(k);
 
 /** the scanned finish a frame wears, fetched with the studio light (materials.ts) */
-const finishOf = (frame: FrameId): FinishId | null => (frame === "brass" ? "brushed" : frame === "oak" || frame === "walnut" ? frame : null);
+const finishOf = (frame: FrameId): FinishId | null => (frame === "brass" || frame === "silver" ? "brushed" : frame === "oak" || frame === "walnut" ? frame : null);
 
 /** How each frame wears its real finish once it has arrived; black stays a plain powder coat. */
 function frameMaterial(frame: FrameId, real: Real | null) {
   const base = FRAME[frame];
   if (!real) return base;
-  if (frame === "brass") return { ...base, ...real.brushed, roughness: 0.75, normalScale: new THREE.Vector2(0.35, 0.35), envMap: real.studio, envMapIntensity: 1.1 };
+  if (frame === "brass" || frame === "silver") return { ...base, ...real.brushed, ...(frame === "silver" ? { color: base.color } : {}), roughness: 0.75, normalScale: new THREE.Vector2(0.35, 0.35), envMap: real.studio, envMapIntensity: 1.1 };
   // the scan carries the wood's colour; walnut is darkened a touch to read as walnut next to oak
   if (frame === "oak") return { ...base, ...real.oak, color: "#ffffff", roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6), envMap: real.studio, envMapIntensity: 0.6 };
   if (frame === "walnut") return { ...base, ...real.walnut, color: "#9c7c66", roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6), envMap: real.studio, envMapIntensity: 0.4 };

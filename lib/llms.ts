@@ -1,6 +1,6 @@
 import type { Business } from "./business";
 import { pageIds } from "./pages";
-import { CATEGORIES, type Product, onQuote } from "./shop/catalog";
+import { SHOWN_CATEGORIES, type Product, onQuote } from "./shop/catalog";
 import { lowestPrice, priced } from "./shop/pricing";
 import type { ShopSettings } from "./shop/settings";
 
@@ -13,7 +13,7 @@ export function llmsText(b: Business, products: Product[], s: Pick<ShopSettings,
   const url = (p: string) => `${siteUrl}/fr${p}`;
   const dh = (n: number) => `${n.toLocaleString("fr-FR").replace(/ /g, " ")} DH`;
   const live = products.filter((p) => p.active !== false);
-  const cats = CATEGORIES.map((c) => {
+  const cats = SHOWN_CATEGORIES.map((c) => {
     const inCat = live.filter((p) => p.category === c.id && !onQuote(p));
     const from = inCat.length ? Math.min(...inCat.map((p) => lowestPrice(priced(p), s.rates).unit)) : null;
     return `- [${c.name.fr} / ${c.name.en}](${url(`/catalogue/${c.id}`)}): ${c.line.en}.${from ? ` From ${dh(from)}.` : ""}`;
@@ -21,7 +21,7 @@ export function llmsText(b: Business, products: Product[], s: Pick<ShopSettings,
   const zones = s.zones.map((z) => `- ${z.name.en}: ${z.price ? dh(z.price) : z.id === "abroad" ? "quoted" : "free"}, ${z.days[0]}–${z.days[1]} days`);
   const pageNames: Record<(typeof pageIds)[number], string> = {
     atelier: "The workshop and how pieces are made", "sur-mesure": "Made to measure: how to order a custom piece",
-    professionnels: "For professionals: cafés, salons, hotels, clinics", cliniques: "For dental practices and beauty salons: lit mirrors, anti-fog, fitting", showroom: "The showroom in Oujda: address and hours",
+    professionnels: "For professionals: cafés, salons, hotels, clinics", cliniques: "For dental practices and beauty salons: lit mirrors, signs, fitting", showroom: "The showroom in Oujda: address and hours",
     faq: "Questions and answers", livraison: "Delivery across Morocco and fitting in Oujda", entretien: "Care of mirrors, neon and wood",
     contact: "Contact and quotes",
   };

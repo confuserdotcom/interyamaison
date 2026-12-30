@@ -9,7 +9,7 @@ import { fr } from "@/lib/admin/i18n/core";
 import { zonesFromForm } from "@/lib/admin/zonesForm";
 import { adminT } from "@/lib/admin/lang-server";
 import { DEFAULT_SETTINGS, paymentIds } from "@/lib/shop/settings";
-import { OPTION_GROUPS, optionGroups } from "@/lib/shop/options";
+import { OPTION_GROUPS, isRetired, optionGroups } from "@/lib/shop/options";
 
 export type ShopState = { seq: number; ok?: string; error?: string };
 
@@ -32,7 +32,7 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
     large: { over: num(f.get("largeOver"), D.over), pct: num(f.get("largePct"), D.pct * 100) / 100, overMore: num(f.get("largeOverMore"), D.overMore), pctMore: num(f.get("largePctMore"), D.pctMore * 100) / 100 },
     depositPct: num(f.get("deposit"), 30) / 100,
     // the form sends the choices that are ON; what is stored is what is OFF
-    off: Object.fromEntries(optionGroups.map((g) => [g, (OPTION_GROUPS[g] as readonly string[]).filter((id) => f.get(`on_${g}_${id}`) !== "on")])),
+    off: Object.fromEntries(optionGroups.map((g) => [g, (OPTION_GROUPS[g] as readonly string[]).filter((id) => !isRetired(g, id) && f.get(`on_${g}_${id}`) !== "on")])),
     payments: Object.fromEntries(paymentIds.map((id) => [id, f.get(`pay_${id}`) === "on"])),
     bank: { holder: str(f.get("holder")), bank: str(f.get("bank")), rib: str(f.get("rib")), iban: str(f.get("iban")), swift: str(f.get("swift")) },
     transfer: { name: str(f.get("tname")), cin: str(f.get("tcin")), city: str(f.get("tcity")) },

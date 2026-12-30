@@ -11,7 +11,8 @@ export const CONTACT_EMAIL = "contact.interya@gmail.com";
 
 export const shapeIds = ["arch", "round", "rect", "oval", "capsule", "organic", "wavy", "sun", "halfmoon", "drop", "cloud"] as const;
 export type ShapeId = (typeof shapeIds)[number];
-export const frameIds = ["brass", "oak", "walnut", "black"] as const;
+/** oak and walnut are no longer made (the owner, 2026-12-30): they stay for the designs already saved, lib/shop/options.ts hides them */
+export const frameIds = ["brass", "silver", "black", "oak", "walnut"] as const;
 export type FrameId = (typeof frameIds)[number];
 export const glassIds = ["clear", "bronze", "smoked"] as const;
 export type GlassId = (typeof glassIds)[number];
@@ -37,7 +38,7 @@ const fr = {
     steps: [
       { t: "Le croquis", d: "On part de votre mur : ses mesures, sa lumière, ce que vous voulez y voir." },
       { t: "La coupe", d: "Le verre est coupé à la forme et aux dimensions choisies." },
-      { t: "Le cadre", d: "Laiton brossé, chêne clair, noyer ou métal noir mat, monté à la main." },
+      { t: "Le cadre", d: "Une fine bande dorée, argentée ou noire, posée à la main." },
       { t: "La pose", d: "On livre, on fixe, on règle la hauteur. Il ne vous reste qu’à regarder." },
     ],
     alt: "Un croquis devient une plaque de verre, puis un miroir encadré, puis un miroir posé au-dessus d’une console",
@@ -58,7 +59,7 @@ const fr = {
     glass: "Verre",
     options: "Options",
     shapes: { arch: "Arche", round: "Ronde", rect: "Rectangle", oval: "Ovale", capsule: "Capsule", organic: "Organique", wavy: "Ondulée", sun: "Soleil", halfmoon: "Demi-lune", drop: "Goutte", cloud: "Nuage" },
-    frames: { brass: "Laiton brossé", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" },
+    frames: { brass: "Doré", silver: "Argenté", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" },
     glasses: { clear: "Clair", bronze: "Bronze", smoked: "Fumé" },
     led: "Éclairage LED",
     fog: "Anti-buée",
@@ -122,8 +123,6 @@ const fr = {
     // a frame with its own outline (CON-71)
     outline: "Forme du cadre",
     outlines: { follow: "Suit le miroir", rect: "Rectangle", square: "Carré", rounded: "Coins arrondis", round: "Rond", oval: "Ovale", arch: "Arche", hex: "Hexagone", oct: "Octogone", sun: "Soleil", organic: "Organique" },
-    outlineHint: "Le cadre devient un panneau plein de cette forme, le miroir posé dedans.",
-    panelMargin: "Panneau",
     panelOf: (cm: number) => `panneau de ${cm} cm`,
     glassSize: "Miroir",
     // frame extras (CON-84)
@@ -133,9 +132,9 @@ const fr = {
     raised: "Verre surélevé",
     double: "Double filet",
     lineHint: "Un second filet fin court à l'intérieur du cadre.",
-    ledsPanel: { none: "Sans", back: "Derrière le cadre", front: "Autour du miroir", bulbs: "Ampoules" },
     bevel: "Bord biseauté",
     leds: { none: "Sans", back: "Rétroéclairé", front: "En façade", bulbs: "Ampoules" },
+    ledsPanel: { none: "Sans", back: "Derrière le cadre", front: "Autour du miroir", bulbs: "Ampoules" },
     tone: "Teinte de la lumière",
     tones: { warm: "Chaude", neutral: "Neutre", cool: "Froide" },
     mount: "Pose",
@@ -193,9 +192,9 @@ const fr = {
   rooms: {
     h2: "Une pièce pour chaque pièce",
     items: [
-      { t: "L’entrée", d: "Une arche au cadre laiton, au-dessus d’une console fine." },
-      { t: "La salle de bain", d: "Un miroir rond à LED, avec un verre anti-buée." },
-      { t: "Le salon", d: "Un tableau au cadre noyer, à hauteur d’œil au-dessus du canapé." },
+      { t: "L’entrée", d: "Une arche au contour doré, au-dessus d’une console fine." },
+      { t: "La salle de bain", d: "Un miroir rond à LED, rétroéclairé en blanc chaud." },
+      { t: "Le salon", d: "Un grand tableau, à hauteur d’œil au-dessus du canapé." },
     ],
   },
   book: {
@@ -231,7 +230,7 @@ const en: typeof fr = {
     steps: [
       { t: "The sketch", d: "We start from your wall: its measurements, its light, what you want to see in it." },
       { t: "The cut", d: "The glass is cut to the shape and size you chose." },
-      { t: "The frame", d: "Brushed brass, light oak, walnut or matt black metal, assembled by hand." },
+      { t: "The frame", d: "A thin gold, silver or matt black strip, fitted by hand." },
       { t: "The hanging", d: "We deliver, fix it and set the height. All that is left for you is to look." },
     ],
     alt: "A sketch becomes a sheet of glass, then a framed mirror, then a mirror hung above a console table",
@@ -252,7 +251,7 @@ const en: typeof fr = {
     glass: "Glass",
     options: "Options",
     shapes: { arch: "Arch", round: "Round", rect: "Rectangle", oval: "Oval", capsule: "Capsule", organic: "Organic", wavy: "Wavy", sun: "Sun", halfmoon: "Half-moon", drop: "Drop", cloud: "Cloud" },
-    frames: { brass: "Brushed brass", oak: "Light oak", walnut: "Walnut", black: "Matt black" },
+    frames: { brass: "Gold", silver: "Silver", oak: "Light oak", walnut: "Walnut", black: "Matt black" },
     glasses: { clear: "Clear", bronze: "Bronze", smoked: "Smoked" },
     led: "LED lighting",
     fog: "Anti-fog",
@@ -316,8 +315,6 @@ const en: typeof fr = {
     // a frame with its own outline (CON-71)
     outline: "Frame shape",
     outlines: { follow: "Follows the mirror", rect: "Rectangle", square: "Square", rounded: "Rounded corners", round: "Round", oval: "Oval", arch: "Arch", hex: "Hexagon", oct: "Octagon", sun: "Sun", organic: "Organic" },
-    outlineHint: "The frame becomes a solid panel of this shape, with the mirror set in it.",
-    panelMargin: "Panel",
     panelOf: (cm: number) => `${cm} cm panel`,
     glassSize: "Mirror",
     // frame extras (CON-84)
@@ -327,9 +324,9 @@ const en: typeof fr = {
     raised: "Raised glass",
     double: "Double line",
     lineHint: "A second, thin line runs inside the frame.",
-    ledsPanel: { none: "None", back: "Behind the frame", front: "Around the mirror", bulbs: "Bulbs" },
     bevel: "Bevelled edge",
     leds: { none: "None", back: "Backlit", front: "Front-lit", bulbs: "Bulbs" },
+    ledsPanel: { none: "None", back: "Behind the frame", front: "Around the mirror", bulbs: "Bulbs" },
     tone: "Light tone",
     tones: { warm: "Warm", neutral: "Neutral", cool: "Cool" },
     mount: "Mounting",
@@ -385,9 +382,9 @@ const en: typeof fr = {
   rooms: {
     h2: "A piece for every room",
     items: [
-      { t: "The hallway", d: "A brass-framed arch above a slim console table." },
-      { t: "The bathroom", d: "A round LED mirror with anti-fog glass." },
-      { t: "The living room", d: "A walnut-framed picture at eye level above the sofa." },
+      { t: "The hallway", d: "A gold-edged arch above a slim console table." },
+      { t: "The bathroom", d: "A round LED mirror, backlit in warm white." },
+      { t: "The living room", d: "A large picture at eye level above the sofa." },
     ],
   },
   book: {

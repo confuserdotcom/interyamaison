@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AtelierClips } from "@/components/shop/AtelierClips";
 import { BuyBox } from "@/components/shop/BuyBox";
+import { SetParts } from "@/components/shop/SetParts";
 import { CardPrice } from "@/components/shop/CardPrice";
 import { Gallery } from "@/components/shop/Gallery";
 import { Btn } from "@/components/site/Btn";
@@ -114,6 +115,7 @@ export default async function Page({ params }: Props) {
           </header>
           <SeenMark p={{ slug: p.slug, name: p.name, src: p.images[0].src, w: p.images[0].w, h: p.images[0].h }} />
           <BuyBox p={p} lang={lang} whatsapp={wa} hours={b.openingHours} rates={settings.rates} large={settings.large} />
+          <SetParts p={p} rates={settings.rates} lang={lang} />
           {p.madeToOrder && !onQuote(p) && <NextSlotNote slot={settings.slot} lang={lang} />}
         </div>
       </div>

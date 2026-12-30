@@ -57,7 +57,7 @@ try {
   const m = await login(team.manager);
   await m.go(`${base}/admin/boutique`);
   await m.wait("!!document.querySelector('[data-options]')");
-  check(await m.ev("document.querySelectorAll('[data-options] input[type=checkbox]').length") === 12 + 5 + 3 + 4, `${tag} admin: one switch per shape, frame, glass and light`);
+  check(await m.ev("document.querySelectorAll('[data-options] input[type=checkbox]').length") === 12 + 4 + 3 + 4, `${tag} admin: one switch per shape, frame, glass and light`);
   check(await m.ev("[...document.querySelectorAll('[data-options] input[type=checkbox]')].every((i) => i.checked)"), `${tag} admin: everything starts on`);
   await screen(m, "admin options", "[data-options]");
 
@@ -83,15 +83,15 @@ try {
   check(["shape", "frame", "glass", "led"].map((g) => (off?.[g] ?? []).join()).join("|") === "arch|brass||", `${tag} admin: what is off is stored (${JSON.stringify(off)})`);
   await m.go(`${base}/admin/boutique`);
   await m.wait("!!document.querySelector('[data-options]')");
-  check(await m.ev("!document.querySelector('[data-options] input[name=on_frame_brass]').checked && document.querySelector('[data-options] input[name=on_frame_oak]').checked"), `${tag} admin: the form shows it after a reload`);
+  check(await m.ev("!document.querySelector('[data-options] input[name=on_frame_brass]').checked && document.querySelector('[data-options] input[name=on_frame_silver]').checked"), `${tag} admin: the form shows it after a reload`);
   m.close();
 
   const b = await open(w, h);
   await studio(b, "");
   const frames = await chips(b, "frame"), shapes = await chips(b, "shape");
-  check(!frames.some((x) => /Laiton/.test(x)) && frames.length === 4, `${tag} studio: the brass frame is not offered (${frames})`);
+  check(!frames.some((x) => /Laiton/.test(x)) && frames.length === 3, `${tag} studio: the brass frame is not offered (${frames})`);
   check(!shapes.some((x) => /Arche/.test(x)) && shapes.length === 11, `${tag} studio: the arch is not offered (${shapes})`);
-  check(frames.includes("*Chêne clair") && shapes.includes("*Ronde"), `${tag} studio: the defaults move to the first choice on (${frames.find((x) => x[0] === "*")}, ${shapes.find((x) => x[0] === "*")})`);
+  check(frames.includes("*Argenté") && shapes.includes("*Ronde"), `${tag} studio: the defaults move to the first choice on (${frames.find((x) => x[0] === "*")}, ${shapes.find((x) => x[0] === "*")})`);
 
   // the wood section, on the home and woodwork pages: what is off is nowhere, and the wall opens on something else
   for (const path of ["/fr", "/fr/catalogue/bois"]) {
@@ -110,9 +110,9 @@ try {
   // a link shared before the switch: brass and arch
   await studio(b, "?s=arch&f=brass&g=bronze&w=70&h=140");
   const f2 = await chips(b, "frame"), s2 = await chips(b, "shape"), g2 = await chips(b, "glass");
-  check(f2.includes("*Chêne clair") && s2.includes("*Ronde"), `${tag} studio: an old link moves off the switched-off choices`);
+  check(f2.includes("*Argenté") && s2.includes("*Ronde"), `${tag} studio: an old link moves off the switched-off choices`);
   check(g2.some((x) => x.startsWith("*") && /ronz/i.test(x)), `${tag} studio: the rest of the link is kept (${g2})`);
-  check(await b.wait("/[?&]f=oak/.test(location.search) && /[?&]s=round/.test(location.search)", 5000), `${tag} studio: the link in the address bar follows`);
+  check(await b.wait("/[?&]f=silver/.test(location.search) && /[?&]s=round/.test(location.search)", 5000), `${tag} studio: the link in the address bar follows`);
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} studio: no sideways scroll`);
   b.close();
 } finally {

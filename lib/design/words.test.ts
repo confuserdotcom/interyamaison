@@ -21,10 +21,10 @@ describe("a neon's order summary names everything the atelier must make", () => 
 describe("what is charged is written on the order (CON-278)", () => {
   const CASES: [PieceKind | "mirror", string, string[]][] = [
     ["neon", "text=Interya&w=90", ["text=Barbershop Oujda 24h", "text=Bonne\nnuit", "color=rgb", "backing=black", "backing=cut", "out=1", "icon=star", "w=120", "img=/uploads/a.png"]],
-    ["wood", "style=slats&wood=oak&w=120&h=240", ["led=1", "wood=walnut", "style=screen", "style=panel", "w=200", "h=270"]],
+    ["wood", "style=slats&wood=oak&w=120&h=240", ["led=1", "style=screen", "w=200", "w=320", "h=300"]],
     ["wallpaper", "pattern=arches&area=10", ["pose=0", "pattern=custom", "area=20"]],
     ["art", "w=60&h=80&frame=none", ["frame=oak", "w=90", "h=120", "img=/uploads/a.png"]],
-    ["mirror", "s=arch&w=80&h=160&f=brass", ["f=none", "f=oak", "f=walnut", "f=black", "t=slim", "t=bold", "g=bronze", "g=smoked", "b=1", "fog=1", "l=back", "l=front", "w=100", "h=180", "s=organic", "s=round", "fo=square", "fd=1"]],
+    ["mirror", "s=arch&w=80&h=160&f=brass", ["g=bronze", "g=smoked", "b=1", "fog=1", "l=back", "l=front", "w=100", "h=180", "fo=square"]],
     ["mirror", "s=arch&w=80&h=160&f=brass&fo=square&pm=10", ["gr=1", "ff=open", "pm=20", "fo=follow"]],
   ];
   const read = (kind: PieceKind | "mirror", q: URLSearchParams) => (kind === "mirror" ? fromQuery(q) : pieceFromQuery(kind, q));
@@ -46,6 +46,6 @@ describe("what is charged is written on the order (CON-278)", () => {
       expect(now.words, `${kind} ${c}: ${plain.unit} -> ${now.unit} DH`).not.toBe(plain.words);
     }
     // every one of these is charged: a name misspelt here would test nothing
-    expect(moved, `${kind}: ${moved} of ${changes.length} changes move the price`).toBeGreaterThanOrEqual(kind === "mirror" ? changes.length - 2 : changes.length - 1);
+    expect(moved, `${kind}: ${moved} of ${changes.length} changes move the price`).toBeGreaterThanOrEqual(changes.length - 1);
   });
 });

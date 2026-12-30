@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { fromQuery } from "@/lib/mirror";
 import { type OptionRule, type Product } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
+import { LUNE } from "./testLune";
 import { type CartLine, priceLine } from "./order";
 import { priceFor, priced, studioChoices, studioQuery } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -122,15 +123,16 @@ describe("rules as text", () => {
 });
 
 describe("Lune, the test product with options and a rule", () => {
-  const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+  const lune = LUNE;
   test("opens allowed; 60 cm with anti-fog is refused at checkout, 80 cm is priced", () => {
     expect(ruleErrors(lune, openingConfiguration(lune))).toEqual([]);
+    const priceOf = (id: string) => lune.variants.find((v) => v.id === id)!.price;
     const line = (variant: string, antifog: string): CartLine =>
       ({ id: "x", kind: "product", slug: lune.slug, variant, finish: "warm", choices: { antifog }, title: "", detail: "", qty: 1, unit: 1, estimate: false, madeToOrder: true, fragile: true });
     // through priced(), as checkout loads it: the rules must travel with the product
     expect(priceLine(line("60", "yes"), [priced(lune)], DEFAULT_SETTINGS)).toBeNull();
-    expect(priceLine(line("60", "no"), [priced(lune)], DEFAULT_SETTINGS)?.unit).toBe(1490);
-    expect(priceLine(line("80", "yes"), [priced(lune)], DEFAULT_SETTINGS)?.unit).toBe(2190 + 450);
+    expect(priceLine(line("60", "no"), [priced(lune)], DEFAULT_SETTINGS)?.unit).toBe(priceOf("60"));
+    expect(priceLine(line("80", "yes"), [priced(lune)], DEFAULT_SETTINGS)?.unit).toBe(priceOf("80") + 450);
   });
   test("anti-fog goes to the studio and back with the same price", () => {
     const q = studioQuery(lune, "80", "warm", 1, { antifog: "yes" })!;

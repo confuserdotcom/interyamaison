@@ -5,7 +5,7 @@ import { getBusiness } from "@/lib/businessFacts";
 import { galleryCopy } from "@/lib/gallery/words";
 import { journalCopy } from "@/lib/journal";
 import { pages } from "@/lib/pages";
-import { CATEGORIES } from "@/lib/shop/catalog";
+import { SHOWN_CATEGORIES } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { type Locale, dicts } from "@/lib/site";
 import { Btn } from "./Btn";
@@ -32,7 +32,7 @@ export async function Footer({ lang }: { lang: Locale }) {
           <nav aria-label={t.footer.shop}>
             <p className="tag">{t.footer.shop}</p>
             <Link href={`${home}/catalogue`}>{c.shop}</Link>
-            {CATEGORIES.map((cat) => (
+            {SHOWN_CATEGORIES.map((cat) => (
               <Link key={cat.id} href={`${home}/catalogue/${cat.id}`}>{cat.name[lang]}</Link>
             ))}
           </nav>

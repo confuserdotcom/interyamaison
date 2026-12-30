@@ -57,7 +57,7 @@ test("a right count passes, a wrong one fails, on the rows that are there", asyn
 });
 
 test("a price simulation gives an amount the checker finds", async () => {
-  const input = { changes: [{ path: "mirror.frameM.brass", to: 450 }] };
+  const input = { changes: [{ path: "mirror.stripM.brass", to: 450 }] };
   const r = await go("price-try-brass", {}, new Date(), { use: ["prices_preview", input] }, { say: (t) => `Il passerait à ${/"after":(\d+)/.exec(t)?.[1]} MAD.` });
   expect(r).toMatchObject({ status: "pass", why: [] });
 });

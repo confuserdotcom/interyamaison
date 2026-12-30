@@ -9,10 +9,10 @@ import { publishPrices } from "./publishPrices";
 import { restorePrices } from "./restorePrices";
 
 const SET = "22222222-2222-4222-8222-222222222222";
-const clear = DEFAULT_RATES.mirror.glassM2.clear;
+const clear = DEFAULT_RATES.mirror.m2.clear;
 /** the settings row as the database answers it: nothing stored, so the site uses the defaults */
 const live = (version = 7) => ({ data: { data: {}, version } });
-const raise = { changes: [{ path: "mirror.glassM2.clear", to: clear + 100 }, { path: "neon.base", to: DEFAULT_RATES.neon.base + 50 }] };
+const raise = { changes: [{ path: "mirror.m2.clear", to: clear + 100 }, { path: "neon.base", to: DEFAULT_RATES.neon.base + 50 }] };
 
 describe("prices.preview", () => {
   it("prices the examples with the draft written over the live rates, and lists what changes", async () => {
@@ -21,7 +21,7 @@ describe("prices.preview", () => {
     if (!o.ok) throw new Error(JSON.stringify(o));
     expect(o.value.version).toBe(7);
     expect(o.value.changes).toEqual([
-      { path: "mirror.glassM2.clear", from: clear, to: clear + 100 },
+      { path: "mirror.m2.clear", from: clear, to: clear + 100 },
       { path: "neon.base", from: DEFAULT_RATES.neon.base, to: DEFAULT_RATES.neon.base + 50 },
     ]);
     expect(o.value.examples.some((e) => e.family === "mirror" && e.after > e.before)).toBe(true);

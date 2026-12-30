@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { JOBS } from "../../scripts/photos/products.mjs";
 import { SEED_PRODUCTS } from "@/lib/shop/seed";
-import { onQuote } from "@/lib/shop/catalog";
+import { ATELIER_PRODUCTS } from "@/lib/shop/seedAtelier";
 import { KEEP, RECIPE, plan, shotPrompt, type PhotoJob } from "./shotPlan";
 
 const mirror: PhotoJob = { slug: "m", category: "miroirs", product: "a round mirror", ref: "photos/x.jpg", finishes: [{ id: "oak", desc: "an oak frame" }] };
 
 describe("shot plan", () => {
-  it("has one photo job per seed product with a price (a piece on quote is pictured by hand, CON-457)", () => {
-    expect(JOBS.map((j: PhotoJob) => j.slug).sort()).toEqual(SEED_PRODUCTS.filter((p) => !onQuote(p)).map((p) => p.slug).sort());
+  it("has one photo job per seed product outside the atelier’s made-to-measure list (those are pictured by hand or drawn to scale, CON-457, CON-167)", () => {
+    expect(JOBS.map((j: PhotoJob) => j.slug).sort()).toEqual(SEED_PRODUCTS.filter((p) => !ATELIER_PRODUCTS.includes(p)).map((p) => p.slug).sort());
   });
   it("starts with the packshot and holds the four required shots", () => {
     const p = plan(mirror);

@@ -9,11 +9,11 @@ import "./studio3d.css";
 const T = {
   fr: {
     h2: "Voyez-le chez vous, en 3D.", p: "Entrez dans la pièce, posez votre miroir, tournez autour. Le prix estimé suit chaque choix.", nav: "Ouvrir le studio 3D avec",
-    types: [["mirror", "Un miroir"], ["neon", "Un néon"], ["art", "Un tableau"], ["wallpaper", "Un papier peint"], ["wood", "Un panneau bois"]],
+    types: [["mirror", "Un miroir"], ["neon", "Un néon"], ["art", "Un tableau"], ["wood", "Un panneau bois"]],
   },
   en: {
     h2: "See it at home, in 3D.", p: "Step into the room, hang your mirror, walk around it. The estimated price follows every choice.", nav: "Open the 3D studio with",
-    types: [["mirror", "A mirror"], ["neon", "A neon"], ["art", "A canvas"], ["wallpaper", "A wallpaper"], ["wood", "A wood panel"]],
+    types: [["mirror", "A mirror"], ["neon", "A neon"], ["art", "A canvas"], ["wood", "A wood panel"]],
   },
 } satisfies Record<Locale, { h2: string; p: string; nav: string; types: [Kind, string][] }>;
 

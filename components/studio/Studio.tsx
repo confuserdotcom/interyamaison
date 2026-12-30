@@ -11,7 +11,7 @@ import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
 import { NO_OPTIONS_OFF, type OptionsOff, offPatch } from "@/lib/shop/options";
 import { Choice, Tabs } from "./controls";
-import { KINDS, PL } from "./studioCopy";
+import { KINDS, OFFERED_KINDS, PL } from "./studioCopy";
 import { startFresh, useStudioState } from "./useStudioState";
 import { PiecePanel } from "./PiecePanel";
 import { PositionPanel } from "./PositionPanel";
@@ -259,7 +259,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const kinds = (
     <fieldset className="kind-switch">
       <legend className="sr-only">{sc.type}</legend>
-      <Choice tiles name="kind" ids={KINDS} value={kind} label={(id) => sc.types[id]} icon={(id) => <KindIcon kind={id} />} onPick={pickKind} />
+      <Choice tiles name="kind" ids={kind === "wallpaper" ? KINDS : OFFERED_KINDS} value={kind} label={(id) => sc.types[id]} icon={(id) => <KindIcon kind={id} />} onPick={pickKind} />
     </fieldset>
   );
   // the pieces on the wall show in step 1, to pick or add one, and in step 2, to pick the one to move

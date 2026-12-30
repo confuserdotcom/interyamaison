@@ -6,7 +6,7 @@ import { advisorOffFor } from "@/lib/ai/offline";
 import { schemaFailed } from "@/lib/ai/stop";
 import { getBusiness } from "@/lib/businessFacts";
 import { fromQuery, toQuery } from "@/lib/mirror";
-import { CATEGORIES, onQuote } from "@/lib/shop/catalog";
+import { SHOWN_CATEGORIES, onQuote } from "@/lib/shop/catalog";
 import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 import { lowestPrice, priceFor } from "@/lib/shop/pricing";
@@ -27,7 +27,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
     input_schema: {
       type: "object",
       properties: {
-        category: { type: "string", enum: ["any", ...CATEGORIES.map((c) => c.id)], description: "Product family, or any." },
+        category: { type: "string", enum: ["any", ...SHOWN_CATEGORIES.map((c) => c.id)], description: "Product family, or any." },
         room: { type: "string", description: "Room slug if known: salle-de-bain, entree, salon, chambre, bureau, salon-de-coiffure, commerces; or any." },
         max_price: { type: "number", description: "Budget ceiling in dirhams; 0 for no limit." },
         words: { type: "string", description: "Free words to match in names and descriptions, or empty." },
@@ -44,7 +44,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
       type: "object",
       properties: {
         type: { type: "string", enum: ["mirror", "neon", "art", "wood", "wallpaper"] },
-        query: { type: "string", description: "Studio settings as URL query. mirror: s=arch|round|rect|oval|capsule|organic|wavy|sun&w=<cm>&h=<cm>&f=brass|oak|walnut|black|none&g=clear|bronze|smoked&l=none|back|front&fog=1&b=1. neon: text=<words>&font=script|signature|loop|romance|retro|natural|sans|serif|arabic|ruqaa&fx=steady|pulse|glitter|flicker|fade|write&color=warm|white|pink|red|blue|green|purple|amber|yellow|orange|turquoise|rgb or 6 hex digits (no #)&c2=<a second colour for the lines after the first, same values but not rgb; only with a line break in text>&icon=heart|moon|star|bolt|crescent (a shape beside the words)&ia=start (the shape before the words; after by default)&w=<cm>&backing=clear|black|cut. art: w=<cm>&h=<cm>&frame=none|black|oak|brass|white. wood: style=slats|screen|panel&wood=oak|walnut|black|white&w=<cm>&h=<cm>&led=1. wallpaper: pattern=arches|zellige|stripes|palms|plain|custom&color=terracotta|sage|sand|green|blue|blush&area=<m2>." },
+        query: { type: "string", description: "Studio settings as URL query. mirror: s=arch|round|rect|oval|capsule|organic|wavy|sun&w=<cm>&h=<cm>&f=brass|silver|black|none&g=clear|bronze|smoked&l=none|back|front&b=1. neon: text=<words>&font=script|signature|loop|romance|retro|natural|sans|serif|arabic|ruqaa&fx=steady|pulse|glitter|flicker|fade|write&color=warm|white|pink|red|blue|green|purple|amber|yellow|orange|turquoise|rgb or 6 hex digits (no #)&c2=<a second colour for the lines after the first, same values but not rgb; only with a line break in text>&icon=heart|moon|star|bolt|crescent (a shape beside the words)&ia=start (the shape before the words; after by default)&w=<cm>&backing=clear|black|cut. art: w=<cm>&h=<cm>&frame=none|black|oak|brass|white. wood: style=slats|screen|panel&wood=oak|walnut|black|white&w=<cm>&h=<cm>&led=1. wallpaper: pattern=arches|zellige|stripes|palms|plain|custom&color=terracotta|sage|sand|green|blue|blush&area=<m2>." },
       },
       required: ["type", "query"],
       additionalProperties: false,

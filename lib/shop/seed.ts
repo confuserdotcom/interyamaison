@@ -5,18 +5,18 @@
 import { RGB, tube } from "@/lib/neon/spectrum";
 import { type Finish, type Product, type Variant, NEON_RGB_DELTA } from "./catalog";
 import { FRESH } from "./fresh";
+import { cladPrice, mirrorPrice } from "./pricing";
 import { ATELIER_PRODUCTS } from "./seedAtelier";
 
 /** a product's pictures (fresh.ts) */
 const pictures = (slug: string) => [...FRESH[slug]];
 
 const v = (id: string, fr: string, en: string, price: number, dfr: string, den = dfr): Variant => ({ id, label: { fr, en }, price, dims: { fr: dfr, en: den } });
-const FR = { brass: "Laiton brossé", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" };
+// the thin strip round a mirror comes in three colours (the owner, 2026-12-30)
 const frames: Finish[] = [
-  { id: "brass", label: { fr: FR.brass, en: "Brushed brass" }, swatch: "#a8865a" },
-  { id: "oak", label: { fr: FR.oak, en: "Light oak" }, swatch: "#c9a77c" },
-  { id: "walnut", label: { fr: FR.walnut, en: "Walnut" }, swatch: "#7a5238", delta: 150 },
-  { id: "black", label: { fr: FR.black, en: "Matt black" }, swatch: "#2b2420" },
+  { id: "brass", label: { fr: "Doré", en: "Gold" }, swatch: "#a8865a" },
+  { id: "silver", label: { fr: "Argenté", en: "Silver" }, swatch: "#c3c7cb" },
+  { id: "black", label: { fr: "Noir", en: "Black" }, swatch: "#2b2420" },
 ];
 // the neon presets shown first on a product; any other tube or colour can still be picked (finishOf)
 const neonFinish = (id: string, delta?: number): Finish =>
@@ -27,25 +27,18 @@ export const SEED_PRODUCTS: Product[] = [
   {
     slug: "miroir-organique-laiton", category: "miroirs", name: "Sable", kind: { fr: "Miroir organique", en: "Organic mirror" },
     collection: { fr: "Collection Galets", en: "Pebble collection" },
-    variants: [v("60x90", "60 × 90 cm", "60 × 90 cm", 1890, "60 × 90 cm, 9 kg"), v("80x120", "80 × 120 cm", "80 × 120 cm", 2790, "80 × 120 cm, 15 kg"), v("100x160", "100 × 160 cm", "100 × 160 cm", 3990, "100 × 160 cm, 25 kg")],
+    variants: [v("60x90", "60 × 90 cm", "60 × 90 cm", mirrorPrice(60, 90), "60 × 90 cm, 9 kg"), v("80x120", "80 × 120 cm", "80 × 120 cm", mirrorPrice(80, 120), "80 × 120 cm, 15 kg"), v("100x160", "100 × 160 cm", "100 × 160 cm", mirrorPrice(100, 160), "100 × 160 cm, 25 kg")],
     finishes: frames,
     images: pictures("miroir-organique-laiton"),
-    description: { fr: "Une forme de galet poli, un fin cadre en laiton brossé. Le verre de 5 mm est coupé et biseauté à l’atelier, le cadre est monté à la main.", en: "A polished-pebble outline with a thin brushed-brass frame. The 5 mm glass is cut and bevelled in the atelier, the frame is fitted by hand." },
-    materials: [{ fr: "Verre argenté 5 mm, sans plomb", en: "5 mm lead-free silvered glass" }, { fr: "Cadre aluminium finition laiton brossé", en: "Aluminium frame, brushed-brass finish" }, { fr: "Fixation murale invisible incluse", en: "Hidden wall fixing included" }],
-    leadDays: [5, 8], madeToOrder: true, config: { type: "mirror", query: "r=hall&s=organic&w=80&h=120&f=brass" }, rooms: ["entree", "chambre", "bureau"], featured: true, fragile: true,
+    description: { fr: "Une forme de galet poli, bordée d’une fine bande dorée, argentée ou noire. Le verre de 5 mm est coupé et biseauté à l’atelier, la bande est posée à la main.", en: "A polished-pebble outline edged with a thin gold, silver or black strip. The 5 mm glass is cut and bevelled in the atelier, the strip is fitted by hand." },
+    materials: [{ fr: "Verre argenté 5 mm, sans plomb", en: "5 mm lead-free silvered glass" }, { fr: "Bande décorative de 1 cm : dorée, argentée ou noire", en: "1 cm decorative strip: gold, silver or black" }, { fr: "Fixation murale invisible incluse", en: "Hidden wall fixing included" }],
+    leadDays: [5, 8], madeToOrder: true, config: { type: "mirror", query: "r=hall&s=organic&w=80&h=120&f=brass&t=thin" }, rooms: ["entree", "chambre", "bureau"], featured: true, fragile: true,
   },
   {
     slug: "miroir-rond-led", category: "miroirs", name: "Lune", kind: { fr: "Miroir rond rétroéclairé", en: "Round backlit mirror" },
     collection: { fr: "Salle de bain", en: "Bathroom" },
-    variants: [v("60", "Ø 60 cm", "Ø 60 cm", 1490, "Ø 60 cm, 6 kg"), v("80", "Ø 80 cm", "Ø 80 cm", 2190, "Ø 80 cm, 10 kg"), v("100", "Ø 100 cm", "Ø 100 cm", 2990, "Ø 100 cm, 15 kg")],
+    variants: [v("60", "Ø 60 cm", "Ø 60 cm", mirrorPrice(60, 60, true), "Ø 60 cm, 6 kg"), v("80", "Ø 80 cm", "Ø 80 cm", mirrorPrice(80, 80, true), "Ø 80 cm, 10 kg"), v("100", "Ø 100 cm", "Ø 100 cm", mirrorPrice(100, 100, true), "Ø 100 cm, 15 kg")],
     finishes: [{ id: "warm", label: { fr: "LED blanc chaud", en: "Warm white LED" }, swatch: "#ffd49a" }, { id: "neutral", label: { fr: "LED neutre", en: "Neutral LED" }, swatch: "#fff0dc" }],
-    // test data (CON-165): anti-fog as an option group, and one example rule to show how rules work.
-    // The atelier's real answer replaces both through catalogue/choices.csv and rules.csv.
-    options: [{
-      id: "antifog", label: { fr: "Anti-buée", en: "Anti-fog" }, studio: "fog", looks: false,
-      values: [{ id: "no", label: { fr: "Sans", en: "Without" }, studio: null }, { id: "yes", label: { fr: "Avec anti-buée", en: "With anti-fog" }, delta: 450, studio: "1" }],
-    }],
-    rules: [{ if: { size: "60" }, not: { antifog: ["yes"] }, why: { fr: "L’anti-buée commence à Ø 80 cm.", en: "Anti-fog starts at Ø 80 cm." } }],
     images: pictures("miroir-rond-led"),
     description: { fr: "Un halo de lumière derrière le verre, un interrupteur tactile, une alimentation étanche. Pensé pour la salle de bain.", en: "A halo of light behind the glass, a touch switch and a sealed power supply. Made for bathrooms." },
     materials: [{ fr: "Verre argenté 5 mm", en: "5 mm silvered glass" }, { fr: "Ruban LED IP65, 24 V", en: "IP65 24 V LED strip" }, { fr: "Interrupteur tactile", en: "Touch switch" }],
@@ -53,7 +46,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     slug: "miroir-capsule-led", category: "miroirs", name: "Capsule", kind: { fr: "Miroir capsule LED", en: "LED capsule mirror" },
-    variants: [v("50x90", "50 × 90 cm", "50 × 90 cm", 1690, "50 × 90 cm"), v("60x120", "60 × 120 cm", "60 × 120 cm", 2390, "60 × 120 cm")],
+    variants: [v("50x90", "50 × 90 cm", "50 × 90 cm", mirrorPrice(50, 90, true), "50 × 90 cm"), v("60x120", "60 × 120 cm", "60 × 120 cm", mirrorPrice(60, 120, true), "60 × 120 cm")],
     images: pictures("miroir-capsule-led"),
     description: { fr: "Une capsule allongée qui grandit la pièce, rétroéclairée en blanc chaud.", en: "A tall capsule that makes the room feel bigger, warm-white backlit." },
     materials: [{ fr: "Verre argenté 5 mm", en: "5 mm silvered glass" }, { fr: "LED IP65", en: "IP65 LED" }],
@@ -61,12 +54,12 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     slug: "miroir-ondule-sur-pied", category: "miroirs", name: "Vague", kind: { fr: "Miroir ondulé sur pied", en: "Wavy floor mirror" },
-    variants: [v("70x170", "70 × 170 cm", "70 × 170 cm", 3290, "70 × 170 cm, 28 kg")],
+    variants: [v("70x170", "70 × 170 cm", "70 × 170 cm", mirrorPrice(70, 170), "70 × 170 cm, 28 kg")],
     finishes: frames,
     images: pictures("miroir-ondule-sur-pied"),
     description: { fr: "Un grand miroir aux bords ondulés, posé contre le mur ou fixé.", en: "A tall wavy-edged mirror, leaning on the wall or fixed." },
     materials: [{ fr: "Verre 5 mm", en: "5 mm glass" }, { fr: "Dos en MDF hydrofuge", en: "Moisture-resistant MDF back" }],
-    leadDays: [6, 10], madeToOrder: true, config: { type: "mirror", query: "r=bedroom&s=wavy&w=70&h=170&m=floor&f=oak" }, rooms: ["chambre", "entree"], fragile: true,
+    leadDays: [6, 10], madeToOrder: true, config: { type: "mirror", query: "r=bedroom&s=wavy&w=70&h=170&m=floor&f=brass&t=thin" }, rooms: ["chambre", "entree"], fragile: true,
   },
   {
     slug: "neon-salam", category: "neons", name: "Salam", kind: { fr: "Néon LED", en: "LED neon" },
@@ -89,12 +82,12 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     slug: "tasseaux-chene", category: "bois", name: "Atlas", kind: { fr: "Panneau à tasseaux", en: "Slat panel" },
-    variants: [v("60x240", "60 × 240 cm", "60 × 240 cm", 1190, "60 × 240 cm, 1,44 m²", "60 × 240 cm, 1.44 m²"), v("120x240", "120 × 240 cm", "120 × 240 cm", 2190, "120 × 240 cm, 2,88 m²", "120 × 240 cm, 2.88 m²")],
-    finishes: [{ id: "oak", label: { fr: "Chêne", en: "Oak" }, swatch: "#c9a77c" }, { id: "walnut", label: { fr: "Noyer", en: "Walnut" }, swatch: "#7a5238", delta: 200 }, { id: "black", label: { fr: "Noir", en: "Black" }, swatch: "#2b2420" }],
+    variants: [...[120, 200, 300].map((w) => v(`${w}x280`, `${w} × 280 cm`, `${w} × 280 cm`, cladPrice(w, 280), `${w} × 280 cm, pose comprise`, `${w} × 280 cm, fitting included`))],
+    finishes: [{ id: "oak", label: { fr: "Chêne", en: "Oak" }, swatch: "#c9a77c" }, { id: "walnut", label: { fr: "Noyer", en: "Walnut" }, swatch: "#7a5238" }, { id: "black", label: { fr: "Noir", en: "Black" }, swatch: "#2b2420" }],
     images: pictures("tasseaux-chene"),
     description: { fr: "Des tasseaux plaqués bois sur un feutre acoustique noir. Ils réchauffent un mur et calment l’écho.", en: "Wood-veneer slats on black acoustic felt. They warm a wall and soften echo." },
     materials: [{ fr: "MDF plaqué bois véritable", en: "Real wood-veneer MDF" }, { fr: "Feutre acoustique PET 9 mm", en: "9 mm PET acoustic felt" }],
-    leadDays: [4, 7], madeToOrder: false, config: { type: "wood", query: "style=slats&wood=oak&w=120&h=240" }, rooms: ["salon", "chambre", "bureau"], featured: true,
+    leadDays: [4, 7], madeToOrder: true, config: { type: "wood", query: "style=slats&wood=oak&w=120&h=280" }, rooms: ["salon", "chambre", "bureau"], featured: true,
   },
   {
     slug: "claustra-moucharabieh", category: "bois", name: "Moucharabieh", kind: { fr: "Claustra découpé CNC", en: "CNC-cut screen" },

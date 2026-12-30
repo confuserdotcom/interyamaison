@@ -6,7 +6,7 @@
 // Two promotions, written to the LOCAL database by `seed` BEFORE `npm run build`, so the built
 // (cached) pages carry them, as they would in production:
 //   RUNNING  −15 % on the Moucharabieh claustra, until 2040
-//   ENDING   −20 % on wallpaper, until 8 January 2031 (it ends first, so the banner speaks of it)
+//   ENDING   −20 % on paintings, until 8 January 2031 (it ends first, so the banner speaks of it)
 // The browser's clock is then moved with a script that runs before the page's own, so the same
 // cached page is checked after one promotion ended and after both ended, without a rebuild.
 // A promotion that starts later is not in the page at all (visitors only read running ones, so
@@ -24,7 +24,7 @@ const RUNNING = "0e2e0000-0000-4000-8000-000000000081";
 const ENDING = "0e2e0000-0000-4000-8000-000000000082";
 const PIECE = "claustra-moucharabieh";
 const MIRROR = "miroir-organique-laiton";
-const PAPER = "papier-peint-arches";
+const PAINTING = "tableau-medina";
 const BETWEEN = Date.parse("2035-06-01T12:00:00Z");
 const AFTER = Date.parse("2040-06-01T12:00:00Z");
 
@@ -40,7 +40,7 @@ const [arg, W = "1440", H = "900"] = process.argv.slice(2);
 if (arg === "seed" || arg === "off") {
   const rows = [
     { id: RUNNING, name: "Test e2e claustra", scope: "products", categories: [], products: [PIECE], kind: "percent", value: 15, starts_at: "2026-01-01T00:00:00Z", ends_at: "2040-01-01T00:00:00Z" },
-    { id: ENDING, name: "Test e2e papier peint", scope: "categories", categories: ["papier-peint"], products: [], kind: "percent", value: 20, starts_at: "2026-01-01T00:00:00Z", ends_at: "2031-01-08T23:00:00Z" },
+    { id: ENDING, name: "Test e2e tableaux", scope: "categories", categories: ["tableaux"], products: [], kind: "percent", value: 20, starts_at: "2026-01-01T00:00:00Z", ends_at: "2031-01-08T23:00:00Z" },
   ].map((r) => ({ ...r, active: arg === "seed" }));
   const sb = await db();
   // the checks expect only these two: other test promotions left in the local database are switched off
@@ -81,7 +81,7 @@ await b.go(`${base}/fr/produit/${MIRROR}`);
 await b.ev("localStorage.removeItem('interya-cart-v1')");
 check(!(await deal(".buy-price-wrap")), `${tag}: a piece without a promotion is at list price (${await sr(".buy-price-wrap")})`);
 check(await banner() === ENDING, `${tag}: the banner speaks of the promotion that ends first`);
-check(/−20 % sur le papier peint, jusqu’au 8 janvier/.test(await b.ev("document.querySelector('.promo-banner')?.textContent ?? ''")), `${tag}: the banner says what, on what, until when, in French`);
+check(/−20 % sur les tableaux, jusqu’au 8 janvier/.test(await b.ev("document.querySelector('.promo-banner')?.textContent ?? ''")), `${tag}: the banner says what, on what, until when, in French`);
 
 await b.go(`${base}/fr/produit/${PIECE}`);
 const pdp = await sr(".buy-price-wrap");
@@ -108,12 +108,12 @@ if (link) {
 
 await b.go(`${base}/fr/catalogue`);
 check(await deal(`.pcard[href$="/produit/${PIECE}"]`), `${tag}: the catalogue card shows the promotion`);
-check(await deal(`.pcard[href$="/produit/${PAPER}"]`), `${tag}: a wallpaper card shows the family promotion`);
+check(await deal(`.pcard[href$="/produit/${PAINTING}"]`), `${tag}: a painting card shows the family promotion`);
 check(!(await deal(`.pcard[href$="/produit/${MIRROR}"]`)), `${tag}: a card without a promotion shows its list price only`);
 
 await b.go(`${base}/en/produit/${PIECE}`);
 check(/^was [\d,]+\sDH, now [\d,]+\sDH$/.test(await sr(".buy-price-wrap")), `${tag}: English readers hear "was X, now Y"`);
-check(/20% off wallpaper, until 8 January/.test(await b.ev("document.querySelector('.promo-banner')?.textContent ?? ''")), `${tag}: the banner speaks English`);
+check(/20% off art, until 8 January/.test(await b.ev("document.querySelector('.promo-banner')?.textContent ?? ''")), `${tag}: the banner speaks English`);
 
 // the cart, the checkout, the order the server stores, and the WhatsApp message
 await b.go(`${base}/fr/produit/${PIECE}`);
@@ -141,18 +141,18 @@ check(/^INT-[2-9A-HJ-NP-Z]{10}$/.test(ref), `${tag}: the order went through (${r
 const wa = await b.ev("decodeURIComponent(document.querySelector('.done-wa a')?.href ?? '')");
 check(/au lieu de [\d\s]+\sDH, promotion « Test e2e claustra »/.test(wa), `${tag}: the WhatsApp message names the old price and the promotion`);
 
-// ---- the same cached pages once the wallpaper promotion ended: it goes, the other stays
+// ---- the same cached pages once the paintings promotion ended: it goes, the other stays
 await clock(BETWEEN);
-await b.go(`${base}/fr/produit/${PAPER}`);
+await b.go(`${base}/fr/produit/${PAINTING}`);
 await b.wait("document.querySelector('.promo-banner')?.dataset.promo !== " + JSON.stringify(ENDING));
-check(!(await deal(".buy-price-wrap")), `${tag}: wallpaper is back at list price when its promotion ends (cached page)`);
+check(!(await deal(".buy-price-wrap")), `${tag}: a painting is back at list price when its promotion ends (cached page)`);
 check(await banner() === RUNNING, `${tag}: the banner moves on to the promotion still running`);
 await b.go(`${base}/fr/produit/${PIECE}`);
 check(await sr(".buy-price-wrap") === pdp, `${tag}: the claustra keeps its promotion`);
 
 // ---- after both ended: list prices everywhere, no banner, and the struck price was the list price
 await clock(AFTER);
-for (const path of [`/fr/produit/${PAPER}`, "/fr/catalogue", "/en/catalogue", `/fr/produit/${PIECE}`]) {
+for (const path of [`/fr/produit/${PAINTING}`, "/fr/catalogue", "/en/catalogue", `/fr/produit/${PIECE}`]) {
   await b.go(base + path);
   await sleep(300);
   check(await banner() === null && !(await b.ev("!!document.querySelector('.price--deal')")), `${tag}: ${path}: no banner and list prices once the promotions ended`);

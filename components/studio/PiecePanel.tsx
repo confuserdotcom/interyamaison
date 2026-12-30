@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { DAY_HOUR, EVENING_HOUR, daylight } from "@/lib/daylight";
 import {
-  LIMITS, PANEL, type StudioOutlineId, fillIds, frameOutline, glassSize, hasPanel, isRound, isSquareOutline, sizeLimits, studioOutlineIds,
-  thicknessIds, toneIds, withOutline,
+  LIMITS, isRound, sizeLimits, toneIds,
 } from "@/lib/mirror";
 import { STEP, WORKS, type Wall, choose, finishColour, finishes, lights, offered, wallWords, why } from "@/lib/boiserie";
 import { widthRange } from "@/lib/customOutline";
@@ -41,15 +40,13 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
   const s = t.studio;
   const pl = PL[lang];
   const { piece, setPiece, spec, set, view, show, setClose } = st;
-  // with a frame of its own outline (CON-71) the size is the panel's: one slider when it is as tall as wide
-  const panel = hasPanel(spec);
-  const round = panel ? isSquareOutline(spec.fo) : isRound(spec.shape);
+  const round = isRound(spec.shape);
   // "Votre dessin" picked before any design exists: the import and the draw pad show
   const [ownOpen, setOwnOpen] = useState(false);
   // a mirror no wider or taller than this wall leaves room for
   const fit = sizeLimits(spec);
   // the visitor's own design: the widths it can be made at
-  const designWidths = !panel && spec.shape === "custom" && spec.custom ? widthRange(spec.custom, fit) : null;
+  const designWidths = spec.shape === "custom" && spec.custom ? widthRange(spec.custom, fit) : null;
 
   if (piece?.kind === "neon") {
     return (
@@ -202,11 +199,10 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
             </>
           ) : (
             <>
-              <Slider label={round ? (panel && spec.fo === "square" ? s.width : s.diameterLabel) : s.width} value={spec.width} min={fit.width[0]} max={fit.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
+              <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={fit.width[0]} max={fit.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
               {!round && <Slider label={s.height} value={spec.height} min={fit.height[0]} max={fit.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
             </>
           )}
-          {panel && <GlassNote spec={spec} lang={lang} />}
           {!round && (
             <button
               type="button" className="text-btn"
@@ -235,59 +231,25 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
       <Section title={s.groups.finish}>
         <Fold
           id="frame" title={t.config.frame} zoom onZoom={setClose} swatch={spec.frame === "none" ? undefined : SWATCH[spec.frame]}
-          value={spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLocaleLowerCase(lang)}`}
+          value={spec.frame === "none" ? s.noFrame : t.config.frames[spec.frame]}
         >
           <Choice
             tiles name="frame" ids={allowed("frame", off)} value={spec.frame} swatch={(id) => SWATCH[id]}
-            label={(id) => (id === "none" ? s.noFrame : t.config.frames[id])} onPick={(frame) => set({ frame })}
+            label={(id) => (id === "none" ? s.noFrame : t.config.frames[id])} onPick={(frame) => set({ frame, thickness: "thin" })}
           />
-          {spec.frame !== "none" && (
-            <>
-              <fieldset>
-                <legend>{s.thickness}</legend>
-                <Choice name="thickness" ids={thicknessIds} value={spec.thickness} label={(id) => s.thicknesses[id]} onPick={(thickness) => set({ thickness })} />
-              </fieldset>
-              <div className="chips"><Toggle on={spec.double} label={s.double} onChange={(double) => set({ double })} /></div>
-            </>
-          )}
         </Fold>
-        {spec.frame !== "none" && (
-          <Fold id="outline" title={s.outline} value={s.outlines[spec.fo]} zoom onZoom={setClose}>
-            <Choice
-              tiles name="outline" ids={studioOutlineIds} value={spec.fo} label={(id) => s.outlines[id]} icon={(id) => <OutlineIcon fo={id} />}
-              // the glass keeps its size: the piece grows by the panel, or shrinks back to the glass
-              onPick={(fo) => set(withOutline(spec, fo))}
-            />
-            {panel ? (
-              <Slider
-                label={s.panelMargin} value={spec.pm} step={PANEL.step} min={PANEL.margin[0]}
-                max={Math.max(PANEL.margin[0], Math.min(PANEL.margin[1], Math.floor((Math.min(spec.width, spec.height) - PANEL.minGlass) / 2 / PANEL.step) * PANEL.step))}
-                onChange={(pm) => set({ pm })}
-              />
-            ) : <small className="studio-note">{s.outlineHint}</small>}
-            {/* frame extras (CON-84): what fills the panel, the glass raised on it */}
-            {panel && (
-              <fieldset>
-                <legend>{s.fill}</legend>
-                <Choice name="fill" ids={fillIds} value={spec.fill} label={(id) => s.fills[id]} onPick={(fill) => set({ fill })} />
-              </fieldset>
-            )}
-            {panel && spec.fill === "panel" && <div className="chips"><Toggle on={spec.raised} label={s.raised} onChange={(raised) => set({ raised })} /></div>}
-          </Fold>
-        )}
         <Fold id="glass" title={t.config.glass} value={[t.config.glasses[spec.glass], ...(spec.bevel ? [s.bevel.toLocaleLowerCase(lang)] : [])].join(", ")} swatch={SWATCH[spec.glass]} zoom onZoom={setClose}>
           <Choice tiles name="glass" ids={allowed("glass", off)} value={spec.glass} label={(id) => t.config.glasses[id]} swatch={(id) => SWATCH[id]} onPick={(glass) => set({ glass })} />
           <div className="chips">
             <Toggle on={spec.bevel} label={s.bevel} onChange={(bevel) => set({ bevel })} />
-            <Toggle on={spec.antifog} label={t.config.fog} onChange={(antifog) => set({ antifog })} />
             <Toggle on={view.steam} label={s.steam} onChange={(steam) => show({ steam })} />
           </div>
         </Fold>
       </Section>
 
       <Section title={s.groups.light}>
-        <Fold id="light" title={t.config.led} value={spec.led === "none" ? s.leds.none : `${(panel ? s.ledsPanel : s.leds)[spec.led]}, ${s.tones[spec.tone].toLocaleLowerCase(lang)}`} swatch={spec.led === "none" ? undefined : SWATCH[spec.tone]} zoom onZoom={setClose}>
-          <Choice tiles name="led" ids={allowed("led", off)} value={spec.led} label={(id) => (panel ? s.ledsPanel : s.leds)[id]} icon={(id) => <LedGlyph id={id} />} onPick={(led) => set({ led })} />
+        <Fold id="light" title={t.config.led} value={spec.led === "none" ? s.leds.none : `${s.leds[spec.led]}, ${s.tones[spec.tone].toLocaleLowerCase(lang)}`} swatch={spec.led === "none" ? undefined : SWATCH[spec.tone]} zoom onZoom={setClose}>
+          <Choice tiles name="led" ids={allowed("led", off)} value={spec.led} label={(id) => s.leds[id]} icon={(id) => <LedGlyph id={id} />} onPick={(led) => set({ led })} />
           {spec.led !== "none" && (
             <fieldset>
               <legend>{s.tone}</legend>
@@ -324,24 +286,3 @@ function PaperPanel({ lang, st, piece }: { lang: Locale; st: StudioState; piece:
   );
 }
 
-/** the glass's own size inside its panel, for the visitor to see what the margin leaves */
-function GlassNote({ spec, lang }: { spec: StudioState["spec"]; lang: Locale }) {
-  const s = dicts[lang].studio;
-  const g = glassSize(spec), w = Math.round(g.w), h = Math.round(g.h);
-  return <p className="custom-height">{s.glassSize} : {isRound(spec.shape) ? s.diameter(w) : s.size(w, h)}</p>;
-}
-
-/** a frame outline drawn small, for its chip; "follow" shows a frame hugging a round glass */
-function OutlineIcon({ fo }: { fo: StudioOutlineId }) {
-  const pts = fo === "follow" ? frameOutline("round", 100, 100, 32) : frameOutline(fo, 100, fo === "arch" || fo === "oval" || fo === "organic" ? 130 : fo === "rect" || fo === "rounded" ? 120 : 100, 32);
-  const k = 7 / Math.max(...pts.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
-  // the server and the browser can differ in a sine's last bit: snapped to a micron first, a point on a
-  // rounding edge prints the same on both, or the page reports a hydration mismatch
-  const at = (v: number) => (Math.round(v * 1e6) / 1e6).toFixed(1);
-  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${at(9 + x * k)} ${at(9 - y * k)}`).join(" ") + "Z";
-  return (
-    <svg className="tile-pic"  viewBox="0 0 18 18" aria-hidden="true" focusable="false">
-      <path d={d} fill={fo === "follow" ? "none" : "currentColor"} fillOpacity={0.18} stroke="currentColor" strokeWidth={1.3} />
-    </svg>
-  );
-}

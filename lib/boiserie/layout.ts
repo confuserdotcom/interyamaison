@@ -1,4 +1,5 @@
 import { type Panel, WORKS, type Storage, type Wall } from "./options";
+import { isFree, itemsOf, screenOf } from "./items";
 import { holds } from "./rules";
 
 /**
@@ -10,7 +11,7 @@ export type FrontKind = "door" | "slide" | "glass" | "mirrored" | "drawer";
 /** something that opens. `side`: the hinge of a door, or the way a panel slides */
 export type Front = Rect & { id: string; kind: FrontKind; side: "left" | "right"; inside: "shelves" | "rail" | "empty" };
 /** an open part: a niche or a bay of shelves */
-export type Bay = Rect & { shelves: number; rail?: boolean; lit: boolean };
+export type Bay = Rect & { shelves: number; rail?: boolean; lit: boolean; glass?: boolean; /** its number among the pieces the visitor moves */ item?: number };
 export type PropKind = "tv" | "mirror" | "bed" | "chair" | "basin" | "hood" | "vase" | "books";
 export type Prop = Rect & { kind: PropKind };
 export type Layout = {
@@ -23,6 +24,8 @@ export type Layout = {
   fronts: Front[]; bays: Bay[]; props: Prop[];
   /** the undersides that glow */
   under: Rect[];
+  /** vertical strips between the slats */
+  lines: Rect[];
 };
 
 /** the style the doors and drawers wear: plain in front of a slatted wall, where slats on slats could not be told apart (CON-457) */
@@ -33,7 +36,7 @@ const FRONT: Partial<Record<Storage, FrontKind>> = { doors: "door", slides: "sli
 
 export function layout(w: Wall): Layout {
   const W = w.width, H = w.height, has = (s: Storage) => w.storage.includes(s);
-  const out: Layout = { w: W, h: H, view: Math.max(265, H + 15), panel: null, bodies: [], boards: [], fronts: [], bays: [], props: [], under: [] };
+  const out: Layout = { w: W, h: H, view: Math.max(265, H + 15), panel: null, bodies: [], boards: [], fronts: [], bays: [], props: [], under: [], lines: [] };
   const litNiche = w.light.includes("niches");
   const kinds = w.storage.flatMap((s) => FRONT[s] ?? []);
   const open = has("shelves") || has("niches");
@@ -66,8 +69,18 @@ export function layout(w: Wall): Layout {
   const prop = (kind: PropKind, r: Rect) => { out.props.push({ kind, ...r }); };
   const middle = (width: number) => (W - width) / 2;
 
+  // the pieces a visitor can move: drawn from their own list, not from the kinds of storage
+  const free = isFree(w);
+  itemsOf(w).forEach((it, item) => {
+    const r = { x: it.x, y: it.y, w: it.w, h: it.h };
+    if (it.kind === "niche") { out.bays.push({ ...r, shelves: Math.max(0, Math.round(it.h / 38) - 1), rail: false, lit: it.led, glass: it.glass, item }); return; }
+    out.bodies.push(r);
+    out.under.push(r);
+    out.fronts.push({ id: `f${n++}`, kind: "drawer", side: "left", inside: "empty", ...r });
+  });
   if (WORKS[w.work].wall) out.panel = { x: 0, y: 0, w: W, h: w.panel === "dado" ? Math.min(110, H) : H };
-  const unit = holds(w) && WORKS[w.work].unit;
+  const unit = holds(w) && WORKS[w.work].unit && !(free && !kinds.some((k) => k !== "drawer"));
+  const niches = has("niches") && !free;
 
   switch (w.work) {
     case "entree": {
@@ -76,31 +89,33 @@ export function layout(w: Wall): Layout {
       if (w.mirror !== "none") prop("mirror", { x: W / 2, y: 152, w: 0, h: 0 });
       if (unit) {
         const u = { x: middle(Math.min(W * 0.72, 150)), y: 58, w: Math.min(W * 0.72, 150), h: 22 };
-        bank(u, kinds, 75, "empty", has("niches") && !room);
+        bank(u, kinds, 75, "empty", niches && !room);
         out.under.push(u);
-        prop("vase", { x: u.x + u.w * 0.07, y: u.y + u.h, w: 30, h: 53 });
       }
-      if (has("niches") && room) bay({ x: W - side + (side - 30) / 2, y: 95, w: 30, h: 110 }, 2);
+      const top = out.bodies[0];
+      if (top) prop("vase", { x: top.x + top.w * 0.07, y: top.y + top.h, w: Math.min(30, top.w * 0.3), h: Math.min(53, H - top.y - top.h) });
+      if (niches && room) bay({ x: W - side + (side - 30) / 2, y: 95, w: 30, h: 110 }, 2);
       if (has("shelves")) for (const y of [118, 152, 186]) out.boards.push({ x: room ? (side - 32) / 2 : 4, y, w: room ? 32 : Math.min(20, W * 0.16), h: 2.5 });
       break;
     }
     case "tv": {
-      const tw = Math.min(146, W * 0.7), side = (W - tw) / 2, room = side >= 48;
-      prop("tv", { x: middle(tw), y: 88, w: tw, h: tw * 0.57 });
+      const tv = screenOf(w), side = (W - tv.w) / 2, room = side >= 48;
+      prop("tv", tv);
       if (unit) {
         const u = { x: W * 0.08, y: 20, w: W * 0.84, h: 36 };
-        bank(u, kinds, 70, "empty", has("niches") && !room);
+        bank(u, kinds, 70, "empty", niches && !room);
         out.under.push(u);
-        prop("books", { x: u.x + u.w * 0.86, y: u.y + u.h, w: 24, h: 9 });
       }
-      if (has("niches") && room) bay({ x: W - side + (side - 34) / 2, y: 78, w: 34, h: 116 }, 2);
+      const top = out.bodies[0];
+      if (top) prop("books", { x: top.x + top.w * 0.7, y: top.y + top.h, w: 24, h: 9 });
+      if (niches && room) bay({ x: W - side + (side - 34) / 2, y: 78, w: 34, h: 116 }, 2);
       if (has("shelves")) for (const y of [92, 130, 168]) out.boards.push({ x: room ? (side - 40) / 2 : 3, y, w: room ? 40 : Math.max(8, side - 8), h: 2.5 });
       break;
     }
     case "mur": {
-      const both = has("niches") && has("shelves");
+      const both = niches && has("shelves");
       const top = Math.min(H - 30, 190), low = Math.max(30, top - 90);
-      if (has("niches")) { const r = both ? { x: W * 0.56, w: W * 0.36 } : { x: W * 0.12, w: W * 0.76 }; const c = Math.max(1, Math.round(r.w / 55)); for (let i = 0; i < c; i++) bay({ x: r.x + (i * r.w) / c + 4, y: low + 25, w: r.w / c - 8, h: Math.min(42, top - low - 25) }); }
+      if (niches) { const r = both ? { x: W * 0.56, w: W * 0.36 } : { x: W * 0.12, w: W * 0.76 }; const c = Math.max(1, Math.round(r.w / 55)); for (let i = 0; i < c; i++) bay({ x: r.x + (i * r.w) / c + 4, y: low + 25, w: r.w / c - 8, h: Math.min(42, top - low - 25) }); }
       if (has("shelves")) for (const y of [low, (low + top) / 2, top - 4]) out.boards.push({ x: W * (both ? 0.06 : 0.14), y, w: W * (both ? 0.42 : 0.72), h: 3 });
       break;
     }
@@ -198,10 +213,20 @@ export function layout(w: Wall): Layout {
       for (const [x, wide] of [[0, at], [at + hood, L - at - hood]] as const) bank({ x, y: 145, w: wide, h: H - 145 }, up, 55, "shelves", open);
       prop("hood", { x: at, y: 152, w: hood, h: H - 152 });
       out.under.push({ x: 0, y: 145, w: L, h: H - 145 });
-      if (tall) bank({ x: L, y: 8, w: tall, h: H - 8 }, up.filter((k) => k !== "glass" && k !== "slide").length ? up.filter((k) => k !== "glass" && k !== "slide").slice(0, 1) : ["door"], 60);
+      if (tall) bank({ x: L, y: 8, w: tall, h: H - 8 }, up.filter((k) => k !== "glass" && k !== "slide").length ? up.filter((k) => k !== "glass" && k !== "slide").slice(0, 1) : [], 60);
       break;
     }
   }
   if (!w.light.includes("under")) out.under = [];
+  // one strip about every 60 cm, kept clear of what hangs on the wall
+  if (w.light.includes("slats") && out.panel) {
+    const p = out.panel, count = Math.max(2, Math.round(W / 60)), solid = [...out.bays, ...out.bodies, ...out.props.filter((o) => o.kind === "tv")];
+    for (let i = 0; i < count; i++) {
+      const x = ((i + 0.5) * W) / count - 0.6;
+      let foot = 0;
+      for (const b of solid.filter((b) => x + 1.2 > b.x && x < b.x + b.w).sort((a, b) => a.y - b.y)) { if (b.y - foot > 8) out.lines.push({ x, y: foot, w: 1.2, h: b.y - foot }); foot = Math.max(foot, b.y + b.h); }
+      if (p.h - foot > 8) out.lines.push({ x, y: foot, w: 1.2, h: p.h - foot });
+    }
+  }
   return out;
 }

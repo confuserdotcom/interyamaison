@@ -1,0 +1,4 @@
+/** The single pieces and the sets of 2026-12-30 (CON-167). Their dark mode is read from each picture (scripts/photos/evening.mjs). */
+export const NEW_PIECES: readonly string[] = [
+  "mur-tv-complet", "entree-demi-lune-bois", "tiroir-suspendu", "niche-murale", "vitre-niche", "miroir-duo", "miroir-trio", "miroir-vagues-jumelles", "miroir-sur-support",
+];
