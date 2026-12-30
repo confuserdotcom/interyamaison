@@ -1,7 +1,7 @@
 import type { Why } from "./words";
-import { addItem, hasUnitFronts as hasFronts, isFree, refit } from "./items";
+import { addItem, follow, hasUnitFronts as hasFronts, isFree, itemsOf, refit } from "./items";
 import {
-  FAMILIES, SLIDE_MIN, START, START_LIGHTS, STEP, TV_RANGE, TV_START, WORKS, type Core, type Light, type Material, type MirrorShape, type Opening, type Panel, type Room, type Storage, type Wall, type Wood, type Work,
+  FAMILIES, MIRROR_CM, SLIDE_MIN, START, START_LIGHTS, STEP, TV_RANGE, TV_START, WORKS, type Core, type Light, type Material, type MirrorShape, type Opening, type Panel, type Room, type Storage, type Wall, type Wood, type Work,
   cores, familyOf, lights, materials, mirrorShapes, openings, panels, rooms, storages, woods, works, panelForTv, tvMin,
 } from "./options";
 
@@ -123,6 +123,8 @@ export function choose(before: Wall, patch: Partial<Wall>, off: WallOff = NO_WAL
     w.width = Math.max(w.width, tvMin(w.tv));
   }
   w.width = clamp(w.width, WORKS[w.work].width);
+  // an entrance is never narrower than the mirror it holds
+  if (w.work === "entree" && w.mirror !== "none") w.width = Math.max(w.width, Math.ceil(MIRROR_CM[w.mirror].w / 10) * 10 + 10);
   w.height = clamp(w.height, WORKS[w.work].height);
   one("room");
   one("panel");
@@ -136,7 +138,20 @@ export function choose(before: Wall, patch: Partial<Wall>, off: WallOff = NO_WAL
   one("opening");
   one("mirror");
   // the pieces placed by hand say what storage there is, and a storage ticked or cleared adds or takes its pieces
+  // a niche ticked on a TV wall is made for its screen, like one that is added
+  if (w.work === "tv" && before.work === "tv" && !w.items && "storage" in patch && w.storage.includes("niches") && !before.storage.includes("niches")) {
+    const bare = { ...w, storage: w.storage.filter((s) => s !== "niches") };
+    w.items = addItem(bare, itemsOf(bare), "niche");
+  }
   const byHand = isFree(w) && w.items !== null;
+  // only its size moved: the pieces follow from where they were last arranged, so none is lost to a size tried on the way
+  const resized = byHand && before.items !== null && before.work === w.work && Object.keys(patch).every((k) => k === "width" || k === "height" || k === "tv");
+  if (resized) {
+    w.from = before.from ?? { width: before.width, height: before.height, tv: before.tv, items: before.items! };
+    w.items = follow(w);
+    const kinds = new Set(w.from.items.map((i) => i.kind));
+    w.storage = [...new Set([...w.storage, ...(kinds.has("niche") ? ["niches" as const] : []), ...(kinds.has("drawer") ? ["drawers" as const] : [])])];
+  } else delete w.from;
   if (!byHand) w.items = null;
   else if ("items" in patch) {
     const kinds = new Set(w.items!.map((i) => i.kind));
@@ -152,7 +167,7 @@ export function choose(before: Wall, patch: Partial<Wall>, off: WallOff = NO_WAL
     if ("light" in patch) w.items = w.items.map((i) => (i.kind === "niche" ? { ...i, led: w.light.includes("niches") } : i));
     const fitted = refit(w);
     w.items = fitted.items;
-    if (fitted.lost && !moved.includes("storage")) moved.push("storage");
+    if ((fitted.lost || (resized && w.items.length < w.from!.items.length)) && !moved.includes("storage")) moved.push("storage");
     // ticked, and nothing of that kind on the wall yet
     if ("storage" in patch) for (const [s, kind] of [["drawers", "drawer"], ["niches", "niche"]] as const)
       if (w.storage.includes(s) && !w.items.some((i) => i.kind === kind) && !(kind === "drawer" && hasFronts(w))) w.items = addItem(w, w.items, kind) ?? w.items;

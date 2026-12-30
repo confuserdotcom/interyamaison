@@ -129,6 +129,8 @@ export type Wall = {
   tv: number | null;
   /** the niches and drawers where the visitor put them; null: where the atelier would */
   items: readonly Item[] | null;
+  /** the size the visitor last arranged those pieces at: they follow the wall from there, so a size tried and left changes nothing. Never in a link */
+  from?: { width: number; height: number; tv: number | null; items: readonly Item[] };
 };
 export const START: Wall = {
   work: "entree", room: "entree", panel: "slats", material: "veneer", wood: "walnut", core: "standard",

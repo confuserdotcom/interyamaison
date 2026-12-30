@@ -250,7 +250,7 @@ export function Composer({ lang, whatsapp, off, rates }: { lang: Locale; whatsap
           )}
           {tab === "storage" && (
             <>
-              {w.unit[wall.work] && <label className="cp-check"><input type="checkbox" checked={wall.unit} onChange={(e) => set({ unit: e.target.checked, ...(e.target.checked ? { storage: WORKS[wall.work].start } : {}) })} /><span>{w.unit[wall.work]}</span></label>}
+              {w.unit[wall.work] && <label className="cp-check"><input type="checkbox" checked={wall.unit} onChange={(e) => set({ unit: e.target.checked, ...(e.target.checked ? { storage: [...new Set([...wall.storage, ...WORKS[wall.work].start])] } : {}) })} /><span>{w.unit[wall.work]}</span></label>}
               {isFree(wall) && <Pieces wall={wall} lang={lang} picked={picked} onPick={setPicked} onItems={setItems} />}
               {isFree(wall)
                 ? fold("storage", t.extras, wall.storage.filter((x) => x !== "niches" && x !== "drawers").map((x) => w.storage[x]).join(", ") || t.nothing, pick("storage", fittings(wall, off).filter((x) => x !== "niches" && x !== "drawers"), w.storage, { many: true, legend: false }))
