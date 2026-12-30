@@ -17,7 +17,7 @@ import { ARTWORKS, ART_FRAME_HEX, type ArtSpec, type NeonSpec, PAPER_HEX, type P
  * drawn in its own box, from its top left corner. The colours are the materials', not the site's.
  */
 
-const FRAME: Record<string, string> = { brass: "#b08a4f", oak: "#c9a77c", walnut: "#7a5238", black: "#2b211c", none: "#b9c0c4" };
+const FRAME: Record<string, string> = { brass: "#b08a4f", silver: "#c3c7cb", oak: "#c9a77c", walnut: "#7a5238", black: "#2b211c", none: "#b9c0c4" };
 const GLASS: Record<string, [string, string]> = { clear: ["#f1f5f6", "#b9c6cb"], bronze: ["#ecd6bc", "#b58f68"], smoked: ["#c9c5c1", "#7d7772"] };
 const LED: Record<string, string> = { warm: "#ffc777", neutral: "#ffe9c4", cool: "#dcecff" };
 
@@ -176,6 +176,7 @@ function MadeWood({ p, h }: { p: WoodSpec; h: number }) {
       {wall.light.includes("top") && <rect x={2} y={-4} width={plan.w - 4} height={8} fill={LED.warm} filter={`url(#${id}l)`} />}
       {plan.panel && <rect {...box(plan.panel)} fill={f.fill} />}
       {plan.panel && wall.panel === "slats" && <rect {...box(plan.panel)} fill={`url(#${id}s)`} />}
+      {plan.lines.map((r, i) => <rect key={`l${i}`} {...box(r)} fill={LED.warm} />)}
       {plan.under.map((r, i) => <rect key={`u${i}`} {...box(r)} fill={LED.warm} filter={`url(#${id}l)`} />)}
       {plan.bodies.map((r, i) => <rect key={`b${i}`} {...box(r)} fill={f.fill} stroke="#000" strokeOpacity={0.3} strokeWidth={0.6} />)}
       {plan.bays.map((r, i) => {

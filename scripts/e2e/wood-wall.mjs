@@ -15,7 +15,7 @@ const message = `decodeURIComponent(${q(".cp-note a")}.href.split("text=")[1])`;
 
 const b = await open(+W, +H);
 const shot = async (n) => process.env.SHOTS_DIR && b.shot(join(process.env.SHOTS_DIR, `${W}-${n}.png`));
-const TAB = { work: "work", room: "work", panel: "style", material: "material", wood: "material", core: "material", storage: "storage", opening: "storage", mirror: "size", light: "size" };
+const TAB = { work: "work", room: "work", panel: "style", material: "material", wood: "material", core: "material", storage: "storage", opening: "storage", mirror: "size", light: "light" };
 const tab = async (t) => { await b.click(`#cp-tab-${t}`); await b.wait(`${q(`#cp-tab-${t}`)}.getAttribute("aria-selected") === "true"`); await sleep(500); };
 // a finer choice waits in a folded line, a finish in its family: open what holds it, as a visitor does
 const unfold = async (group, value) => {
@@ -47,7 +47,7 @@ check(await b.wait(UNLIT), `${tag}: the keyboard turns it off`);
 
 // a step wider than the phone makes it zoom out, and every press lands beside its choice
 const wide = [];
-for (const t of ["work", "style", "material", "storage", "size", "price"]) { await tab(t); const w = await b.ev("Math.max(innerWidth, document.documentElement.scrollWidth)"); if (w > +W) wide.push(`${t} ${w}`); }
+for (const t of ["work", "style", "material", "size", "storage", "light", "price"]) { await tab(t); const w = await b.ev("Math.max(innerWidth, document.documentElement.scrollWidth)"); if (w > +W) wide.push(`${t} ${w}`); }
 check(!wide.length, `${tag}: no step is wider than the screen (${wide.join(", ") || W})`);
 
 await pick("wood", "oak"); await pick("mirror", "arch"); await pick("panel", "frames");
@@ -75,6 +75,7 @@ await b.click(".ws-front");
 check(await b.wait(`${opened} === 1 && !(${leaf})`), `${tag}: a tap on a drawer opens it`);
 await b.ev(`${q(".ws-front")}.focus({ preventScroll: true }); true`); await b.key("Enter");
 check(await b.wait(`${opened} === 0`), `${tag}: a key closes it`);
+await pick("work", "commode");
 await b.click(".cp-openall");
 check(await b.wait(`${opened} === ${fronts} && ${fronts} > 1`), `${tag}: one button opens everything`);
 
@@ -115,14 +116,14 @@ await b.ev(`${q('.cp-tabs [aria-selected="true"]')}.focus({ preventScroll: true 
 check(await b.wait(`document.activeElement?.id === "cp-tab-work" && document.activeElement.getAttribute("aria-selected") === "true"`), `${tag}: the arrow keys move between the steps`);
 // one question at a time: what a step shows fits under the drawing, and every choice is one of its own taps away
 const steps = [];
-for (const t of ["work", "style", "material", "storage", "size"]) {
+for (const t of ["work", "style", "material", "size", "storage", "light"]) {
   await tab(t);
   const r = await b.ev(`(() => { const p = ${q(".cp-picks")}, seen = [...p.querySelectorAll(".cp-group, .cp-check, .cp-fold")].filter((e) => e.offsetParent && !e.parentElement.closest(".cp-fold")); return { rows: seen.length, h: Math.round(p.getBoundingClientRect().height), form: !!${q(".cp-form")}?.offsetParent }; })()`);
   if (r.rows > 4 || r.form || r.h > (+W < 700 ? 380 : 420)) steps.push(`${t}: ${JSON.stringify(r)}`);
 }
 check(!steps.length, `${tag}: each step asks little, and the form waits for the end ${steps.join(", ")}`);
 await tab("style"); await b.click(".cp-later");
-check(await b.wait(`!!${q(".cp-form")}.offsetParent && document.querySelectorAll(".cp-recap li").length === 5`).catch(() => false), `${tag}: the price is one tap from any step, with the choices read back`);
+check(await b.wait(`!!${q(".cp-form")}.offsetParent && document.querySelectorAll(".cp-recap li").length === 6`).catch(() => false), `${tag}: the price is one tap from any step, with the choices read back`);
 await sleep(500); await shot("prix");
 await b.fill('.cp-form input[name="name"]', "Test");
 await b.click(".cp-recap li:nth-child(2) button");

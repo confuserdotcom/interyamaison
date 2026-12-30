@@ -6,7 +6,7 @@ import { advisorOffFor } from "@/lib/ai/offline";
 import { schemaFailed } from "@/lib/ai/stop";
 import { getBusiness } from "@/lib/businessFacts";
 import { fromQuery, toQuery } from "@/lib/mirror";
-import { CATEGORIES, onQuote } from "@/lib/shop/catalog";
+import { SHOWN_CATEGORIES, onQuote } from "@/lib/shop/catalog";
 import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 import { lowestPrice, priceFor } from "@/lib/shop/pricing";
@@ -27,7 +27,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
     input_schema: {
       type: "object",
       properties: {
-        category: { type: "string", enum: ["any", ...CATEGORIES.map((c) => c.id)], description: "Product family, or any." },
+        category: { type: "string", enum: ["any", ...SHOWN_CATEGORIES.map((c) => c.id)], description: "Product family, or any." },
         room: { type: "string", description: "Room slug if known: salle-de-bain, entree, salon, chambre, bureau, salon-de-coiffure, commerces; or any." },
         max_price: { type: "number", description: "Budget ceiling in dirhams; 0 for no limit." },
         words: { type: "string", description: "Free words to match in names and descriptions, or empty." },

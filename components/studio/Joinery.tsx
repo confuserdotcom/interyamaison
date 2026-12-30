@@ -150,6 +150,7 @@ function build(w: Wall): Parts {
     if (!divider) (host ? out.wood : out.dark).push(block(b.x, b.y, z, b.w, b.h, host ? 1.6 : 2.6));
     for (let k = 1; k <= b.shelves; k++) out.wood.push(block(b.x, b.y + (k * b.h) / (b.shelves + 1), z, b.w, T, d - 1));
     if (b.rail) out.metal.push(block(b.x + T, b.y + b.h - 9, z + d / 2, b.w - 2 * T, 2, 2));
+    if (b.glass) out.glass.push(block(b.x + T, b.y + T, z + d - 0.8, b.w - 2 * T, b.h - 2 * T, 0.6));
     if (b.lit) for (let k = 0; k <= b.shelves; k++) out.lamp.push(block(b.x + 3, b.y + ((k + 1) * b.h) / (b.shelves + 1) - (k === b.shelves ? T + 0.8 : 0.8), z + d - 4, b.w - 6, 0.7, 1.2));
   }
   for (const b of plan.boards) {
@@ -175,6 +176,14 @@ function build(w: Wall): Parts {
       else out.metal.push(block(f.side === "left" ? f.x + f.w - 5 : f.x + 4, Math.min(f.y + f.h - 22, Math.max(f.y + 4, 95)), at + 2, 1.2, 18, 2.4));
     } else if (w.opening !== "push") out.dark.push(block(f.x + (w.opening === "grip" ? f.w / 2 - 6 : 0.5), f.y + f.h - 1.4, at + 0.6, w.opening === "grip" ? 12 : f.w - 1, 1.2, 1.6));
   });
+  // the strips on the wall itself: behind the panel they stand out by a finger, so the light shows round it
+  if (plan.panel && w.light.includes("edge")) {
+    const r = plan.panel, d = 0.8;
+    out.lamp.push(block(r.x - d, r.y, 0.4, d, r.h, 0.8), block(r.x + r.w, r.y, 0.4, d, r.h, 0.8), block(r.x - d, r.y + r.h, 0.4, r.w + 2 * d, d, 0.8));
+  }
+  for (const r of plan.lines) out.lamp.push(block(r.x, r.y, back + 1.6, r.w, r.h, 0.5));
+  if (w.light.includes("floor") && plan.panel) out.lamp.push(block(1, 0.4, back + 2.2, w.width - 2, 0.8, 0.7));
+  if (w.light.includes("tv")) for (const p of plan.props.filter((p) => p.kind === "tv")) out.lamp.push(block(p.x - 0.8, p.y - 0.8, back + 1.8, p.w + 1.6, p.h + 1.6, 0.6));
   for (const r of plan.under) out.lamp.push(block(r.x + 3, r.y - 0.7, back + 2, r.w - 6, 0.7, 1.4));
   if (w.light.includes("top")) { const r = plan.panel ?? { x: 0, y: 0, w: plan.w, h: plan.h }; out.lamp.push(block(r.x + 1, r.y + r.h - 1, (divider ? base : back) + 1.4, r.w - 2, 0.8, 0.7)); }
   for (const p of plan.props) {
@@ -236,7 +245,7 @@ export function Joinery({ wall, at }: { wall: Wall; at: { x: number; y: number }
       {parts.glass && <mesh geometry={parts.glass}><meshStandardMaterial color="#dfe8ea" roughness={0.05} transparent opacity={0.22} depthWrite={false} /></mesh>}
       {parts.lamp && <mesh geometry={parts.lamp}><meshBasicMaterial color={new THREE.Color(3, 2.3, 1.45)} toneMapped={false} /></mesh>}
       {/* two lights at most, whatever is lit: each one costs every material in the room */}
-      {wall.light.includes("top") && <pointLight color="#ffd49a" intensity={1.1} distance={2.2} position={[wall.width / 200, wall.height / 100 - 0.15, 0.3]} />}
+      {wall.light.some((l) => l === "top" || l === "edge" || l === "slats" || l === "tv") && <pointLight color="#ffd49a" intensity={1.1} distance={2.2} position={[wall.width / 200, wall.height / 100 - 0.15, 0.3]} />}
       {(glow || wall.light.includes("niches")) && <pointLight color="#ffcf90" intensity={0.8} distance={1.8} position={[wall.width / 200, glow ? 0.18 : 1.3, 0.35]} />}
     </group>
   );

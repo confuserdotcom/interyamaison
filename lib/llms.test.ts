@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUSINESS } from "./business";
 import { llmsText } from "./llms";
-import { CATEGORIES, onQuote } from "./shop/catalog";
+import { HIDDEN_CATEGORIES, SHOWN_CATEGORIES, onQuote } from "./shop/catalog";
 import { SEED_PRODUCTS } from "./shop/seed";
 import { lowestPrice, priced } from "./shop/pricing";
 import { DEFAULT_SETTINGS } from "./shop/settings";
@@ -20,7 +20,8 @@ describe("llms.txt (CON-126)", () => {
   });
 
   it("gives each category its from price, computed by priceFor", () => {
-    for (const c of CATEGORIES) expect(text).toContain(`(https://example.ma/fr/catalogue/${c.id})`);
+    for (const c of SHOWN_CATEGORIES) expect(text).toContain(`(https://example.ma/fr/catalogue/${c.id})`);
+    for (const id of HIDDEN_CATEGORIES) expect(text).not.toContain(`/catalogue/${id}`);
     const mirrors = SEED_PRODUCTS.filter((p) => p.category === "miroirs" && !onQuote(p));
     const from = Math.min(...mirrors.map((p) => lowestPrice(priced(p), DEFAULT_SETTINGS.rates).unit));
     expect(text).not.toContain("From 0");

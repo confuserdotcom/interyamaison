@@ -11,7 +11,8 @@ export const CONTACT_EMAIL = "contact.interya@gmail.com";
 
 export const shapeIds = ["arch", "round", "rect", "oval", "capsule", "organic", "wavy", "sun", "halfmoon", "drop", "cloud"] as const;
 export type ShapeId = (typeof shapeIds)[number];
-export const frameIds = ["brass", "oak", "walnut", "black"] as const;
+/** oak and walnut are no longer made (the owner, 2026-12-30): they stay for the designs already saved, lib/shop/options.ts hides them */
+export const frameIds = ["brass", "silver", "black", "oak", "walnut"] as const;
 export type FrameId = (typeof frameIds)[number];
 export const glassIds = ["clear", "bronze", "smoked"] as const;
 export type GlassId = (typeof glassIds)[number];
@@ -37,7 +38,7 @@ const fr = {
     steps: [
       { t: "Le croquis", d: "On part de votre mur : ses mesures, sa lumière, ce que vous voulez y voir." },
       { t: "La coupe", d: "Le verre est coupé à la forme et aux dimensions choisies." },
-      { t: "Le cadre", d: "Laiton brossé, chêne clair, noyer ou métal noir mat, monté à la main." },
+      { t: "Le cadre", d: "Une fine bande dorée, argentée ou noire, posée à la main." },
       { t: "La pose", d: "On livre, on fixe, on règle la hauteur. Il ne vous reste qu’à regarder." },
     ],
     alt: "Un croquis devient une plaque de verre, puis un miroir encadré, puis un miroir posé au-dessus d’une console",
@@ -58,7 +59,7 @@ const fr = {
     glass: "Verre",
     options: "Options",
     shapes: { arch: "Arche", round: "Ronde", rect: "Rectangle", oval: "Ovale", capsule: "Capsule", organic: "Organique", wavy: "Ondulée", sun: "Soleil", halfmoon: "Demi-lune", drop: "Goutte", cloud: "Nuage" },
-    frames: { brass: "Laiton brossé", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" },
+    frames: { brass: "Doré", silver: "Argenté", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" },
     glasses: { clear: "Clair", bronze: "Bronze", smoked: "Fumé" },
     led: "Éclairage LED",
     fog: "Anti-buée",
@@ -252,7 +253,7 @@ const en: typeof fr = {
     glass: "Glass",
     options: "Options",
     shapes: { arch: "Arch", round: "Round", rect: "Rectangle", oval: "Oval", capsule: "Capsule", organic: "Organic", wavy: "Wavy", sun: "Sun", halfmoon: "Half-moon", drop: "Drop", cloud: "Cloud" },
-    frames: { brass: "Brushed brass", oak: "Light oak", walnut: "Walnut", black: "Matt black" },
+    frames: { brass: "Gold", silver: "Silver", oak: "Light oak", walnut: "Walnut", black: "Matt black" },
     glasses: { clear: "Clear", bronze: "Bronze", smoked: "Smoked" },
     led: "LED lighting",
     fog: "Anti-fog",

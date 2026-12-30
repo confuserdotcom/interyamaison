@@ -14,12 +14,12 @@ describe("configurator options off", () => {
   });
 
   it("lists what is still on, in order", () => {
-    expect(allowed("frame", { ...NO_OPTIONS_OFF, frame: ["brass", "none"] })).toEqual(["oak", "walnut", "black"]);
+    expect(allowed("frame", { ...NO_OPTIONS_OFF, frame: ["brass", "none"] })).toEqual(["silver", "black"]);
   });
 
   it("moves a configuration off switched-off choices", () => {
     const off = { ...NO_OPTIONS_OFF, shape: ["arch" as const], frame: ["brass" as const], led: ["none" as const] };
-    expect(offPatch(DEFAULT_SPEC, off)).toEqual({ shape: "round", custom: null, frame: "oak", led: "back" });
+    expect(offPatch(DEFAULT_SPEC, off)).toEqual({ shape: "round", custom: null, frame: "silver", led: "back" });
     expect(offPatch(DEFAULT_SPEC, NO_OPTIONS_OFF)).toEqual({});
   });
 

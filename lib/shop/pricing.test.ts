@@ -3,10 +3,12 @@ import { fromQuery } from "@/lib/mirror";
 import { SEED_PRODUCTS } from "./seed";
 import { pieceFromQuery } from "./pieces";
 import { DEFAULT_RATES, matchVariant, mirrorEstimate, pieceEstimate, priceFor, studioQuery, variantSize } from "./pricing";
+import type { Product } from "./catalog";
 import type { PieceKind } from "./pieces";
 
 const bySlug = (s: string) => SEED_PRODUCTS.find((p) => p.slug === s)!;
-const sable = bySlug("miroir-organique-laiton");
+// prices of its own, so these rules are checked apart from the owner’s list
+const sable: Product = { ...bySlug("miroir-organique-laiton"), variants: bySlug("miroir-organique-laiton").variants.map((v) => (v.id === "80x120" ? { ...v, price: 2790 } : v)), finishes: bySlug("miroir-organique-laiton").finishes!.map((f) => (f.id === "black" ? { ...f, delta: 150 } : f)) };
 const lune = bySlug("miroir-rond-led");
 const salam = bySlug("neon-salam");
 const arches = bySlug("papier-peint-arches");
@@ -31,8 +33,8 @@ describe("priceFor (one price for product page, studio and cart)", () => {
   });
 
   it("prices a catalogue piece as variant plus finish", () => {
-    const q = priceFor({ from: "product", product: sable, variant: "80x120", finish: "walnut", qty: 2 });
-    expect(q).toMatchObject({ unit: 2790 + 150, total: (2790 + 150) * 2, estimate: false, variant: "80x120", finish: "walnut" });
+    const q = priceFor({ from: "product", product: sable, variant: "80x120", finish: "black", qty: 2 });
+    expect(q).toMatchObject({ unit: 2790 + 150, total: (2790 + 150) * 2, estimate: false, variant: "80x120", finish: "black" });
   });
 
   it("falls back to the first variant for an unknown id", () => {
@@ -47,24 +49,21 @@ describe("priceFor (one price for product page, studio and cart)", () => {
   });
 
   it("adds the finish delta the studio picked", () => {
-    const spec = mirror("s=organic&w=80&h=120&f=walnut");
+    const spec = mirror("s=organic&w=80&h=120&f=black");
     expect(priceFor({ from: "studio", spec, product: sable }).unit).toBe(2790 + 150);
   });
 
   it("reads a single number as a round mirror", () => {
     const spec = mirror(lune.config!.query);
     expect(matchVariant(lune, spec)?.id).toBe("80");
-    expect(priceFor({ from: "studio", spec, product: lune }).unit).toBe(2190);
+    expect(priceFor({ from: "studio", spec, product: lune }).unit).toBe(lune.variants.find((v) => v.id === "80")!.price);
   });
 
-  it("turns into an estimate once the size leaves the product's sizes", () => {
+  it("is worked out from the m² once the size leaves the product's sizes", () => {
     const spec = mirror("s=organic&w=85&h=120&f=brass");
-    const q = priceFor({ from: "studio", spec, product: sable });
-    expect(q.estimate).toBe(true);
-    // from the size sold just under it (80 x 120, 2790 DH), plus what 5 cm more adds: the owner's rule (CON-278)
-    expect(q.unit).toBeGreaterThan(2790);
-    expect(q.unit).toBeLessThan(2790 + 200);
-    expect(q.low).toBeLessThan(q.high);
+    const q = priceFor({ from: "studio", spec, product: bySlug("miroir-organique-laiton") });
+    // 1.02 m² at 500 DH: one exact figure, not a range (owner, 2026-12-30, CON-167)
+    expect(q).toMatchObject({ unit: 510, low: 510, high: 510 });
   });
 
   it("matches a neon by width and its colour as finish, rgb with its delta", () => {
@@ -188,8 +187,12 @@ describe("frame extras (CON-84)", () => {
     expect(line(`${base}&gr=1`, "raised")).toBe(Math.round(line(base, "glass")! * DEFAULT_RATES.mirror.raisedPct));
   });
 
-  it("a double line adds its share of the frame-edge price", () => {
-    expect(line(`${base}&fd=1`, "double")).toBe(Math.round(line(base, "frame")! * DEFAULT_RATES.mirror.doubleLinePct));
+  it("a double line adds its share of the frame-edge price, and nothing while the strip comes with the mirror", () => {
+    expect(line(`${base}&fd=1`, "double")).toBeUndefined();
+    const paid = structuredClone(DEFAULT_RATES);
+    paid.mirror.stripM.oak = 200;
+    const at200 = (link: string, label: string) => mirrorEstimate(fromQuery(new URLSearchParams(link)), paid).lines.find((l) => l.label === label)?.amount;
+    expect(at200(`${base}&fd=1`, "double")).toBeCloseTo(at200(base, "frame")! * DEFAULT_RATES.mirror.doubleLinePct, -1);
     expect(line("s=round&w=70&h=70&f=none&fd=1", "double")).toBeUndefined();
   });
 

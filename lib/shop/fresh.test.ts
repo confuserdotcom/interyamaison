@@ -10,6 +10,10 @@ import { SEED_PRODUCTS } from "./seed";
 
 const PIECES = "/catalog/pieces/";
 const all = Object.values(FRESH).flat();
+// drawn to scale by scripts/catalogue/render-pieces.mjs until the piece is photographed (CON-167): one picture each
+const drawnOnly = (p: { slug: string }) => FRESH[p.slug].every((i) => i.source === "render");
+// oak and walnut frames left the range on 2026-12-30; products saved before that still name these files
+const RETIRED = ["miroir-organique-laiton", "miroir-ondule-sur-pied"].flatMap((slug) => ["oak", "walnut"].flatMap((f) => ["", "-cote", "-detail"].map((v) => `${PIECES}${slug}-${f}${v}.jpg`)));
 const pieces = all.filter((i) => i.src.startsWith(PIECES));
 
 describe("the catalogue's pictures", () => {
@@ -17,7 +21,7 @@ describe("the catalogue's pictures", () => {
     expect(Object.keys(FRESH).sort()).toEqual(SEED_PRODUCTS.map((p) => p.slug).sort());
     for (const i of all) { expect(existsSync(`public${i.src}`), i.src).toBe(true); expect(COLOURS, i.src).toHaveProperty([i.src]); }
     for (const i of pieces) expect(i.h / i.w, i.src).toBe(1.25);
-    expect(readdirSync("public/catalog/pieces").map((f) => PIECES + f).filter((s) => !pieces.some((i) => i.src === s))).toEqual([]);
+    expect(readdirSync("public/catalog/pieces").map((f) => PIECES + f).filter((s) => !pieces.some((i) => i.src === s)).sort()).toEqual([...RETIRED].sort());
   });
 
   it("no picture is shown on two products, and none twice on one", () => {
@@ -43,12 +47,12 @@ describe("the catalogue's pictures", () => {
   });
 
   it("every combination has five matching views in the same order", () => {
-    for (const p of ATELIER_PRODUCTS) {
+    for (const p of ATELIER_PRODUCTS.filter((x) => !drawnOnly(x))) {
       const opening = openingConfiguration(p), g = galleryFor(p.images, opening);
       expect(g.exact, p.slug).toBe(true);
       expect(g.images.map((i) => i.src), p.slug).toEqual(["", "-cote", "-detail", "-detail2", "-soir"].map((v) => `${PIECES}${p.slug}${v}.jpg`));
       let choices = [opening.choices];
-      for (const group of p.options!) {
+      for (const group of p.options!.filter((g) => g.looks !== false || g.id === "panel")) {
         choices = choices.flatMap((c) => group.values.map((v) => ({ ...c, [group.id]: v.id })));
       }
       for (const choice of choices) {
@@ -59,9 +63,18 @@ describe("the catalogue's pictures", () => {
           expect(new Set(gallery.images.map((i) => i.alt[lang])).size).toBe(5);
         }
         for (const [key, value] of Object.entries(choice)) {
-          if (key !== "matter") for (const img of gallery.images) expect(img.shows?.[key], img.src).toBe(value);
+          if (key !== "matter" && key !== "led" && key !== "antifog") for (const img of gallery.images) expect(img.shows?.[key], img.src).toBe(value);
         }
       }
+    }
+  });
+
+  it("a piece not photographed yet has one drawing that says it is one", () => {
+    const drawn = ATELIER_PRODUCTS.filter(drawnOnly);
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const p of drawn) {
+      expect(p.images.map((i) => i.src), p.slug).toEqual([`${PIECES}${p.slug}.jpg`]);
+      expect([p.images[0].alt.fr, p.images[0].alt.en].every((t) => /illustration/.test(t)), p.slug).toBe(true);
     }
   });
 

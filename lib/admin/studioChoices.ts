@@ -12,7 +12,7 @@ import type { ChoiceRow, GroupRow } from "./productRows";
 const row = (id: string, label: T, swatch = "", studio?: string | null): ChoiceRow => ({ id, fr: label.fr, en: label.en, swatch, delta: "", ...(studio !== undefined ? { studio } : {}) });
 const both = (get: (d: (typeof dicts)["fr"]["studio"], p: (typeof PL)["fr"]) => string): T => ({ fr: get(dicts.fr.studio, PL.fr), en: get(dicts.en.studio as never, PL.en as never) });
 
-const FRAME_HEX: Record<string, string> = { brass: "#a8865a", oak: "#c9a77c", walnut: "#7a5238", black: "#2b2420" };
+const FRAME_HEX: Record<string, string> = { brass: "#a8865a", silver: "#c3c7cb", oak: "#c9a77c", walnut: "#7a5238", black: "#2b2420" };
 const TONE_HEX: Record<string, string> = { warm: "#ffd49a", neutral: "#fff0dc", cool: "#e8f1ff" };
 const LED = (tone: T): T => ({ fr: `LED ${tone.fr.toLowerCase()}`, en: `${tone.en} LED` });
 

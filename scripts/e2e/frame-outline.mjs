@@ -27,7 +27,7 @@ const waitFor = async (k, v) => { for (let i = 0; i < 25 && (await param(k)) !==
 const until = async (click, k, v) => { for (let i = 0; i < 5 && (await param(k)) !== v; i++) { await click(); await waitFor(k, v); } };
 
 // 1. a link with a frame of its own outline
-await b.go(`${root}/en/configurateur?s=round&w=90&h=90&f=oak&fo=square`);
+await b.go(`${root}/en/configurateur?s=round&w=90&h=90&f=oak&fo=square&fd=1`);
 await sleep(600);
 check((await checked("outline")) === "Square", `the link's frame shape is picked (${await checked("outline")})`);
 let r = await rows();
@@ -64,14 +64,14 @@ const pick = (name, label) => q(`[...document.querySelectorAll('input[name=${nam
 const box = (label) => `[...document.querySelectorAll('label.chip')].find((x) => x.textContent.trim() === ${JSON.stringify(label)})?.querySelector('input')`;
 const toggle = (label) => q(`${box(label)}?.click()`);
 const pressed = (label) => q(`String(${box(label)}?.checked ?? "absent")`);
-await b.go(`${root}/en/configurateur?s=round&w=90&h=90&f=oak&fo=square`);
+await b.go(`${root}/en/configurateur?s=round&w=90&h=90&f=oak&fo=square&fd=1`);
 await sleep(600);
 const before = await q(`document.querySelector('.studio-price, [data-price]')?.textContent`);
 await until(() => toggle("Raised glass"), "gr", "1");
 check((await param("gr")) === "1", `raised glass goes in the address (${await q("location.search")})`);
 check(/raised glass/.test((await rows())["Mirror"] ?? ""), `the summary says the glass is raised (${(await rows())["Mirror"]})`);
-await until(() => toggle("Double line"), "fd", "1");
-check((await param("fd")) === "1", "a double line goes in the address");
+// the double line is no longer offered (CON-167): a link that has one keeps it
+check((await pressed("Double line")) === "absent" && (await param("fd")) === "1", "an old link keeps its double line, which is no longer offered");
 check(/double line/.test((await rows())["Frame"] ?? ""), `the summary names the double line (${(await rows())["Frame"]})`);
 check((await q(`document.querySelector('.studio-price, [data-price]')?.textContent`)) !== before, "the price changes with the extras");
 await until(() => pick("fill", "Open, on spacers"), "ff", "open");

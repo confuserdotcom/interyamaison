@@ -16,14 +16,14 @@ describe("photo approval", () => {
     expect(isOwnPhotoUrl(`${SB}/storage/v1/object/public/products/${p.slug}/a.jpg`, undefined, p.slug)).toBe(false);
   });
   it("labels the image as an illustration, with the finish", () => {
-    const img = approvedImage(p, "u", 896, 1152, "packshot", { finish: "oak" });
-    expect(img.alt.fr).toContain("Chêne");
-    expect(img).toMatchObject({ shot: "packshot", shows: { finish: "oak" }, source: "ai", w: 896 });
+    const img = approvedImage(p, "u", 896, 1152, "packshot", { finish: "black" });
+    expect(img.alt.fr).toContain("Noir");
+    expect(img).toMatchObject({ shot: "packshot", shows: { finish: "black" }, source: "ai", w: 896 });
     // a photograph brought in by a batch is not called an illustration
     expect(approvedImage(p, "u", 1, 1, "angle", {}, { source: "photo" }).alt.fr).not.toContain("illustration");
   });
   it("names AI in the alt text of an AI picture, in fr and en, so a screen reader hears it too (CON-416)", () => {
-    const img = approvedImage(p, "u", 1, 1, "packshot", { finish: "oak" });
+    const img = approvedImage(p, "u", 1, 1, "packshot", { finish: "black" });
     expect(img.alt.fr).toMatch(/, de face \(illustration générée par IA\)$/);
     expect(img.alt.en).toMatch(/, front view \(AI-generated illustration\)$/);
   });

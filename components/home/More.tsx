@@ -2,7 +2,7 @@ import Link from "@/components/site/Link";
 import { category } from "@/lib/shop/catalog";
 import type { Locale } from "@/lib/site";
 
-const families = ["bois", "tableaux", "papier-peint"].map(category).filter(c => c !== null);
+const families = ["bois", "tableaux", "neons"].map(category).filter(c => c !== null);
 
 export function More({ lang, label }: { lang: Locale; label: string }) {
   return (

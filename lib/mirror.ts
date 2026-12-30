@@ -625,12 +625,13 @@ export const glassDepth = (framed: boolean) => (framed ? FRAME_DEPTH * 0.55 : 0.
 export const GLASS_THICKNESS = 0.005; // m
 export const GLASS_DENSITY = 2500; // kg/m³, soda-lime glass
 export const FRAME_DEPTH = 0.032; // m, from the wall
-/** m, seen from the front */
-export const FRAME_WIDTH: Record<ThicknessId, number> = { thin: 0.014, regular: 0.025, wide: 0.045 };
+/** m, seen from the front. thin: the atelier's strip, a little wider than a ballpoint pen; the others are for designs saved before 2026-12-30 */
+export const FRAME_WIDTH: Record<ThicknessId, number> = { thin: 0.01, regular: 0.025, wide: 0.045 };
 
 /** kg/m³, and how much of the section is material (metal frames are hollow profiles). */
 const FRAME_MATERIAL: Record<FrameId, { density: number; fill: number }> = {
   brass: { density: 8500, fill: 0.2 },
+  silver: { density: 2700, fill: 0.2 },
   oak: { density: 720, fill: 1 },
   walnut: { density: 650, fill: 1 },
   black: { density: 7850, fill: 0.2 },

@@ -1,20 +1,21 @@
 ﻿product,size (fr),size (en),price (DH),details (fr),details (en),size code
-miroir-organique-laiton,60 × 90 cm,60 × 90 cm,1890,"60 × 90 cm, 9 kg","60 × 90 cm, 9 kg",60x90
-miroir-organique-laiton,80 × 120 cm,80 × 120 cm,2790,"80 × 120 cm, 15 kg","80 × 120 cm, 15 kg",80x120
-miroir-organique-laiton,100 × 160 cm,100 × 160 cm,3990,"100 × 160 cm, 25 kg","100 × 160 cm, 25 kg",100x160
-miroir-rond-led,Ø 60 cm,Ø 60 cm,1490,"Ø 60 cm, 6 kg","Ø 60 cm, 6 kg",60
-miroir-rond-led,Ø 80 cm,Ø 80 cm,2190,"Ø 80 cm, 10 kg","Ø 80 cm, 10 kg",80
-miroir-rond-led,Ø 100 cm,Ø 100 cm,2990,"Ø 100 cm, 15 kg","Ø 100 cm, 15 kg",100
-miroir-capsule-led,50 × 90 cm,50 × 90 cm,1690,50 × 90 cm,50 × 90 cm,50x90
-miroir-capsule-led,60 × 120 cm,60 × 120 cm,2390,60 × 120 cm,60 × 120 cm,60x120
-miroir-ondule-sur-pied,70 × 170 cm,70 × 170 cm,3290,"70 × 170 cm, 28 kg","70 × 170 cm, 28 kg",70x170
+miroir-organique-laiton,60 × 90 cm,60 × 90 cm,500,"60 × 90 cm, 9 kg","60 × 90 cm, 9 kg",60x90
+miroir-organique-laiton,80 × 120 cm,80 × 120 cm,500,"80 × 120 cm, 15 kg","80 × 120 cm, 15 kg",80x120
+miroir-organique-laiton,100 × 160 cm,100 × 160 cm,800,"100 × 160 cm, 25 kg","100 × 160 cm, 25 kg",100x160
+miroir-rond-led,Ø 60 cm,Ø 60 cm,650,"Ø 60 cm, 6 kg","Ø 60 cm, 6 kg",60
+miroir-rond-led,Ø 80 cm,Ø 80 cm,650,"Ø 80 cm, 10 kg","Ø 80 cm, 10 kg",80
+miroir-rond-led,Ø 100 cm,Ø 100 cm,650,"Ø 100 cm, 15 kg","Ø 100 cm, 15 kg",100
+miroir-capsule-led,50 × 90 cm,50 × 90 cm,650,50 × 90 cm,50 × 90 cm,50x90
+miroir-capsule-led,60 × 120 cm,60 × 120 cm,650,60 × 120 cm,60 × 120 cm,60x120
+miroir-ondule-sur-pied,70 × 170 cm,70 × 170 cm,600,"70 × 170 cm, 28 kg","70 × 170 cm, 28 kg",70x170
 neon-salam,60 cm,60 cm,1290,60 × 25 cm,60 × 25 cm,60
 neon-salam,90 cm,90 cm,1790,90 × 38 cm,90 × 38 cm,90
 neon-salam,120 cm,120 cm,2390,120 × 50 cm,120 × 50 cm,120
 neon-logo,60 cm,60 cm,1690,jusqu’à 60 cm,up to 60 cm,60
 neon-logo,100 cm,100 cm,2690,jusqu’à 100 cm,up to 100 cm,100
-tasseaux-chene,60 × 240 cm,60 × 240 cm,1190,"60 × 240 cm, 1,44 m²","60 × 240 cm, 1.44 m²",60x240
-tasseaux-chene,120 × 240 cm,120 × 240 cm,2190,"120 × 240 cm, 2,88 m²","120 × 240 cm, 2.88 m²",120x240
+tasseaux-chene,120 × 280 cm,120 × 280 cm,1350,"120 × 280 cm, pose comprise","120 × 280 cm, fitting included",120x280
+tasseaux-chene,200 × 280 cm,200 × 280 cm,1450,"200 × 280 cm, pose comprise","200 × 280 cm, fitting included",200x280
+tasseaux-chene,300 × 280 cm,300 × 280 cm,2450,"300 × 280 cm, pose comprise","300 × 280 cm, fitting included",300x280
 claustra-moucharabieh,60 × 120 cm,60 × 120 cm,990,60 × 120 cm,60 × 120 cm,60x120
 claustra-moucharabieh,90 × 180 cm,90 × 180 cm,1890,90 × 180 cm,90 × 180 cm,90x180
 papier-peint-arches,"Rouleau 0,53 × 10 m",Roll 0.53 × 10 m,390,"5,3 m² par rouleau",5.3 m² per roll,roll
@@ -35,29 +36,55 @@ mur-tv-niche,360 cm de large,360 cm wide,0,360 cm de large,360 cm wide,360
 mur-tv-tasseaux,200 cm de large,200 cm wide,0,200 cm de large,200 cm wide,200
 mur-tv-tasseaux,260 cm de large,260 cm wide,0,260 cm de large,260 cm wide,260
 mur-tv-tasseaux,320 cm de large,320 cm wide,0,320 cm de large,320 cm wide,320
-bardage-mural,Mur jusqu’à 10 m²,Wall up to 10 m²,0,Mur jusqu’à 10 m²,Wall up to 10 m²,m10
-bardage-mural,Mur jusqu’à 20 m²,Wall up to 20 m²,0,Mur jusqu’à 20 m²,Wall up to 20 m²,m20
+bardage-mural,120 × 280 cm,120 × 280 cm,1350,120 × 280 cm,120 × 280 cm,120x280
+bardage-mural,150 × 280 cm,150 × 280 cm,1350,150 × 280 cm,150 × 280 cm,150x280
+bardage-mural,200 × 280 cm,200 × 280 cm,1450,200 × 280 cm,200 × 280 cm,200x280
+bardage-mural,250 × 280 cm,250 × 280 cm,1450,250 × 280 cm,250 × 280 cm,250x280
+bardage-mural,300 × 280 cm,300 × 280 cm,2450,300 × 280 cm,300 × 280 cm,300x280
+bardage-mural,400 × 280 cm,400 × 280 cm,2450,400 × 280 cm,400 × 280 cm,400x280
 separation-niches,90 cm de large,90 cm wide,0,90 cm de large,90 cm wide,90
 separation-niches,120 cm de large,120 cm wide,0,120 cm de large,120 cm wide,120
 separation-niches,160 cm de large,160 cm wide,0,160 cm de large,160 cm wide,160
 separation-ajouree,80 cm de large,80 cm wide,0,80 cm de large,80 cm wide,80
 separation-ajouree,110 cm de large,110 cm wide,0,110 cm de large,110 cm wide,110
 separation-ajouree,140 cm de large,140 cm wide,0,140 cm de large,140 cm wide,140
-entree-lune,120 cm de large,120 cm wide,0,120 cm de large,120 cm wide,120
-entree-lune,140 cm de large,140 cm wide,0,140 cm de large,140 cm wide,140
-entree-lune,180 cm de large,180 cm wide,0,180 cm de large,180 cm wide,180
-entree-demi-lune,120 cm de large,120 cm wide,0,120 cm de large,120 cm wide,120
-entree-demi-lune,150 cm de large,150 cm wide,0,150 cm de large,150 cm wide,150
-entree-demi-lune,180 cm de large,180 cm wide,0,180 cm de large,180 cm wide,180
+entree-lune,120 cm de large,120 cm wide,2700,120 cm de large,120 cm wide,120
+entree-lune,140 cm de large,140 cm wide,2700,140 cm de large,140 cm wide,140
+entree-lune,180 cm de large,180 cm wide,2790,180 cm de large,180 cm wide,180
+entree-demi-lune,120 cm de large,120 cm wide,2700,120 cm de large,120 cm wide,120
+entree-demi-lune,150 cm de large,150 cm wide,2700,150 cm de large,150 cm wide,150
+entree-demi-lune,180 cm de large,180 cm wide,2790,180 cm de large,180 cm wide,180
 miroir-hollywood,80 × 60 cm,80 × 60 cm,0,80 × 60 cm,80 × 60 cm,80x60
 miroir-hollywood,100 × 80 cm,100 × 80 cm,0,100 × 80 cm,100 × 80 cm,100x80
 miroir-hollywood,120 × 80 cm,120 × 80 cm,0,120 × 80 cm,120 × 80 cm,120x80
-miroir-rectangle-led,80 × 60 cm,80 × 60 cm,0,80 × 60 cm,80 × 60 cm,80x60
-miroir-rectangle-led,100 × 70 cm,100 × 70 cm,0,100 × 70 cm,100 × 70 cm,100x70
-miroir-rectangle-led,120 × 80 cm,120 × 80 cm,0,120 × 80 cm,120 × 80 cm,120x80
-miroir-goutte-led,50 × 80 cm,50 × 80 cm,0,50 × 80 cm,50 × 80 cm,50x80
-miroir-goutte-led,60 × 95 cm,60 × 95 cm,0,60 × 95 cm,60 × 95 cm,60x95
-miroir-nuage-led,90 × 60 cm,90 × 60 cm,0,90 × 60 cm,90 × 60 cm,90x60
-miroir-nuage-led,120 × 80 cm,120 × 80 cm,0,120 × 80 cm,120 × 80 cm,120x80
+miroir-rectangle-led,80 × 60 cm,80 × 60 cm,650,80 × 60 cm,80 × 60 cm,80x60
+miroir-rectangle-led,100 × 70 cm,100 × 70 cm,650,100 × 70 cm,100 × 70 cm,100x70
+miroir-rectangle-led,120 × 80 cm,120 × 80 cm,650,120 × 80 cm,120 × 80 cm,120x80
+miroir-goutte-led,50 × 80 cm,50 × 80 cm,650,50 × 80 cm,50 × 80 cm,50x80
+miroir-goutte-led,60 × 95 cm,60 × 95 cm,650,60 × 95 cm,60 × 95 cm,60x95
+miroir-nuage-led,90 × 60 cm,90 × 60 cm,650,90 × 60 cm,90 × 60 cm,90x60
+miroir-nuage-led,120 × 80 cm,120 × 80 cm,650,120 × 80 cm,120 × 80 cm,120x80
 miroir-salon-logo,70 × 160 cm,70 × 160 cm,0,70 × 160 cm,70 × 160 cm,70x160
 miroir-salon-logo,80 × 180 cm,80 × 180 cm,0,80 × 180 cm,80 × 180 cm,80x180
+mur-tv-complet,TV 43″ (135 cm),43″ TV (135 cm),2650,TV 43″ (135 cm),43″ TV (135 cm),135
+mur-tv-complet,TV 55″ (160 cm),55″ TV (160 cm),2740,TV 55″ (160 cm),55″ TV (160 cm),160
+mur-tv-complet,TV 65″ (180 cm),65″ TV (180 cm),2740,TV 65″ (180 cm),65″ TV (180 cm),180
+mur-tv-complet,TV 75″ (205 cm),75″ TV (205 cm),2740,TV 75″ (205 cm),75″ TV (205 cm),205
+entree-demi-lune-bois,100 cm de large,100 cm wide,2200,100 cm de large,100 cm wide,100
+entree-demi-lune-bois,120 cm de large,120 cm wide,2200,120 cm de large,120 cm wide,120
+entree-demi-lune-bois,150 cm de large,150 cm wide,2200,150 cm de large,150 cm wide,150
+tiroir-suspendu,100 × 22 × 30 cm,100 × 22 × 30 cm,800,100 × 22 × 30 cm,100 × 22 × 30 cm,100
+niche-murale,100 × 30 × 30 cm,100 × 30 × 30 cm,400,100 × 30 × 30 cm,100 × 30 × 30 cm,100
+niche-murale,150 × 30 × 30 cm,150 × 30 × 30 cm,600,150 × 30 × 30 cm,150 × 30 × 30 cm,150
+niche-murale,200 × 30 × 30 cm,200 × 30 × 30 cm,800,200 × 30 × 30 cm,200 × 30 × 30 cm,200
+vitre-niche,Jusqu’à 1 m,Up to 1 m,500,Jusqu’à 1 m,Up to 1 m,100
+vitre-niche,De 1 à 2 m,From 1 to 2 m,700,De 1 à 2 m,From 1 to 2 m,200
+vitre-niche,Plus de 2 m,Over 2 m,1200,Plus de 2 m,Over 2 m,300
+miroir-duo,2 × (40 × 120 cm),2 × (40 × 120 cm),1000,2 × (40 × 120 cm),2 × (40 × 120 cm),2x40x120
+miroir-duo,2 × (50 × 150 cm),2 × (50 × 150 cm),1000,2 × (50 × 150 cm),2 × (50 × 150 cm),2x50x150
+miroir-trio,3 × (30 × 120 cm),3 × (30 × 120 cm),1500,3 × (30 × 120 cm),3 × (30 × 120 cm),3x30x120
+miroir-trio,3 × (40 × 160 cm),3 × (40 × 160 cm),1500,3 × (40 × 160 cm),3 × (40 × 160 cm),3x40x160
+miroir-vagues-jumelles,2 × (40 × 120 cm),2 × (40 × 120 cm),1000,2 × (40 × 120 cm),2 × (40 × 120 cm),2x40x120
+miroir-vagues-jumelles,2 × (50 × 150 cm),2 × (50 × 150 cm),1000,2 × (50 × 150 cm),2 × (50 × 150 cm),2x50x150
+miroir-sur-support,60 × 160 cm,60 × 160 cm,0,60 × 160 cm,60 × 160 cm,60x160
+miroir-sur-support,80 × 180 cm,80 × 180 cm,0,80 × 180 cm,80 × 180 cm,80x180

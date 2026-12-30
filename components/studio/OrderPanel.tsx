@@ -210,7 +210,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   };
 
   /** a price in words; a piece on quote has none */
-  const said = (q: Quote) => (q.unit === 0 ? onQuoteWord[lang].toLowerCase() : `${q.estimate ? "≈ " : ""}${mad(q.total, lang)}`);
+  const said = (q: Quote) => (q.unit === 0 ? onQuoteWord[lang].toLowerCase() : `${q.low !== q.high ? "≈ " : ""}${mad(q.total, lang)}`);
   const openWhatsApp = () => {
     if (!whatsapp) return;
     const total = onAsk ? onQuoteWord[lang].toLowerCase() : `${approx}${mad(shown.price, lang)}`;
@@ -247,7 +247,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <div className="studio-price">
           <p className="tag">{many ? pl.many.total(lines.length) : quote.estimate ? sc.estimate : sc.catalogPrice}</p>
           <p className="studio-amount-wrap" aria-live="polite" data-price={shown.price}>
-            <Price className="studio-amount" unit={onAsk ? 0 : shown.price} was={was} approx={shown.estimate} shown={onAsk ? 0 : shownPrice} lang={lang} />
+            <Price className="studio-amount" unit={onAsk ? 0 : shown.price} was={was} approx={shown.low !== shown.high} shown={onAsk ? 0 : shownPrice} lang={lang} />
           </p>
           {many && (
             <dl className="onwall-lines" aria-label={pl.many.each}>
@@ -260,7 +260,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
             </dl>
           )}
           {onAsk ? <p className="studio-note">{onAskNote[lang]}</p> : shown.estimate
-            ? <p className="studio-note">{sc.estimateRange(mad(shown.low, lang), mad(shown.high, lang))}. {sc.estimateNote}</p>
+            ? <p className="studio-note">{shown.low !== shown.high && `${sc.estimateRange(mad(shown.low, lang), mad(shown.high, lang))}. `}{sc.estimateNote}</p>
             : !many && product && <p className="studio-note">{sc.catalogNote(product.name)}</p>}
           {product && <p className="studio-note"><a className="link" href={`/${lang}/produit/${product.slug}`}>{sc.backTo(product.name)}</a></p>}
           {!onAsk && <p className="studio-note">{trustWords[lang].deposit(Math.round(depositPct * 100))}.</p>}
@@ -269,7 +269,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <Btn type="submit" className="btn--full">{orderWord}</Btn>
         {/* on a phone the price and the button stay in reach while the options scroll */}
         <div className="studio-bar" aria-hidden="true">
-          <Price unit={onAsk ? 0 : shown.price} was={was} approx={shown.estimate} lang={lang} />
+          <Price unit={onAsk ? 0 : shown.price} was={was} approx={shown.low !== shown.high} lang={lang} />
           <button className="btn btn--primary" type="submit" tabIndex={-1}>{orderWord}</button>
         </div>
         <div className="studio-actions">

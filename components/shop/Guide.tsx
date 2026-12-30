@@ -24,8 +24,8 @@ const ICON: Record<string, LucideIcon> = {
 /** what each wish leans towards */
 const MOOD: Record<string, CategoryId[]> = {
   light: ["neons", "miroirs"],
-  space: ["miroirs", "papier-peint"],
-  warm: ["bois", "tableaux", "papier-peint"],
+  space: ["miroirs"],
+  warm: ["bois", "tableaux"],
   statement: ["neons", "tableaux", "bois"],
 };
 

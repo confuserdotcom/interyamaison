@@ -55,7 +55,7 @@ for (const c of CASES) {
 
 // an option chosen in the studio (anti-fog on Lune, CON-160) is priced there and goes with the piece into the cart
 {
-  const want = "2 640 DH"; // test data: Ø 80 cm 2 190 + anti-fog 450
+  const want = "1 100 DH"; // Ø 80 cm counts as 1 m², 650 with its LED (the owner's list, CON-167) + anti-fog 450
   await b.go(`${base}/fr/panier`);
   await b.ev("localStorage.removeItem('interya-cart-v1')");
   await b.go(`${base}/fr/configurateur?r=bath&s=round&w=80&h=80&f=none&l=back&k=warm&fog=1&from=miroir-rond-led`);

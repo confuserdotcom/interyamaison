@@ -2,7 +2,7 @@ import "server-only";
 import { publicRead } from "@/lib/publicRead";
 import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
-import { type Product } from "./catalog";
+import { type Product, isShown } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
 import { promotionsByCode } from "@/lib/server/privileged/promotions";
 import { withPlaceholder } from "./images";
@@ -41,11 +41,12 @@ const productsFromDb = unstable_cache(
  * A database that is not set up, or holds no product, is not unreadable: then the test catalogue is the shop.
  */
 export async function getCatalogue(): Promise<{ products: Product[]; unreadable: boolean }> {
+  const shown = (list: Product[]) => list.filter((p) => isShown(p.category));
   try {
-    return { products: (await productsFromDb()) ?? SEED_PRODUCTS, unreadable: false };
+    return { products: shown((await productsFromDb()) ?? SEED_PRODUCTS), unreadable: false };
   } catch (e) {
     console.warn("[getCatalogue] catalogue unreadable, using test catalogue:", e instanceof Error ? e.message : e);
-    return { products: SEED_PRODUCTS, unreadable: true };
+    return { products: shown(SEED_PRODUCTS), unreadable: true };
   }
 }
 

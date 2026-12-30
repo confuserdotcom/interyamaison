@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DAY_HOUR, EVENING_HOUR, daylight } from "@/lib/daylight";
 import {
   LIMITS, PANEL, type StudioOutlineId, fillIds, frameOutline, glassSize, hasPanel, isRound, isSquareOutline, sizeLimits, studioOutlineIds,
-  thicknessIds, toneIds, withOutline,
+  toneIds, withOutline,
 } from "@/lib/mirror";
 import { STEP, WORKS, type Wall, choose, finishColour, finishes, lights, offered, wallWords, why } from "@/lib/boiserie";
 import { widthRange } from "@/lib/customOutline";
@@ -235,21 +235,12 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
       <Section title={s.groups.finish}>
         <Fold
           id="frame" title={t.config.frame} zoom onZoom={setClose} swatch={spec.frame === "none" ? undefined : SWATCH[spec.frame]}
-          value={spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLocaleLowerCase(lang)}`}
+          value={spec.frame === "none" ? s.noFrame : t.config.frames[spec.frame]}
         >
           <Choice
             tiles name="frame" ids={allowed("frame", off)} value={spec.frame} swatch={(id) => SWATCH[id]}
-            label={(id) => (id === "none" ? s.noFrame : t.config.frames[id])} onPick={(frame) => set({ frame })}
+            label={(id) => (id === "none" ? s.noFrame : t.config.frames[id])} onPick={(frame) => set({ frame, thickness: "thin" })}
           />
-          {spec.frame !== "none" && (
-            <>
-              <fieldset>
-                <legend>{s.thickness}</legend>
-                <Choice name="thickness" ids={thicknessIds} value={spec.thickness} label={(id) => s.thicknesses[id]} onPick={(thickness) => set({ thickness })} />
-              </fieldset>
-              <div className="chips"><Toggle on={spec.double} label={s.double} onChange={(double) => set({ double })} /></div>
-            </>
-          )}
         </Fold>
         {spec.frame !== "none" && (
           <Fold id="outline" title={s.outline} value={s.outlines[spec.fo]} zoom onZoom={setClose}>

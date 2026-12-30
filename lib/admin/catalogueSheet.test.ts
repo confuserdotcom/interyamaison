@@ -67,7 +67,7 @@ describe("a filled-in sheet", () => {
     expect(r.problems).toEqual([]);
     const after = r.products[0].product;
     expect(after.variants[0].price).toBe(2100);
-    expect(describeChanges(sable, after)).toEqual(["60 × 90 cm: price 1 890 DH → 2 100 DH"]);
+    expect(describeChanges(sable, after)).toEqual(["60 × 90 cm: price 500 DH → 2 100 DH"]);
   });
   it("keeps pictures and the studio preset, which the sheets do not hold", () => {
     const after = sheetsToProducts(s, SEED_PRODUCTS).products[0].product;

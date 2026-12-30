@@ -61,12 +61,14 @@ function atelier(name: string, kind: Words, options: Record<string, string[]>, t
     }),
   ];
 }
+/** a piece shown by a render: one picture, whole */
+const drawn = (name: string, [fr, en]: Words): Img[] => [{ src: `/catalog/pieces/${name}.jpg`, w: 1120, h: 1400, alt: { fr: `${fr} (visuel d’illustration)`, en: `${en} (illustration)` }, shot: "packshot", source: "render" }];
 const own = (p: Photo, finish?: string): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt, ...(finish ? { shows: { finish } } : {}) });
 /** a product with colours: its three views in each, in the order the product lists them */
 const colours = <C extends string>(slug: string, names: Record<C, Words>, texts: (c: Words) => Texts): Img[] =>
   (Object.entries(names) as [C, Words][]).flatMap(([id, c]) => three(`${slug}-${id}`, texts(c), id));
 
-const FRAME: Record<string, Words> = { brass: ["en laiton brossé", "brushed brass"], oak: ["en chêne clair", "light oak"], walnut: ["en noyer", "walnut"], black: ["noir mat", "matt black"] };
+const FRAME: Record<string, Words> = { brass: ["doré", "gold"], silver: ["argenté", "silver"], black: ["noir", "black"] };
 const NEON: Record<string, Words> = { warm: ["blanc chaud", "warm white"], pink: ["rose", "pink"], blue: ["bleu glacier", "ice blue"], rgb: ["multicolore", "colour-changing"] };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -230,4 +232,15 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
     close2: ["Le bas du miroir et la tablette du poste, de près", "The bottom of the mirror and the station’s shelf, up close"],
     evening: ["Le même salon le soir, éclairé par ses miroirs", "The same salon in the evening, lit by its mirrors"],
   }),
+  // the single pieces and the sets of 2026-12-30 (CON-167): pictures of the 3D studio and the wall composer, not
+  // photographs, until the atelier sends its own. scripts/catalogue/render-pieces.mjs makes them again
+  "mur-tv-complet": drawn("mur-tv-complet", ["Mur TV complet : bardage, LED, niche éclairée et tiroir suspendu", "Complete TV wall: cladding, LED, lit niche and floating drawer"]),
+  "entree-demi-lune-bois": drawn("entree-demi-lune-bois", ["Miroir demi-lune éclairé, coupé net par un pan de tasseaux", "Lit half-moon mirror, cut clean by a panel of slats"]),
+  "tiroir-suspendu": drawn("tiroir-suspendu", ["Tiroir suspendu de 100 × 22 × 30 cm", "Floating drawer, 100 × 22 × 30 cm"]),
+  "niche-murale": drawn("niche-murale", ["Niche murale de 1 m éclairée par une LED", "1 m wall niche lit by an LED"]),
+  "vitre-niche": drawn("vitre-niche", ["Niche fermée par une vitre", "Niche closed by a glass"]),
+  "miroir-duo": drawn("miroir-duo", ["Deux miroirs assortis côte à côte", "Two matching mirrors side by side"]),
+  "miroir-trio": drawn("miroir-trio", ["Trois hauts miroirs assortis, à intervalles réguliers", "Three tall matching mirrors, evenly spaced"]),
+  "miroir-vagues-jumelles": drawn("miroir-vagues-jumelles", ["Deux miroirs coupés dans la même vague, l’un dans le creux de l’autre", "Two mirrors cut along the same wave, one fitting the other"]),
+  "miroir-sur-support": drawn("miroir-sur-support", ["Grand miroir en arche posé au sol sur son support", "Tall arch mirror standing on its support"]),
 };

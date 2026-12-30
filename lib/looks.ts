@@ -11,7 +11,8 @@ export const LOOK_SIZE = { entree: [1344, 756], tv: [1024, 1024], mirror: [895, 
 
 export const lookShapes = ["round", "arch", "capsule", "organic"] as const;
 export type LookShape = (typeof lookShapes)[number];
-export const lookFrames = ["brass", "oak", "walnut", "black"] as const satisfies readonly FrameId[];
+export const lookFrames = ["brass", "black"] as const satisfies readonly FrameId[];
+export type LookFrame = (typeof lookFrames)[number];
 /** the mirrors photographed under each light */
 export const litShapes = ["capsule", "round"] as const satisfies readonly LookShape[];
 export type LitShape = (typeof litShapes)[number];

@@ -18,7 +18,7 @@ const ok = ({ data, error }) => { if (error) throw error; return data; };
 const settings = async () => ok(await svc.from("shop_settings").select("data, version").eq("id", 1).single());
 // the browser tests share this database: put the shop settings back as they were found
 const original = (await settings()).data;
-const glass = async () => (await settings()).data.rates?.mirror?.glassM2?.clear;
+const glass = async () => (await settings()).data.rates?.mirror?.m2?.clear;
 
 const b = await open(w, h);
 try {
@@ -44,7 +44,7 @@ try {
   await b.ev("document.querySelector('[data-price-pct]').blur()");
   check(await b.wait("!document.querySelector('[data-price-review]').disabled"), `${tag}: a percentage enables the review`);
   check(await b.wait(`[...document.querySelectorAll('[data-example]')].map((e) => e.textContent).join() !== ${JSON.stringify(before.join())}`), `${tag}: the examples show the new prices`);
-  check((await glass()) === (original.rates?.mirror?.glassM2?.clear), `${tag}: nothing is live before publishing`);
+  check((await glass()) === (original.rates?.mirror?.m2?.clear), `${tag}: nothing is live before publishing`);
 
   // the % typed for mirrors stays with mirrors: another tab starts empty and the count of changes does not grow
   const count = await b.ev("document.querySelector('[data-price-review]').parentElement.textContent");
@@ -66,17 +66,17 @@ try {
   check(await b.ev("/devis déjà envoyés/.test(document.querySelector('[role=alertdialog]').textContent)"), `${tag}: it says sent quotes keep their price`);
   await b.key("Escape");
   check(await b.wait("!document.querySelector('[role=alertdialog]')"), `${tag}: Escape cancels`);
-  check((await glass()) === (original.rates?.mirror?.glassM2?.clear), `${tag}: cancelling changes nothing`);
+  check((await glass()) === (original.rates?.mirror?.m2?.clear), `${tag}: cancelling changes nothing`);
 
   await b.click("[data-price-review]");
   await b.wait("!!document.querySelector('[data-price-publish]')");
   await b.click("[data-price-publish]");
   check(await b.wait("/Prix mis en ligne/.test(document.body.innerText)"), `${tag}: publishing says so`);
   const live = await glass();
-  const was = original.rates?.mirror?.glassM2?.clear ?? 950;
+  const was = original.rates?.mirror?.m2?.clear ?? 500;
   check(live > was && live % 10 === 0, `${tag}: the glass rate went up and is a multiple of 10 (${was} to ${live})`);
   const set = ok(await svc.from("shop_rate_sets").select("*").order("created_at", { ascending: false }).limit(1).single());
-  check(set.rates.mirror.glassM2.clear === live && !!set.created_by, `${tag}: the set is kept with its author`);
+  check(set.rates.mirror.m2.clear === live && !!set.created_by, `${tag}: the set is kept with its author`);
   check((await settings()).data.rates.neon.base === (original.rates?.neon?.base ?? 450), `${tag}: another family did not move`);
   const rgb = await settings();
   check(rgb.data.rates.mirror.bevelPct === (original.rates?.mirror?.bevelPct ?? 0.12), `${tag}: a percentage surcharge did not move`);

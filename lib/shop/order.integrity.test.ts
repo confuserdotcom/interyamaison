@@ -152,7 +152,7 @@ describe("the design on an order line never changes its price (CON-20)", () => {
     // the atelier must never see a piece other than the one paid for; the price stays the line's
     expect(order("yes", drawn(false)).design).toBeUndefined();
     expect(order("no", drawn(true)).design).toBeUndefined();
-    expect(order("yes", drawn(false)).unit).toBe(2190 + 450);
+    expect(order("yes", drawn(false)).unit).toBe(lune.variants.find((v) => v.id === "80")!.price + 450);
   });
 
   it("CON-160: an option the studio cannot draw does not drop the design", () => {
@@ -185,7 +185,7 @@ describe("a catalogue piece added from the studio keeps its options (CON-160)", 
     const opened = spec(studioQuery(capsule, "60x120")!);
     expect(opened.led).toBe("none");
     const studio = priceFor({ from: "studio", spec: { ...opened, led: "back" }, product: capsule });
-    expect(studio.unit).toBe(2390 + 300);
+    expect(studio.unit).toBe(capsule.variants.find((v) => v.id === "60x120")!.price + 300);
     expect(studio.unit).toBe(priceFor({ from: "product", product: capsule, variant: "60x120", choices: { led: "back" } }).unit);
 
     const l = catalogueLine(capsule, studio, "fr");
@@ -201,8 +201,9 @@ describe("a catalogue piece added from the studio keeps its options (CON-160)", 
   });
 
   it("has no choices on a product without options", () => {
-    const q = priceFor({ from: "studio", spec: spec(studioQuery(base, "50x90")!), product: base });
-    expect(catalogueLine(base, q, "en")).not.toHaveProperty("choices");
+    const plain: Product = { ...base, options: undefined };
+    const q = priceFor({ from: "studio", spec: spec(studioQuery(plain, "50x90")!), product: plain });
+    expect(catalogueLine(plain, q, "en")).not.toHaveProperty("choices");
   });
 
   it("keeps a neon colour off the preset list as the line's finish", () => {

@@ -38,7 +38,7 @@ export function cardLighting(src: string) {
 
 // Alternate finishes share the framing of the original shoot. Side and detail
 // shots use their own light positions, never a mask traced on the front view.
-const finishes = /(?:-(?:black|oak|walnut|dark|grey|white|warm|neutral|brass|green|terracotta|plain|pink|blue|rgb|sand|sage))+$/;
+const finishes = /(?:-(?:black|oak|walnut|dark|grey|white|warm|neutral|brass|silver|green|terracotta|plain|pink|blue|rgb|sand|sage))+$/;
 const fronts = new Map(Object.entries(cardScenes).map(([file, mask]) => [file.replace(finishes, ""), mask]));
 
 const workshopPhotos = new Map([

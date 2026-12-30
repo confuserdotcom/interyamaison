@@ -33,10 +33,13 @@ export function cleanOff(raw: unknown): OptionsOff {
   return out as OptionsOff;
 }
 
+/** no longer made: never offered, still read in the links and designs that have them */
+const RETIRED: Partial<Record<OptionGroup, readonly string[]>> = { frame: ["oak", "walnut"] };
+
 /** the choices still on, in their usual order */
 export function allowed<G extends OptionGroup>(g: G, off: OptionsOff): (typeof OPTION_GROUPS)[G][number][] {
   const gone: readonly string[] = off[g];
-  return (OPTION_GROUPS[g] as readonly (typeof OPTION_GROUPS)[G][number][]).filter((id) => !gone.includes(id));
+  return (OPTION_GROUPS[g] as readonly (typeof OPTION_GROUPS)[G][number][]).filter((id) => !gone.includes(id) && !RETIRED[g]?.includes(id));
 }
 
 /**

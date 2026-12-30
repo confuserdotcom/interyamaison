@@ -52,8 +52,10 @@
 .ws-body { z-index: 2; background: linear-gradient(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.16)), var(--paint); background-size: auto, calc(var(--u) * 120); box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 9) calc(var(--u) * -2) rgb(14 8 4 / 0.6), 0 0 0 max(1px, calc(var(--u) * 0.8)) rgb(20 12 6 / 0.28); }
 .ws-bay { z-index: 2; box-sizing: border-box; border: calc(var(--u) * 1.8) solid transparent; background: linear-gradient(180deg, rgb(14 8 4 / 0.62), rgb(14 8 4 / 0.36)) padding-box, var(--paint) border-box; background-size: auto, calc(var(--u) * 120); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
 .ws-bay i { position: absolute; inset-inline: 0; height: calc(var(--u) * 2); background: var(--paint); background-size: calc(var(--u) * 120); box-shadow: 0 calc(var(--u) * 1.4) calc(var(--u) * 3) rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.3); }
-.ws-bay::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s var(--ease); background: linear-gradient(180deg, rgb(255 214 146 / 0.85), rgb(255 196 116 / 0.3) 45%, rgb(255 196 116 / 0.12)); mix-blend-mode: screen; }
-.cp-stage[data-lit="true"] .ws-bay[data-lit="true"]::after { opacity: .33; }
+.ws-bay::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s var(--ease); background: linear-gradient(180deg, #fff3d6 0 max(2px, calc(var(--u) * 1)), rgb(255 206 134 / 0.85) calc(var(--u) * 1.4), rgb(255 196 116 / 0.42) 50%, rgb(255 196 116 / 0.2)); mix-blend-mode: screen; }
+.cp-stage[data-lit="true"] .ws-bay[data-lit="true"]::after { opacity: 0.92; }
+/* a glass in front of the niche */
+.ws-bay[data-glass]::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(118deg, rgb(255 255 255 / 0.36) 0 20%, rgb(255 255 255 / 0.06) 20.5% 48%, rgb(255 255 255 / 0.22) 48.5% 56%, rgb(255 255 255 / 0.05) 56.5%); box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 0.5)) rgb(235 246 246 / 0.75); }
 .ws-bay[data-rail]::before, .ws-well[data-inside="rail"]::after { content: ""; position: absolute; inset: 9% 6% auto; height: 46%; border-top: max(1px, calc(var(--u) * 1.4)) solid #b9b2a6;
   background: linear-gradient(90deg, #7e8b8f 0 13%, transparent 0 16%, #cbb79c 0 31%, transparent 0 34%, #8d5f48 0 47%, transparent 0 51%, #dcd5c8 0 66%, transparent 0 69%, #4d5560 0 82%, transparent 0) 0 0 / 100% 100% no-repeat; }
 .ws-board { z-index: 3; background: var(--paint); background-size: calc(var(--u) * 120); box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 5) calc(var(--u) * -1) rgb(14 8 4 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.35); }
@@ -90,15 +92,27 @@
 [data-opening="handle"][data-kind="drawer"] .ws-grip { inset: 30% 0 auto; width: min(calc(var(--u) * 26), 44%); height: max(2px, calc(var(--u) * 1.3)); margin-inline: auto; background: linear-gradient(180deg, #d7b778, #94713c); }
 [data-opening="grip"] .ws-grip { top: 0; left: 50%; width: min(calc(var(--u) * 14), 40%); height: max(3px, calc(var(--u) * 3)); translate: -50% 0; border-radius: 0 0 99px 99px; background: rgb(10 6 3 / 0.85); }
 
-/* light: the strip along the top, falling down the piece, and the glow under it */
-.ws-cove { z-index: 5; pointer-events: none; background: linear-gradient(#ffd49a50, #ffce8524 10%, transparent 36%); }
-.ws-under { z-index: 1; pointer-events: none; }
-.ws-under::after { content: ""; position: absolute; inset: 100% 0 auto; height: calc(var(--u) * 44); background: radial-gradient(50% 100% at 50% 0, rgb(255 210 138 / 0.29), rgb(255 200 120 / 0.1) 45%, transparent 100%); mix-blend-mode: screen; }
+/* light: each strip is a bright line first, then what it throws on the wood or the wall behind. The places are the ones
+   the trade uses (docs/status/log/2026-12-30-con-167.md): behind the panel, along the top, between slats, behind the
+   screen, in the niches, under what floats, at the foot of the wall */
+.ws { --led: #fff3d6; --throw: 255 196 112; }
+:is(.ws-cove, .ws-edge, .ws-line, .ws-tvglow, .ws-under, .ws-floor) { pointer-events: none; }
+.ws-cove { z-index: 5; background: linear-gradient(rgb(var(--throw) / 0.62), rgb(var(--throw) / 0.24) 14%, transparent 44%); }
+.ws-cove::before { content: ""; position: absolute; inset: 0 1% auto; height: max(2px, calc(var(--u) * 1)); background: var(--led); box-shadow: 0 0 calc(var(--u) * 4) calc(var(--u) * 1) rgb(var(--throw) / 0.95); }
+.ws-edge { z-index: 0; box-shadow: 0 0 max(3px, calc(var(--u) * 1.6)) max(1.5px, calc(var(--u) * 1.2)) var(--led), 0 0 calc(var(--u) * 14) calc(var(--u) * 7) rgb(var(--throw) / 0.85), 0 0 calc(var(--u) * 40) calc(var(--u) * 14) rgb(var(--throw) / 0.4); }
+.ws-line { z-index: 1; background: var(--led); box-shadow: 0 0 calc(var(--u) * 3) calc(var(--u) * 1) rgb(var(--throw) / 0.95), 0 0 calc(var(--u) * 14) calc(var(--u) * 4) rgb(var(--throw) / 0.5); }
+.ws-tvglow { z-index: 2; box-shadow: 0 0 max(2px, calc(var(--u) * 1.4)) max(1px, calc(var(--u) * 1)) var(--led), 0 0 calc(var(--u) * 16) calc(var(--u) * 7) rgb(var(--throw) / 0.8); }
+.ws-under { z-index: 1; }
+.ws-under::before { content: ""; position: absolute; inset: 100% 2% auto; height: max(2px, calc(var(--u) * 1)); background: var(--led); box-shadow: 0 0 calc(var(--u) * 4) calc(var(--u) * 1.2) rgb(var(--throw) / 0.95); }
+.ws-under::after { content: ""; position: absolute; inset: 100% 0 auto; height: calc(var(--u) * 46); background: radial-gradient(58% 100% at 50% 0, rgb(var(--throw) / 0.75), rgb(var(--throw) / 0.28) 45%, transparent 100%); mix-blend-mode: screen; }
+.ws-floor { z-index: 5; }
+.ws-floor::before { content: ""; position: absolute; inset: auto 0 0; height: max(2px, calc(var(--u) * 1)); background: var(--led); box-shadow: 0 0 calc(var(--u) * 4) calc(var(--u) * 1.2) rgb(var(--throw) / 0.95); }
+.ws-floor::after { content: ""; position: absolute; inset: auto -4% calc(var(--u) * -14); height: calc(var(--u) * 44); background: radial-gradient(56% 50% at 50% 66%, rgb(var(--throw) / 0.7), transparent); mix-blend-mode: screen; }
 
 /* what stands around the piece */
 .ws-mirror { z-index: 3; overflow: visible; filter: drop-shadow(0 calc(var(--u) * 2.5) calc(var(--u) * 3) rgb(20 12 6 / 0.45)); }
 .ws-rim { fill: none; stroke: #b08d57; stroke-width: 1.5; }
-.ws-halo { fill: none; stroke: #ffdda2; stroke-width: 7; stroke-opacity: .56; filter: blur(5px); }
+.ws-halo { fill: none; stroke: #ffdda2; stroke-width: 9; stroke-opacity: .95; filter: blur(5px); }
 .ws[data-around="false"] .ws-halo { display: none; }
 .ws-prop, .ws-tv, .ws-hood { z-index: 3; pointer-events: none; }
 .ws-front-prop { z-index: 6; pointer-events: none; filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 3) rgb(20 12 6 / 0.4)); }
@@ -108,11 +122,15 @@
 .ws-books i { flex: 1; margin-inline-start: 6%; background: #cbbfa9; box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.25); }
 .ws-books i:nth-child(2) { margin-inline: 0 5%; background: #74563c; } .ws-books i:nth-child(3) { margin-inline: 2% 0; background: #e8e2d6; }
 
-/* Daylight stays constant. Only the fittings selected by the customer glow. */
+/* Lit, the room falls to evening: in full daylight a strip cannot be told from a pale line (the owner, 2026-12-30). */
+.ws-room, .ws-face, .ws-body { transition: filter 0.6s var(--ease); }
+.cp-stage[data-lit="true"] .ws-room { filter: brightness(0.42) saturate(0.85); }
+.cp-stage[data-lit="true"] .ws-wood { filter: brightness(0.74); }
+.cp-stage[data-lit="true"] .ws { background: #4b4238; }
 .ws-panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, transparent, #391b0c44), linear-gradient(transparent 92%, #21100444); }
 .ws[data-panel="screen"] .ws-panel::after { content: none; }
-.ws-cove, .ws-halo, .ws-under { transition: opacity .4s var(--ease); }
-.cp-stage[data-lit="false"] :is(.ws-cove, .ws-halo, .ws-under) { opacity: 0; }
+.ws-cove, .ws-halo, .ws-under, .ws-edge, .ws-line, .ws-tvglow, .ws-floor { transition: opacity .4s var(--ease); }
+.cp-stage[data-lit="false"] :is(.ws-cove, .ws-halo, .ws-under, .ws-edge, .ws-line, .ws-tvglow, .ws-floor) { opacity: 0; }
 
 /* the switch, at 110 cm from the floor */
 .wall-switch { position: absolute; z-index: 4; right: 18%; bottom: 42%; display: grid; place-items: center; width: 56px; aspect-ratio: 1; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 4px; background: var(--paper); box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--ink) 60%, transparent); cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -125,6 +143,35 @@
 .cp-openall { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; min-height: 44px; padding: 0 18px; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 999px; background: var(--paper); color: var(--ink); font: 400 1rem/1 var(--font-text), system-ui, sans-serif; cursor: pointer; transition: border-color 0.2s var(--ease); }
 .cp-openall:hover { border-color: var(--ink); }
 .cp-acts > :focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; }
+
+/* the price of what is on the wall, always in sight */
+.cp-price { position: absolute; z-index: 4; right: max(var(--gutter), 7%); bottom: 28px; margin: 0; min-height: 44px; box-sizing: border-box; padding: 10px 18px; background: var(--paper); color: var(--ink); font: 500 1.125rem/1.35 var(--font-text), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+/* placing the niches and drawers: a square is 10 cm, a strong line 50 */
+.ws-grid { z-index: 8; touch-action: pan-y; background:
+  linear-gradient(rgb(255 255 255 / 0.5) 1px, transparent 1px) 0 100% / 100% calc(var(--u) * 50), linear-gradient(90deg, rgb(255 255 255 / 0.5) 1px, transparent 1px) 0 0 / calc(var(--u) * 50) 100%,
+  linear-gradient(rgb(255 255 255 / 0.2) 1px, transparent 1px) 0 100% / 100% calc(var(--u) * 10), linear-gradient(90deg, rgb(255 255 255 / 0.2) 1px, transparent 1px) 0 0 / calc(var(--u) * 10) 100%; outline: 1px solid rgb(255 255 255 / 0.6); }
+.ws-item { z-index: 1; }
+.ws-item[data-on="true"] { z-index: 2; }
+.ws-item-move { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: rgb(255 255 255 / 0.12); outline: 1.5px dashed rgb(255 255 255 / 0.95); outline-offset: 0; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+/* a small drawer is still a finger wide to grab */
+.ws-item-move::after { content: ""; position: absolute; inset: 50% 0 auto; height: max(100%, 44px); translate: 0 -50%; }
+.ws-item-move:active { cursor: grabbing; }
+.ws-item[data-on="true"] .ws-item-move { outline: 2px solid #fff; box-shadow: 0 0 0 4px var(--ink); background: rgb(255 255 255 / 0.18); }
+.ws-item[data-blocked="true"] .ws-item-move { box-shadow: 0 0 0 4px #b3261e; }
+.ws-item-move:focus-visible { outline: 3px solid var(--glow); }
+/* the finger's place is outside the piece, all but 8 px: on a phone a 30 cm niche is 27 px wide, and must still be there to grab and move */
+.ws-corner { position: absolute; width: 40px; height: 40px; touch-action: none; }
+.ws-corner::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--ink); background: #fff; box-sizing: border-box; }
+.ws-corner:is([data-corner="ne"], [data-corner="se"]) { left: calc(100% - 8px); } .ws-corner:is([data-corner="nw"], [data-corner="sw"]) { right: calc(100% - 8px); }
+.ws-corner:is([data-corner="ne"], [data-corner="nw"]) { bottom: calc(100% - 8px); } .ws-corner:is([data-corner="se"], [data-corner="sw"]) { top: calc(100% - 8px); }
+.ws-corner:is([data-corner="ne"], [data-corner="se"])::after { left: 1px; } .ws-corner:is([data-corner="nw"], [data-corner="sw"])::after { right: 1px; }
+.ws-corner:is([data-corner="ne"], [data-corner="nw"])::after { bottom: 1px; } .ws-corner:is([data-corner="se"], [data-corner="sw"])::after { top: 1px; }
+.ws-corner:is([data-corner="ne"], [data-corner="sw"]) { cursor: nesw-resize; } .ws-corner:is([data-corner="nw"], [data-corner="se"]) { cursor: nwse-resize; }
+.ws-item[data-kind="drawer"] .ws-corner { bottom: auto; top: 50%; translate: 0 -50%; cursor: ew-resize; }
+.ws-item[data-kind="drawer"] .ws-corner::after { bottom: auto; top: 13px; }
+.ws-item-size { position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 0; padding: 4px 9px; background: var(--ink); color: var(--paper); font: 500 0.875rem/1.2 var(--font-text), system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+.ws-item-size[data-below="true"] { bottom: auto; top: calc(100% + 12px); }
 
 .cp-dock { position: relative; z-index: 5; width: min(70rem, 100% - 2 * var(--gutter)); margin: 0 auto; padding: 16px clamp(22px, 2.6vw, 38px); box-sizing: border-box; background: var(--paper); }
 .cp-tabs { display: flex; gap: clamp(20px, 2.6vw, 40px); margin-bottom: 26px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
@@ -153,6 +200,27 @@
 .cp-fold summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .cp-fold > .cp-group { padding: 6px 0 16px; }
 .cp-sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px 40px; }
+/* the television, and the pieces placed on the wall */
+.cp-tv-other input { width: 8.5em; min-height: 46px; box-sizing: border-box; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: 400 1rem/1.2 var(--font-text), system-ui, sans-serif; }
+.cp-tv-other input:hover { border-color: var(--ink); }
+.cp-pieces { display: grid; gap: 16px; }
+.cp-pieces .cp-why { margin: 0; } .cp-pieces .cp-why:empty { display: none; }
+:is(.cp-add, .cp-piece) { min-height: 46px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: 400 1rem/1.25 var(--font-text), system-ui, sans-serif; cursor: pointer; transition: border-color 0.2s var(--ease); }
+.cp-add { border-color: var(--ink); } .cp-add:disabled { opacity: 0.4; cursor: not-allowed; }
+:is(.cp-add, .cp-piece):hover { border-color: var(--ink); }
+.cp-piece[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+:is(.cp-add, .cp-piece, .cp-tv-other input):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.cp-piece-set { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: end; }
+.cp-cm { display: grid; gap: 6px; font-size: 0.9375rem; } .cp-cm > span:first-child { color: var(--muted); }
+.cp-cm-in { display: flex; align-items: baseline; gap: 6px; color: var(--muted); }
+.cp-cm input { width: 4.4em; min-height: 46px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 400 1rem/1.2 var(--font-text), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.cp-cm input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cp-remove { min-height: 46px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+/* what makes the price */
+.cp-bill { display: grid; margin: 0; font-variant-numeric: tabular-nums; }
+.cp-bill > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cp-bill dd { margin: 0; white-space: nowrap; }
+.cp-bill .cp-bill-total { border-color: var(--ink); font-weight: 500; font-size: 1.1875rem; }
 /* the last step: what was chosen, each line leading back to its choice */
 .cp-recap { display: grid; margin: 0; padding: 0; list-style: none; }
 .cp-recap li { border-bottom: 1px solid var(--line); }
@@ -219,6 +287,7 @@
   .ws-room { width: max(145cqw, 245cqh); }
   .ws { --clear: 58px; }
   .cp-acts { top: 12px; bottom: auto; left: 20px; }
+  .cp-price { right: 20px; bottom: 16px; }
   .wall-switch { top: 10px; bottom: auto; right: 20px; width: 48px; }
 }
 @media (max-width: 699px) {
@@ -229,6 +298,7 @@
   body:has(.site-header:not([data-hidden])) .cat-rest .cp-stage { top: calc(var(--header-h, 73px) + var(--cat-height)); }
   .ws { --clear: 55px; }
   .cp-acts { left: 14px; bottom: auto; top: 12px; }
+  .cp-price { right: 0; bottom: 0; min-height: 0; padding: 7px 14px; font-size: 1rem; }
   .wall-switch { bottom: auto; top: 10px; right: 14px; width: 48px; }
   .ws-room { width: max(145cqw, 245cqh); }
   .cp-dock { width: auto; margin: 0; padding: 12px var(--gutter) 28px; box-shadow: none; }
@@ -248,5 +318,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ws-piece { animation: none; }
-  .ws-leaf, .ws-panel::after, .ws-bay::after, .ws-cove, .ws-halo, .ws-under, .wall-switch-key { transition: none !important; }
+  .ws-leaf, .ws-panel::after, .ws-bay::after, .ws-cove, .ws-halo, .ws-under, .ws-edge, .ws-line, .ws-tvglow, .ws-floor, .ws-room, .ws-face, .ws-body, .wall-switch-key { transition: none !important; }
 }

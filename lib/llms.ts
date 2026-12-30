@@ -1,6 +1,6 @@
 import type { Business } from "./business";
 import { pageIds } from "./pages";
-import { CATEGORIES, type Product, onQuote } from "./shop/catalog";
+import { SHOWN_CATEGORIES, type Product, onQuote } from "./shop/catalog";
 import { lowestPrice, priced } from "./shop/pricing";
 import type { ShopSettings } from "./shop/settings";
 
@@ -13,7 +13,7 @@ export function llmsText(b: Business, products: Product[], s: Pick<ShopSettings,
   const url = (p: string) => `${siteUrl}/fr${p}`;
   const dh = (n: number) => `${n.toLocaleString("fr-FR").replace(/ /g, " ")} DH`;
   const live = products.filter((p) => p.active !== false);
-  const cats = CATEGORIES.map((c) => {
+  const cats = SHOWN_CATEGORIES.map((c) => {
     const inCat = live.filter((p) => p.category === c.id && !onQuote(p));
     const from = inCat.length ? Math.min(...inCat.map((p) => lowestPrice(priced(p), s.rates).unit)) : null;
     return `- [${c.name.fr} / ${c.name.en}](${url(`/catalogue/${c.id}`)}): ${c.line.en}.${from ? ` From ${dh(from)}.` : ""}`;

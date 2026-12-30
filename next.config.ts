@@ -135,7 +135,9 @@ const config: NextConfig = {
       ? [{ source: "/:lang(fr|en)/:path*", has: [{ type: "host" as const, value: OLD_HOST }], destination: `${real}/:lang/:path*`, permanent: true }]
       : [];
     // permanent: French is the home page's address, and "/" passes everything it earns on to it
-    return [...moved, { source: "/", destination: "/fr", permanent: true }];
+    // wallpaper is off the shop for now (HIDDEN_CATEGORIES, lib/shop/catalog.ts): its old links lead to the shop. Not permanent: it may come back
+    const hidden = ["/:lang(fr|en)/catalogue/papier-peint", "/:lang(fr|en)/produit/:slug(papier-peint-.*)"].map((source) => ({ source, destination: "/:lang/catalogue", permanent: false }));
+    return [...moved, ...hidden, { source: "/", destination: "/fr", permanent: true }];
   },
 };
 

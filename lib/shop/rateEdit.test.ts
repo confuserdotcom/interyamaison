@@ -18,11 +18,10 @@ describe("round10", () => {
 describe("scaleFamily", () => {
   it("raises every DH rate of the family by the percentage, rounded to 10", () => {
     const r = scaleFamily(DEFAULT_RATES, "mirror", 5);
-    expect(r.mirror.glassM2.clear).toBe(1000); // 997.5
-    expect(r.mirror.glassM2.bronze).toBe(1260); // 1260
-    expect(r.mirror.frameM.brass).toBe(340); // 336
-    expect(r.mirror.ledBase).toBe(400); // 399
-    expect(r.mirror.min).toBe(470); // 472.5
+    expect(r.mirror.m2.clear).toBe(530); // 525
+    expect(r.mirror.m2.bronze).toBe(790); // 787.5
+    expect(r.mirror.ledM2).toBe(160); // 157.5
+    expect(r.mirror.panelM2.brass).toBe(1160); // 1155
   });
 
   it("lowers a family too", () => {
@@ -35,13 +34,12 @@ describe("scaleFamily", () => {
   it("leaves the percentage surcharges and multipliers alone", () => {
     const r = scaleFamily(DEFAULT_RATES, "mirror", 20);
     expect(r.mirror.bevelPct).toBe(DEFAULT_RATES.mirror.bevelPct);
-    expect(r.mirror.thickness).toEqual(DEFAULT_RATES.mirror.thickness);
-    expect(r.mirror.shapeExtra).toEqual(DEFAULT_RATES.mirror.shapeExtra);
+    expect(r.mirror.outlineExtra).toEqual(DEFAULT_RATES.mirror.outlineExtra);
     const n = scaleFamily(DEFAULT_RATES, "neon", 20);
     expect(n.neon.rgbPct).toBe(DEFAULT_RATES.neon.rgbPct);
     expect(n.neon.outdoorPct).toBe(DEFAULT_RATES.neon.outdoorPct);
     const w = scaleFamily(DEFAULT_RATES, "wood", 20);
-    expect(w.wood.walnutPct).toBe(DEFAULT_RATES.wood.walnutPct);
+    expect(w.wood.setPct).toBe(DEFAULT_RATES.wood.setPct);
   });
 
   it("touches no other family and not the spread", () => {
@@ -56,7 +54,7 @@ describe("scaleFamily", () => {
 
   it("keeps a free option free, and never rounds a paid one down to zero", () => {
     const r = scaleFamily(DEFAULT_RATES, "mirror", -50);
-    expect(r.mirror.frameM.none).toBe(0);
+    expect(r.mirror.stripM.none).toBe(0);
     const tiny = structuredClone(DEFAULT_RATES) as Rates;
     tiny.wallpaper.hangingM2 = 12;
     expect(scaleFamily(tiny, "wallpaper", -90).wallpaper.hangingM2).toBe(5);

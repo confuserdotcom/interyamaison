@@ -4,7 +4,7 @@ import { useState } from "react";
 import { itemName } from "@/lib/design/words";
 import type { Locale } from "@/lib/site";
 import { studioWords } from "@/lib/shop/copy/studio";
-import { KINDS, type Kind, PL } from "./studioCopy";
+import { OFFERED_KINDS, type Kind, PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
 
 /**
@@ -18,7 +18,7 @@ export function WallPieces({ lang, st }: { lang: Locale; st: StudioState }) {
   const { wallItems, activeAt, select, remove, add, canAdd } = st;
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const addable = KINDS.filter((k) => canAdd(k));
+  const addable = OFFERED_KINDS.filter((k) => canAdd(k));
   const full = addable.length === 0;
   const many = wallItems.length > 1;
 

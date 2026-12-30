@@ -39,7 +39,7 @@ export function OwnSize({ p, lang, rates, chosen }: { p: Priced; lang: Locale; r
           {!lim.single && field(t.height, h, setH, lim.height)}
         </div>
         <p id={`${id}-say`} className={typed && !o ? "form-error" : "buy-note"} role="status">
-          {!typed ? t.hint : !o ? (lim.single ? t.outOne(lim.width) : t.out(lim.width, lim.height)) : `${moved ? t.nearest(size!) : size} : ${o.quote.estimate ? "≈ " : ""}${mad(o.quote.unit, lang)}`}
+          {!typed ? t.hint : !o ? (lim.single ? t.outOne(lim.width) : t.out(lim.width, lim.height)) : `${moved ? t.nearest(size!) : size} : ${o.quote.low !== o.quote.high ? "≈ " : ""}${mad(o.quote.unit, lang)}`}
         </p>
         {o && <Link className="btn btn--secondary" href={`/${lang}/configurateur?${o.query}`}><Box aria-hidden="true" strokeWidth={1.25} /> {t.go}</Link>}
       </div>

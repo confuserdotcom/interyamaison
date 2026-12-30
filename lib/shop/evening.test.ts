@@ -3,6 +3,8 @@ import { expect, it } from "vitest";
 import { SEED_PRODUCTS } from "./seed";
 import { cardLighting, distinctViews, eveningPhoto, galleryLighting } from "./evening";
 
+const drawn = (p: (typeof SEED_PRODUCTS)[number]) => p.images.every((i) => i.source === "render");
+
 it("lights the matching frontal photo for every catalogue finish", () => {
   const masks = new Set();
   let count = 0;
@@ -32,8 +34,10 @@ it("leaves uploads and unrecognised scenes alone", () => {
 });
 
 it("gives each catalogue card lighting matched to its own lead photo", () => {
-  expect(SEED_PRODUCTS).toHaveLength(27);
-  for (const product of SEED_PRODUCTS) {
+  // the pieces drawn to scale have no light mask: the card shows them as they are
+  const lit = SEED_PRODUCTS.filter((p) => !drawn(p));
+  expect(lit).toHaveLength(27);
+  for (const product of lit) {
     const lead = product.images[0].src;
     const paired = product.images.some(i => eveningPhoto(i.src)?.src === lead);
     expect(!!cardLighting(lead)).toBe(!paired);
@@ -42,7 +46,7 @@ it("gives each catalogue card lighting matched to its own lead photo", () => {
 });
 
 it("lights every distinct gallery view and collapses only matched evening copies", () => {
-  for (const product of SEED_PRODUCTS) {
+  for (const product of SEED_PRODUCTS.filter((p) => !drawn(p))) {
     const views = distinctViews(product.images);
     for (const { src } of views) {
       expect(galleryLighting(src), src).toBeTruthy();

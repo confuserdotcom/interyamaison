@@ -6,6 +6,7 @@ import "../catalogue/ts.mjs";
 import { checker, open, sleep } from "./browser.mjs";
 
 const { SEED_PRODUCTS } = await import("@/lib/shop/seed");
+const { isShown } = await import("@/lib/shop/catalog");
 const { galleryFor, keepView } = await import("@/lib/shop/images");
 
 const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
@@ -96,7 +97,7 @@ try {
   }
 
   // every other colour of the catalogue opens on its own picture
-  for (const p of SEED_PRODUCTS.filter((x) => x.finishes?.length > 1)) {
+  for (const p of SEED_PRODUCTS.filter((x) => isShown(x.category) && x.finishes?.length > 1)) {
     await b.go(`${base}/fr/produit/${p.slug}`);
     await b.wait(`document.querySelectorAll(".gal-track img").length > 0 && document.querySelectorAll('input[name="finish"]').length >= ${p.finishes.length}`, 30000);
     const wrong = [];

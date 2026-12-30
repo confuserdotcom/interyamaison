@@ -43,7 +43,7 @@ export function designRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string,
 /** the public configurator, opened on exactly this design */
 export const designLink = (query: string) => `${SITE_URL}/fr/configurateur?${query}`;
 
-const FRAME: Record<string, string> = { brass: "#b08a4f", oak: "#C9A77C", walnut: "#7A5238", black: "#2b211c", none: "#cfc9c3" };
+const FRAME: Record<string, string> = { brass: "#b08a4f", silver: "#c3c7cb", oak: "#C9A77C", walnut: "#7A5238", black: "#2b211c", none: "#cfc9c3" };
 const GLASS: Record<string, string> = { clear: "#dde9ee", bronze: "#E6CBAA", smoked: "#BDB7B2" };
 const LED: Record<string, string> = { warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff" };
 

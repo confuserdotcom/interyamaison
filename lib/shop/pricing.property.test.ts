@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, priceLine, totals } from "./order";
-import { type Priced, priced, priceFor } from "./pricing";
+import { MIRROR_MIN_M2, type Priced, priced, priceFor } from "./pricing";
 import { type Promotion, discountOn } from "./promotions";
 import { DEFAULT_SETTINGS } from "./settings";
 
@@ -124,7 +124,7 @@ describe("checkout money: rules that hold for every line a browser can send", ()
 
   it("a made-to-measure estimate is never below its family's minimum before promotions", () => {
     const r = rng(SEED + 1);
-    const mins = { mirror: DEFAULT_SETTINGS.rates.mirror.min, neon: DEFAULT_SETTINGS.rates.neon.min, art: DEFAULT_SETTINGS.rates.art.min, wood: DEFAULT_SETTINGS.rates.wood.min, wallpaper: DEFAULT_SETTINGS.rates.wallpaper.min };
+    const mins = { mirror: DEFAULT_SETTINGS.rates.mirror.m2.clear * MIRROR_MIN_M2, neon: DEFAULT_SETTINGS.rates.neon.min, art: DEFAULT_SETTINGS.rates.art.min, wood: DEFAULT_SETTINGS.rates.wood.min, wallpaper: DEFAULT_SETTINGS.rates.wallpaper.min };
     for (let i = 0; i < RUNS; i++) {
       const sent = browserLine(r, i);
       if (sent.kind !== "custom") continue;

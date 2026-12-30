@@ -1,70 +1,18 @@
 // What a made-to-measure piece costs. Catalogue items have exact prices;
-// anything drawn in the studio gets an ESTIMATE from these rates, shown as a
-// range, and the atelier confirms the final price. All rates are in dirhams
-// (TTC) and editable from the admin (shop_settings.rates); the defaults are
-// test values until the owner sets the real ones.
+// anything drawn in the studio is priced from the rates (rates.ts). Mirrors and
+// clad walls follow the owner's own list (2026-12-30) and have one price; the
+// rest is an ESTIMATE, shown as a range the atelier confirms.
 
 import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount, fromQuery, toQuery } from "@/lib/mirror";
 import { type CategoryId, type Finish, type Product, type Variant, finishOf, onQuote } from "./catalog";
 import { type Choices, choicesDelta, defaultChoices, resolveChoices } from "./choices";
-import { type PieceSpec, bentLines, neonSecondColor, neonTubeM, pieceFromQuery, pieceToQuery } from "./pieces";
+import { type PieceSpec, bentLines, madeOf, neonSecondColor, neonTubeM, pieceFromQuery, pieceToQuery } from "./pieces";
+import { DEFAULT_RATES, type Rates } from "./rates";
+import { MIRROR_MIN_M2, cladPrice, tens, wallPrice } from "./wallPrice";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
 
-export type Rates = {
-  mirror: {
-    glassM2: { clear: number; bronze: number; smoked: number };
-    frameM: { brass: number; oak: number; walnut: number; black: number; none: number };
-    thickness: { thin: number; regular: number; wide: number };
-    shapeExtra: { arch: number; round: number; rect: number; oval: number; organic: number; sun: number };
-    /** a frame panel of its own outline (CON-71), per m² of panel around the glass, by finish */
-    panelM2: { brass: number; oak: number; walnut: number; black: number };
-    /** surcharge on the panel for its outline */
-    outlineExtra: { rect: number; square: number; rounded: number; round: number; oval: number; arch: number; hex: number; oct: number; sun: number; organic: number };
-    /** frame extras (CON-84): DH for each spacer of an open frame */
-    spacer: number;
-    /** raised glass: share of the glass price added */
-    raisedPct: number;
-    /** a double frame line: share of the frame-edge price added */
-    doubleLinePct: number;
-    bevelPct: number;
-    antifogM2: number;
-    ledBase: number;
-    ledM: number;
-    min: number;
-  };
-  neon: { base: number; tubeM: number; rgbPct: number; twoColorPct: number; cutPct: number; blackPct: number; outdoorPct: number; min: number };
-  art: { printM2: number; paintedM2: number; frameM: number; min: number };
-  wood: { slatsM2: number; screenM2: number; panelM2: number; walnutPct: number; ledM: number; min: number };
-  wallpaper: { stockM2: number; customM2: number; hangingM2: number; min: number };
-  /** ± share shown around an estimate (0.1 = ±10 %) */
-  spread: number;
-};
-
-export const DEFAULT_RATES: Rates = {
-  mirror: {
-    glassM2: { clear: 950, bronze: 1200, smoked: 1200 },
-    frameM: { brass: 320, oak: 260, walnut: 300, black: 220, none: 0 },
-    thickness: { thin: 0.85, regular: 1, wide: 1.35 },
-    shapeExtra: { arch: 0.1, round: 0.05, rect: 0, oval: 0.08, organic: 0.2, sun: 0.35 },
-    // approved by the owner on 2026-12-09 as starting values, editable in the price editor (ADR 0010)
-    panelM2: { black: 650, oak: 850, walnut: 950, brass: 1100 },
-    outlineExtra: { rect: 0, square: 0, rounded: 0, round: 0.05, oval: 0.08, arch: 0.1, hex: 0.08, oct: 0.08, sun: 0.35, organic: 0.2 },
-    // approved with the table above on 2026-12-09, provisional and editable (ADR 0011)
-    spacer: 40,
-    raisedPct: 0.1,
-    doubleLinePct: 0.6,
-    bevelPct: 0.12,
-    antifogM2: 650,
-    ledBase: 380,
-    ledM: 140,
-    min: 450,
-  },
-  neon: { base: 450, tubeM: 290, rgbPct: 0.25, twoColorPct: 0.1, cutPct: 0.1, blackPct: 0.05, outdoorPct: 0.2, min: 690 },
-  art: { printM2: 1500, paintedM2: 3800, frameM: 180, min: 390 },
-  wood: { slatsM2: 780, screenM2: 950, panelM2: 680, walnutPct: 0.15, ledM: 160, min: 590 },
-  wallpaper: { stockM2: 75, customM2: 140, hangingM2: 45, min: 390 },
-  spread: 0.1,
-};
+export { DEFAULT_RATES, type Rates } from "./rates";
+export { MIRROR_MIN_M2, type WallLine, type WallPrice, cladPrice, drawerPrice, glassPrice, mirrorPrice, nichePrice, wallPrice } from "./wallPrice";
 
 /** prices end in 0 or 90, like a shop's */
 export const roundPrice = (n: number) => {
@@ -87,41 +35,39 @@ const est = (raw: number, min: number, spread: number, lines: Estimate["lines"])
   return { price, low: roundPrice(price * (1 - spread)), high: roundPrice(price * (1 + spread)), raw, lines };
 };
 
-/**
- * The cutting rate each shape is priced at, from the one list the owner sets in Admin › Prix.
- * A visitor's own design is cut free-hand like the organic shape. The capsule takes the oval's
- * rate and the wavy outline the organic one: the owner's choice, 2026-12-17 (CON-158).
- * A new shape must say which rate it takes: the type refuses one left out.
- */
-const CUT_AS: Record<MirrorSpec["shape"], keyof Rates["mirror"]["shapeExtra"]> = {
-  arch: "arch", round: "round", rect: "rect", oval: "oval", sun: "sun", organic: "organic",
-  capsule: "oval", wavy: "organic", custom: "organic", halfmoon: "arch", drop: "organic", cloud: "organic",
-};
+/** the least a mirror costs */
+const mirrorFloor = (r: Rates) => r.mirror.m2.clear * MIRROR_MIN_M2;
 
+/**
+ * A mirror, by the m² of the rectangle it is cut from: the shape is included, and so is the strip
+ * round it while its rate is 0. These are the atelier's own prices, so there is no range and no
+ * shop rounding: 500 DH shows as 500 DH.
+ */
 export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimate {
   const m = r.mirror;
-  const pts = shapeOutline(s);
-  const a = area(pts), p = perimeter(pts);
+  const pts = shapeOutline(s), a = area(pts);
+  const m2 = Math.max(MIRROR_MIN_M2, (s.width * s.height) / 10_000);
   // the outside: the panel when the frame has its own outline (CON-71), else the glass itself
   const outer = hasPanel(s) ? outerOutline(s) : pts;
-  const outerP = perimeter(outer);
-  const glass = a * m.glassM2[s.glass] * (1 + m.shapeExtra[CUT_AS[s.shape]]) * (s.bevel ? 1 + m.bevelPct : 1);
+  const glass = m2 * m.m2[s.glass] * (s.bevel ? 1 + m.bevelPct : 1);
   // an open frame (CON-84) has no panel: the glass is held by spacers instead
   const panel = hasPanel(s) && !isOpen(s) ? Math.max(0, area(outer) - a) * m.panelM2[s.frame] * (1 + m.outlineExtra[s.fo]) : 0;
   const spacers = spacerCount(s) * m.spacer;
   const raised = s.raised ? glass * m.raisedPct : 0;
-  const frame = s.frame === "none" ? 0 : outerP * m.frameM[s.frame] * m.thickness[s.thickness];
+  const frame = perimeter(outer) * m.stripM[s.frame];
   const double = s.double ? frame * m.doubleLinePct : 0;
-  // a light behind runs round the outside; a light in front runs round the glass
-  const led = s.led === "none" ? 0 : m.ledBase + (s.led === "back" ? outerP : p) * m.ledM;
+  const led = s.led === "none" ? 0 : m2 * m.ledM2;
   const fog = s.antifog ? Math.max(150, a * m.antifogM2) : 0;
-  const sum = glass + raised + panel + spacers + frame + double + led + fog;
-  const e = est(Math.max(m.min, sum) * s.qty, m.min, r.spread, [
-    { label: "glass", amount: Math.round(glass) }, { label: "raised", amount: Math.round(raised) }, { label: "panel", amount: Math.round(panel) },
-    { label: "spacers", amount: Math.round(spacers) }, { label: "frame", amount: Math.round(frame) }, { label: "double", amount: Math.round(double) },
-    { label: "led", amount: Math.round(led) }, { label: "antifog", amount: Math.round(fog) },
-  ].filter((l) => l.amount > 0));
-  return { ...e, raw: sum * s.qty };
+  const one = glass + raised + panel + spacers + frame + double + led + fog;
+  const price = tens(one) * s.qty;
+  return {
+    price, low: price, high: price, raw: one * s.qty,
+    lines: [
+      { label: "glass", amount: Math.round(glass) }, { label: "raised", amount: Math.round(raised) }, { label: "panel", amount: Math.round(panel) },
+      { label: "spacers", amount: Math.round(spacers) }, { label: "frame", amount: Math.round(frame) }, { label: "double", amount: Math.round(double) },
+      { label: "led", amount: Math.round(led) }, { label: "antifog", amount: Math.round(fog) },
+    ].filter((l) => l.amount > 0),
+  };
 }
 
 /** what a wide frame, a floating one and a mat add to the slim frame's rate per metre: starting values until the atelier gives its own (CON-457) */
@@ -151,9 +97,14 @@ export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate 
     }
     case "wood": {
       const w = r.wood;
+      const made = madeOf(p);
+      if (made || p.style !== "screen") {
+        // the atelier's own prices: no range, no shop rounding
+        const price = made ? wallPrice(made, r, false).total : cladPrice(p.width, p.height, r) + (p.led ? w.wallLed : 0);
+        return { price, low: price, high: price, raw: price, lines: [{ label: "wood", amount: price }] };
+      }
       const m2 = (p.width * p.height) / 10_000;
-      const rate = p.style === "slats" ? w.slatsM2 : p.style === "screen" ? w.screenM2 : w.panelM2;
-      let raw = m2 * rate * (p.wood === "walnut" ? 1 + w.walnutPct : 1);
+      let raw = m2 * w.screenM2;
       if (p.led) raw += (p.width / 100) * w.ledM;
       return est(raw, w.min, r.spread, [{ label: "wood", amount: Math.round(raw) }]);
     }
@@ -258,7 +209,8 @@ export function matchVariant(p: Pick<Product, "variants">, x: MirrorSpec | Piece
     if (!vs) return false;
     const [vw, vh] = vs;
     // "80" on a mirror is a round: 80 × 80
-    return vw === w && (vh ?? (isMirror(x) ? vw : null)) === h;
+    // a wood piece sold by its width alone is that piece at any height
+    return vw === w && (vh ?? (isMirror(x) ? vw : h)) === h;
   });
 }
 
@@ -273,7 +225,6 @@ function madeKey(x: MirrorSpec | PieceSpec): string {
 }
 
 const rawOf = (x: MirrorSpec | PieceSpec, r: Rates) => (isMirror(x) ? mirrorEstimate({ ...x, qty: 1 }, r) : pieceEstimate(x, r)).raw;
-const tens = (n: number) => Math.round(n / 10) * 10;
 
 /**
  * The price of a studio piece opened from a product (the owner's rule, CON-278): the catalogue price, plus
@@ -300,7 +251,7 @@ function fromProduct(p: Priced, x: MirrorSpec | PieceSpec, r: Rates): { unit: nu
     const s = variantSize(v.id);
     if (!s) return [];
     // "80" on a mirror is a round: 80 x 80
-    const [vw, vh] = [s[0], h === null ? null : s[1] ?? s[0]];
+    const [vw, vh] = [s[0], h === null ? null : s[1] ?? (isMirror(x) ? s[0] : h)];
     const ref = new URLSearchParams(studioQuery(p, v.id, f?.id, 1, ch)!);
     return [{ v, vw, vh, price: v.price + (f?.delta ?? 0) + choicesDelta(p, ch), as: isMirror(x) ? { ...fromQuery(ref), qty: 1 } : pieceFromQuery(x.kind, ref) }];
   });
@@ -324,7 +275,7 @@ function fromProduct(p: Priced, x: MirrorSpec | PieceSpec, r: Rates): { unit: nu
   for (let i = 1; i < steps.length; i++) steps[i].unit = Math.max(steps[i].unit, steps[i - 1].unit);
   const raw = rawOf(x, r);
   const over = steps.findIndex((t) => t.raw >= raw);
-  if (over === 0) return done(steps[0].o, Math.max(r[isMirror(x) ? "mirror" : x.kind].min, tens((steps[0].unit * raw) / Math.max(1, steps[0].raw))), true);
+  if (over === 0) return done(steps[0].o, Math.max(isMirror(x) ? mirrorFloor(r) : r[x.kind].min, tens((steps[0].unit * raw) / Math.max(1, steps[0].raw))), true);
   const under = steps.at(over < 0 ? -1 : over - 1)!;
   if (over < 0) return done(under.o, under.unit + tens(raw - under.raw), true);
   const next = steps[over];
@@ -353,7 +304,8 @@ function listQuote(c: PriceConfig, r: Rates): { q: Quote; scope: LineScope } {
   }
   const x = c.spec;
   // composed furniture, and a piece the shop sells on quote: the atelier gives the price (CON-457)
-  if ((!isMirror(x) && x.kind === "wood" && x.made) || (c.product && onQuote(c.product)))
+  const made = !isMirror(x) && x.kind === "wood" ? madeOf(x) : null;
+  if ((made && wallPrice(made, r, false).ask.length) || (c.product && onQuote(c.product)))
     return { q: fixed(0, Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1))), scope: { category: c.product?.category ?? STUDIO_FAMILY[isMirror(x) ? "mirror" : x.kind], slug: c.product?.slug ?? null, estimate: false } };
   const qty = Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1));
   const own = c.product ? fromProduct(c.product, x, r) : null;

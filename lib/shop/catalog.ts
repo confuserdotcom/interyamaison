@@ -104,6 +104,12 @@ export const CATEGORIES: Category[] = [
   { id: "sur-mesure", name: { fr: "Sur mesure", en: "Made to measure" }, line: { fr: "Votre dessin, votre photo, notre atelier", en: "Your drawing, your photo, our atelier" }, config: null, cover: piece("coin-priere-cnc-oak", 1120, "Organiseur de coin prière en bois ajouré, dans un salon", "Prayer-corner organiser in pierced wood, in a living room") },
 ];
 
+/** families kept out of the public site (the owner, 2026-12-30). The admin and the orders already placed still know them: empty this list to show them again */
+export const HIDDEN_CATEGORIES: readonly CategoryId[] = ["papier-peint"];
+export const isShown = (id: CategoryId) => !HIDDEN_CATEGORIES.includes(id);
+/** the families a visitor sees */
+export const SHOWN_CATEGORIES = CATEGORIES.filter((c) => isShown(c.id));
+
 /**
  * A product's finish by id. A neon sign can be any tube or any colour, not only
  * the presets it lists: those are priced like a plain tube (the colour-changing
