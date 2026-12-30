@@ -85,7 +85,11 @@ async function make(name, images, ask) {
     if (Math.abs(m.height / m.width - 1.25) > 0.15) throw new Error(`${m.width} x ${m.height} is too far from 4:5`);
     copyFileSync(join(box, "out.png"), file);
     console.log("made", name);
-  } catch (e) { console.log("FAILED", name, String(e.message).slice(-300)); }
+  } catch (e) {
+    const why = `${e.message}${e.stdout ?? ""}${e.stderr ?? ""}`;
+    // out of ChatGPT quota: every other try would fail too, and count
+    if (/usage[ _]limit|limit has been reached/i.test(why)) { jobs.length = 0; console.log("LIMIT", name, /resets_at\D+(\d+)/.exec(why)?.[1] ?? ""); } else console.log("FAILED", name, String(e.message).slice(-300));
+  }
 }
 
 const picked = Object.entries(LIST).filter(([slug]) => !only.length || only.includes(slug)), jobs = [];

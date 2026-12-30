@@ -225,6 +225,7 @@
 .cp-cm input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 600px) {
   .cp-piece-set { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .cp-remove { justify-self: start; }
   .cp-cm-in > span { display: none; } .cp-cm input { flex: 1; width: 0; min-width: 0; padding-inline: 2px; } .cp-cm-in { gap: 0; } .cp-cm input { border-inline: 0; }
 }
 .cp-remove { min-height: 46px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }

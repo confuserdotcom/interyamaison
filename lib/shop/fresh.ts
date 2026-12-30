@@ -74,6 +74,15 @@ const piece = (slug: string, t: Texts, colours?: { key: string; first: string; o
 };
 const EDGES = { key: "strip", first: "brass", others: { silver: ["contour argenté", "silver edge"], black: ["contour noir mat", "matt black edge"] } as Record<string, Words> };
 const DECORS = { key: "colour", first: "sonoma", others: { barreau: ["bois foncé", "dark wood"], white: ["blanc", "white"], black: ["noir", "black"] } as Record<string, Words> };
+const LIGHTS = { key: "light", first: "warm", others: { neutral: ["lumière blanc neutre", "neutral white light"] } as Record<string, Words> };
+/** several mirrors sold together: the three views, the set in a second home, then its other edges or light, and its LED on where that is an extra */
+const mirrorSet = (slug: string, t: Texts, second: Words, colours: typeof EDGES): Img[] => {
+  const views = piece(slug, t, colours), shows = { [colours.key]: colours.first };
+  return [
+    ...views.slice(0, 3), { ...pic(`${slug}-piece`, "room", second), shows }, ...views.slice(3),
+    ...(colours.key === "strip" ? [{ ...pic(`${slug}-led`, "packshot", [`${t.whole[0]}, LED allumées`, `${t.whole[1]}, LEDs on`]), shows: { ...shows, led: "yes" } }] : []),
+  ];
+};
 const own = (p: Photo, finish?: string): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt, ...(finish ? { shows: { finish } } : {}) });
 /** a product with colours: its three views in each, in the order the product lists them */
 const colours = <C extends string>(slug: string, names: Record<C, Words>, texts: (c: Words) => Texts): Img[] =>
@@ -269,24 +278,85 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
     side: ["La vitre de la niche vue de côté, avec ses reflets", "The glass of the niche from the side, with its reflections"],
     close: ["Le bord poli de la vitre, de près", "The polished edge of the glass, up close"],
   }),
-  "miroir-duo": piece("miroir-duo", {
+  "miroir-duo": mirrorSet("miroir-duo", {
     whole: ["Deux miroirs capsule assortis au-dessus d’une console", "Two matching capsule mirrors above a console"],
     side: ["Les deux miroirs assortis vus de côté", "The two matching mirrors from the side"],
     close: ["Le haut arrondi d’un miroir et son contour fin, de près", "The rounded top of a mirror and its thin edge, up close"],
-  }, EDGES),
-  "miroir-trio": piece("miroir-trio", {
+  }, ["Les deux miroirs assortis au-dessus d’une double vasque", "The two matching mirrors above a double basin"], EDGES),
+  "miroir-trio": mirrorSet("miroir-trio", {
     whole: ["Trois hauts miroirs assortis au-dessus d’un canapé", "Three tall matching mirrors above a sofa"],
     side: ["Les trois miroirs vus de côté, à intervalles réguliers", "The three mirrors from the side, evenly spaced"],
     close: ["Les angles de deux miroirs voisins, de près", "The corners of two neighbouring mirrors, up close"],
-  }, EDGES),
-  "miroir-vagues-jumelles": piece("miroir-vagues-jumelles", {
+  }, ["Les trois miroirs au-dessus d’un buffet de salle à manger", "The three mirrors above a dining room sideboard"], EDGES),
+  "miroir-vagues-jumelles": mirrorSet("miroir-vagues-jumelles", {
     whole: ["Deux miroirs coupés dans la même vague, l’un dans le creux de l’autre", "Two mirrors cut along the same wave, one fitting the other"],
     side: ["Les deux miroirs vague vus de côté", "The two wavy mirrors from the side"],
     close: ["La vague où les deux contours se suivent, de près", "The wave where the two edges follow each other, up close"],
-  }, EDGES),
+  }, ["Les deux miroirs vague dans une entrée", "The two wavy mirrors in an entrance hall"], EDGES),
   "miroir-sur-support": piece("miroir-sur-support", {
     whole: ["Grand miroir en arche posé au sol sur son support", "Tall arch mirror standing on its support"],
     side: ["Le miroir vu de côté, son support replié derrière lui", "The mirror from the side, its support behind it"],
     close: ["Le haut de l’arche et son contour fin, de près", "The top of the arch and its thin edge, up close"],
   }, EDGES),
+  // the pairs, trios and larger sets (scripts/catalogue/mirror-sets.mjs)
+  "miroir-duo-arches": mirrorSet("miroir-duo-arches", {
+    whole: ["Deux miroirs arche rétroéclairés au-dessus d’une double vasque", "Two backlit arch mirrors above a double basin"],
+    side: ["Les deux arches vues de côté, décollées du mur", "The two arches from the side, held off the wall"],
+    close: ["Le haut arrondi d’une arche et son halo, de près", "The round top of an arch and its glow, up close"],
+  }, ["Les deux arches dans un cabinet de toilette aux zelliges verts", "The two arches in a powder room with green zellige"], LIGHTS),
+  "miroir-duo-ovales": mirrorSet("miroir-duo-ovales", {
+    whole: ["Deux miroirs ovales rétroéclairés au-dessus d’une double vasque", "Two backlit oval mirrors above a double basin"],
+    side: ["Les deux ovales vus de côté", "The two ovals from the side"],
+    close: ["La courbe d’un ovale et sa lumière, de près", "The curve of an oval and its light, up close"],
+  }, ["Les deux ovales dans une salle d’eau en tadelakt", "The two ovals in a tadelakt guest bathroom"], LIGHTS),
+  "miroir-duo-rectangles": mirrorSet("miroir-duo-rectangles", {
+    whole: ["Deux miroirs rectangulaires rétroéclairés au-dessus d’une double vasque", "Two backlit rectangular mirrors above a double basin"],
+    side: ["Les deux rectangles vus de côté", "The two rectangles from the side"],
+    close: ["Un angle arrondi et sa lumière, de près", "A rounded corner and its light, up close"],
+  }, ["Les deux rectangles dans une salle de bain en travertin", "The two rectangles in a travertine bathroom"], LIGHTS),
+  "miroir-duo-galets": mirrorSet("miroir-duo-galets", {
+    whole: ["Un grand et un petit miroir galet rétroéclairés au-dessus d’une vasque", "A large and a small backlit pebble mirror above a basin"],
+    side: ["Les deux galets vus de côté", "The two pebbles from the side"],
+    close: ["L’espace entre les deux galets, de près", "The gap between the two pebbles, up close"],
+  }, ["Les deux galets au-dessus d’une console d’entrée", "The two pebbles above a hallway console"], LIGHTS),
+  "miroir-trio-ronds": mirrorSet("miroir-trio-ronds", {
+    whole: ["Trois miroirs ronds rétroéclairés, du plus grand au plus petit", "Three backlit round mirrors, from the largest to the smallest"],
+    side: ["Les trois ronds vus de côté", "The three circles from the side"],
+    close: ["Les deux petits ronds, de près", "The two smaller circles, up close"],
+  }, ["Les trois ronds au-dessus d’une commode de chambre", "The three circles above a bedroom chest of drawers"], LIGHTS),
+  "miroir-duo-eclipse": mirrorSet("miroir-duo-eclipse", {
+    whole: ["Un petit miroir rond emboîté dans un grand, au-dessus d’une console", "A small round mirror set into a large one, above a console"],
+    side: ["Les deux ronds emboîtés vus de côté", "The two interlocking circles from the side"],
+    close: ["La ligne où le petit rond entre dans le grand, de près", "The line where the small circle meets the large one, up close"],
+  }, ["Les deux ronds au-dessus d’un canapé", "The two circles above a sofa"], EDGES),
+  "miroir-duo-demi-lunes": mirrorSet("miroir-duo-demi-lunes", {
+    whole: ["Deux miroirs demi-lune décalés au-dessus d’un banc", "Two shifted half-moon mirrors above a bench"],
+    side: ["Les deux demi-lunes vues de côté", "The two half-moons from the side"],
+    close: ["Les deux bords droits qui se longent, de près", "The two straight edges running side by side, up close"],
+  }, ["Les deux demi-lunes près d’un lit", "The two half-moons beside a bed"], EDGES),
+  "miroir-trio-arches": mirrorSet("miroir-trio-arches", {
+    whole: ["Trois miroirs arche au-dessus d’un buffet, le plus grand au milieu", "Three arch mirrors above a sideboard, the tallest in the middle"],
+    side: ["Les trois arches vues de côté", "The three arches from the side"],
+    close: ["Le haut de deux arches voisines, de près", "The tops of two neighbouring arches, up close"],
+  }, ["Les trois arches dans une salle à manger de riad", "The three arches in a riad dining room"], EDGES),
+  "miroir-trio-galets": mirrorSet("miroir-trio-galets", {
+    whole: ["Trois miroirs galet au-dessus d’un canapé", "Three pebble mirrors above a sofa"],
+    side: ["Les trois galets vus de côté", "The three pebbles from the side"],
+    close: ["Deux galets qui se frôlent, de près", "Two pebbles nearly touching, up close"],
+  }, ["Les trois galets dans une grande entrée", "The three pebbles in a wide hallway"], EDGES),
+  "miroir-trio-vagues": mirrorSet("miroir-trio-vagues", {
+    whole: ["Trois miroirs coupés par deux vagues au-dessus d’un buffet", "Three mirrors cut by two waves above a sideboard"],
+    side: ["Les trois miroirs vus de côté", "The three mirrors from the side"],
+    close: ["Une vague où deux contours se suivent, de près", "A wave where two edges follow each other, up close"],
+  }, ["Les trois miroirs au-dessus d’une tête de lit", "The three mirrors above a headboard"], EDGES),
+  "miroir-trio-capsules": mirrorSet("miroir-trio-capsules", {
+    whole: ["Trois miroirs capsule en escalier dans une entrée", "Three stepped capsule mirrors in an entrance"],
+    side: ["Les trois capsules vues de côté", "The three capsules from the side"],
+    close: ["Le haut arrondi de deux capsules, de près", "The rounded tops of two capsules, up close"],
+  }, ["Les trois capsules le long d’un escalier", "The three capsules along a staircase"], EDGES),
+  "miroir-quatuor-rosace": mirrorSet("miroir-quatuor-rosace", {
+    whole: ["Quatre quarts de miroir rond au-dessus d’un canapé", "Four quarters of a round mirror above a sofa"],
+    side: ["Les quatre quarts vus de côté", "The four quarters from the side"],
+    close: ["Le centre, où les quatre angles se rejoignent, de près", "The centre, where the four corners meet, up close"],
+  }, ["Les quatre quarts au-dessus d’un buffet de salle à manger", "The four quarters above a dining room sideboard"], EDGES),
 };

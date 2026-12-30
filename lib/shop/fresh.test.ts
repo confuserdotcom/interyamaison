@@ -72,8 +72,10 @@ describe("the catalogue's pictures", () => {
   it("a new piece opens on its three views, and every colour it comes in has a picture that says so", () => {
     for (const p of ATELIER_PRODUCTS.filter(isNew)) {
       const opening = openingConfiguration(p);
-      expect(galleryFor(p.images, opening).images.map((i) => i.src), p.slug).toEqual(["", "-cote", "-detail"].map((v) => `${PIECES}${p.slug}${v}.jpg`));
-      const group = p.options?.find((g) => ["wood", "colour", "strip"].includes(g.id));
+      // a set of mirrors is also seen in a second home
+      const views = ["", "-cote", "-detail", ...(p.images.some((i) => i.src.endsWith("-piece.jpg")) ? ["-piece"] : [])];
+      expect(galleryFor(p.images, opening).images.map((i) => i.src), p.slug).toEqual(views.map((v) => `${PIECES}${p.slug}${v}.jpg`));
+      const group = p.options?.find((g) => ["wood", "colour", "strip", "light"].includes(g.id));
       for (const v of group?.values ?? []) {
         const g = galleryFor(p.images, { ...opening, choices: { ...opening.choices, [group!.id]: v.id } });
         expect([g.exact, g.images[0]?.shot, g.images[0]?.shows?.[group!.id]], `${p.slug} ${v.id}`).toEqual([true, "packshot", v.id]);

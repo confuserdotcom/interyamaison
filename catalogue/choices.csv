@@ -110,3 +110,48 @@ miroir-vagues-jumelles,Contour,Edge,Noir,Black,0,#2b2420,strip,black
 miroir-sur-support,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
 miroir-sur-support,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
 miroir-sur-support,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-duo-arches,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-duo-arches,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-duo-ovales,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-duo-ovales,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-duo-rectangles,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-duo-rectangles,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-duo-galets,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-duo-galets,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-trio-ronds,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-trio-ronds,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-duo-eclipse,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-duo-eclipse,LED,LED,Avec LED,With LED,300,,led,yes
+miroir-duo-eclipse,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-duo-eclipse,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-duo-eclipse,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-duo-demi-lunes,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-duo-demi-lunes,LED,LED,Avec LED,With LED,300,,led,yes
+miroir-duo-demi-lunes,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-duo-demi-lunes,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-duo-demi-lunes,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-trio-arches,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-trio-arches,LED,LED,Avec LED,With LED,450,,led,yes
+miroir-trio-arches,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-trio-arches,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-trio-arches,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-trio-galets,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-trio-galets,LED,LED,Avec LED,With LED,450,,led,yes
+miroir-trio-galets,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-trio-galets,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-trio-galets,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-trio-vagues,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-trio-vagues,LED,LED,Avec LED,With LED,450,,led,yes
+miroir-trio-vagues,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-trio-vagues,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-trio-vagues,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-trio-capsules,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-trio-capsules,LED,LED,Avec LED,With LED,450,,led,yes
+miroir-trio-capsules,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-trio-capsules,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-trio-capsules,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-quatuor-rosace,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-quatuor-rosace,LED,LED,Avec LED,With LED,600,,led,yes
+miroir-quatuor-rosace,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-quatuor-rosace,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-quatuor-rosace,Contour,Edge,Noir,Black,0,#2b2420,strip,black

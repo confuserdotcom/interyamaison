@@ -45,6 +45,20 @@ const FRAMES: OptionGroup = { id: "strip", label: say("Contour", "Edge"), studio
 /** several mirrors sold together, each at its own price */
 const several = (n: number, w: number, h: number) => size(`${n}x${w}x${h}`, `${n} × (${w} × ${h} cm)`, undefined, n * mirrorPrice(w, h));
 
+/** mirrors of different sizes sold together, each at its own price; `lit` counts the light behind every one */
+const group = (id: string, sizes: [number, number][], lit = false) => {
+  const names = sizes.map(([w, h]) => (w === h ? `Ø ${w}` : `${w} × ${h}`));
+  const each = [...new Set(names)].map((n) => { const times = names.filter((x) => x === n).length; return times > 1 ? `${times} × (${n})` : n; }).join(" + ");
+  return size(id, `${each} cm`, undefined, sizes.reduce((sum, [w, h]) => sum + mirrorPrice(w, h, lit), 0));
+};
+const same = (n: number, w: number, h: number, lit = false) => size(`${n}x${w}x${h}`, `${n} × (${w} × ${h} cm)`, undefined, n * mirrorPrice(w, h, lit));
+const GLASS = say("Verre argenté 5 mm, bord poli", "5 mm silvered glass, polished edge");
+/** a set with its light, or with a strip and the light as an extra */
+const lit = (slug: string, name: string, kind: T, variants: Variant[], description: T, rooms: Product["rooms"], featured = false): Omit<Product, "images"> => (
+  { slug, category: "miroirs", name, kind, variants, options: [light], description, materials: [GLASS, LED], rooms, ...(featured ? { featured } : {}), fragile: true, ...time });
+const edged = (slug: string, name: string, kind: T, count: number, variants: Variant[], description: T, rooms: Product["rooms"], featured = false): Omit<Product, "images"> => (
+  { slug, category: "miroirs", name, kind, variants, options: [extraLed(count * DEFAULT_RATES.mirror.ledM2), FRAMES], description, materials: [GLASS, STRIP], rooms, ...(featured ? { featured } : {}), fragile: true, ...time });
+
 const time = { leadDays: [10, 20] as [number, number], madeToOrder: true };
 const LED = say("Bandeau LED, transformateur caché", "LED strip, hidden power supply");
 const FITTED = say("Mesures et pose par l’atelier", "Measured and fitted by the atelier");
@@ -179,6 +193,31 @@ const LIST: Omit<Product, "images">[] = [
     description: say("Un miroir en pied qui tient seul sur son support, sans percer le mur. On le déplace quand la pièce change.", "A full-length mirror that stands on its own support, with no hole in the wall. Move it when the room changes."),
     materials: [say("Verre argenté 5 mm", "5 mm silvered glass"), say("Support au sol", "Floor support"), STRIP], rooms: ["chambre", "entree", "commerces"], fragile: true, ...time,
   },
+  // the pairs, trios and larger sets: our own outlines (scripts/catalogue/mirror-sets.mjs), each mirror at its price
+  lit("miroir-duo-arches", "Riwaq", say("Deux miroirs arche rétroéclairés", "Pair of backlit arch mirrors"), [same(2, 60, 100, true), same(2, 70, 120, true)],
+    say("Deux arches côte à côte, comme une galerie de riad. Une par vasque, chacune avec sa lumière.", "Two arches side by side, like a riad gallery. One for each basin, each with its own light."), ["salle-de-bain", "commerces"], true),
+  lit("miroir-duo-ovales", "Jumeaux", say("Deux miroirs ovales rétroéclairés", "Pair of backlit oval mirrors"), [same(2, 50, 80, true), same(2, 60, 100, true)],
+    say("Deux ovales debout au-dessus d’une double vasque. Leurs courbes adoucissent un long plan de toilette.", "Two upright ovals above a double basin. Their curves soften a long vanity."), ["salle-de-bain"]),
+  lit("miroir-duo-rectangles", "Parallèle", say("Deux miroirs rectangulaires rétroéclairés", "Pair of backlit rectangular mirrors"), [same(2, 60, 90, true), same(2, 80, 100, true)],
+    say("Deux rectangles aux angles arrondis, la même lumière des deux côtés du matin.", "Two rectangles with rounded corners, the same light on both sides of the morning."), ["salle-de-bain", "commerces"]),
+  lit("miroir-duo-galets", "Oued", say("Deux miroirs galet rétroéclairés", "Pair of backlit pebble mirrors"), [group("60x90-50x65", [[60, 90], [50, 65]], true), group("75x110-60x80", [[75, 110], [60, 80]], true)],
+    say("Un grand galet et un petit, posés l’un près de l’autre comme au bord de l’eau.", "One large pebble and one small, resting close together as if by the water."), ["salle-de-bain", "entree"], true),
+  lit("miroir-trio-ronds", "Perles", say("Trois miroirs ronds rétroéclairés", "Three backlit round mirrors"), [group("80-56-36", [[80, 80], [56, 56], [36, 36]], true), group("100-70-45", [[100, 100], [70, 70], [45, 45]], true)],
+    say("Trois ronds de plus en plus petits qui descendent sur le mur. Le soir, ils éclairent la pièce à eux seuls.", "Three circles, smaller and smaller, stepping down the wall. In the evening they light the room on their own."), ["salon", "chambre", "entree"], true),
+  edged("miroir-duo-eclipse", "Éclipse", say("Deux miroirs ronds emboîtés", "Two interlocking round mirrors"), 2, [group("90-50", [[90, 90], [50, 50]]), group("110-60", [[110, 110], [60, 60]])],
+    say("Le petit rond entre dans l’échancrure du grand, à un trait de distance.", "The small circle sits in the hollow of the large one, a thin line apart."), ["entree", "salon", "chambre"], true),
+  edged("miroir-duo-demi-lunes", "Décalé", say("Deux miroirs demi-lune", "Two half-moon mirrors"), 2, [same(2, 50, 100), same(2, 60, 120)],
+    say("Un rond coupé en deux, dont une moitié a glissé. Le décalage se règle au moment de l’accrocher.", "A circle cut in two, one half slipped down. You choose how far when it is hung."), ["entree", "chambre"]),
+  edged("miroir-trio-arches", "Triptyque", say("Trois miroirs arche", "Three arch mirrors"), 3, [group("50x150-40x120", [[50, 150], [40, 120], [40, 120]]), group("60x180-50x150", [[60, 180], [50, 150], [50, 150]])],
+    say("Une grande arche entre deux plus petites, alignées par le bas, comme les portes d’un vieux palais.", "A tall arch between two smaller ones, level at the foot, like the doors of an old palace."), ["salon", "entree", "commerces"], true),
+  edged("miroir-trio-galets", "Archipel", say("Trois miroirs galet", "Three pebble mirrors"), 3, [group("55x85-42x65-50x65", [[55, 85], [42, 65], [50, 65]]), group("70x105-52x80-62x80", [[70, 105], [52, 80], [62, 80]])],
+    say("Trois galets tous différents, au-dessus d’un canapé. Ils se touchent presque, sans jamais se ressembler.", "Three pebbles, no two alike, above a sofa. They nearly touch and never match."), ["salon", "chambre"], true),
+  edged("miroir-trio-vagues", "Marée", say("Trois miroirs coupés par deux vagues", "Three mirrors cut by two waves"), 3, [size("110x120", "110 × 120 cm (3 miroirs)", "110 × 120 cm (3 mirrors)", 3 * mirrorPrice(37, 120)), size("150x150", "150 × 150 cm (3 miroirs)", "150 × 150 cm (3 mirrors)", 3 * mirrorPrice(50, 150))],
+    say("Un grand rectangle coupé par deux vagues qui se suivent. Trois miroirs, un seul mouvement.", "One large rectangle cut by two waves that follow each other. Three mirrors, a single movement."), ["salon", "chambre"]),
+  edged("miroir-trio-capsules", "Cascade", say("Trois miroirs capsule en escalier", "Three stepped capsule mirrors"), 3, [same(3, 30, 120), same(3, 40, 150)],
+    say("Trois capsules fines qui descendent d’un cran à chaque fois. Elles suivent très bien un escalier.", "Three slim capsules, each a step lower than the last. They follow a staircase beautifully."), ["entree", "salon"]),
+  edged("miroir-quatuor-rosace", "Rosace", say("Quatre quarts de rond", "Four quarter-circle mirrors"), 4, [size("120", "Ø 120 cm (4 miroirs)", "Ø 120 cm (4 mirrors)", 4 * mirrorPrice(60, 60)), size("160", "Ø 160 cm (4 miroirs)", "Ø 160 cm (4 mirrors)", 4 * mirrorPrice(80, 80))],
+    say("Un grand rond en quatre quarts, séparés par une croix fine. Il passe par les portes et les escaliers où un miroir d’une pièce ne passe pas.", "A large circle in four quarters with a fine cross between them. It gets through doors and stairs where a single mirror would not."), ["salon", "entree", "commerces"], true),
 ];
 
 export const ATELIER_PRODUCTS: Product[] = LIST.map((p) => ({ ...p, images: [...FRESH[p.slug]] }));
