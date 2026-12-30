@@ -54,8 +54,10 @@ const pieces = `document.querySelectorAll(".ws-item").length`;
 for (let n = await b.ev(pieces); n > 0; n--) { await b.click(".cp-piece"); await b.click(".cp-remove"); await sleep(200); }
 const bare = await total();
 await b.click('[data-add="niche"]'); await sleep(300);
+const made = await box();
+check((await b.ev(pieces)) === 1 && made[0] === 165 && made[1] === 30, `${tag}: a niche is added as wide as the 75 inch screen (${made})`);
+await type(1, 100);
 const born = await box();
-check((await b.ev(pieces)) === 1 && born[0] === 100 && born[1] === 30, `${tag}: a niche is added at 100 × 30 cm (${born})`);
 check((await total()) === bare + 400, `${tag}: it adds 400 DH (${bare} to ${await total()})`);
 await drag(".ws-item-move", 30, 20);
 check(near(await box(), [100, 30, born[2] + 30, born[3] + 20]), `${tag}: dragging moves it (${born} to ${await box()})`);
@@ -96,6 +98,20 @@ check((await total()) >= plain + 200 + 700, `${tag}: over 1 m the glass is 700 D
 await b.click('[data-add="drawer"]'); await sleep(300);
 check((await b.ev(pieces)) === 2, `${tag}: a drawer is added`);
 await shot("pieces");
+
+// the television changes size: the pieces follow it, nothing lands on anything, and going back brings everything back
+const spots = () => b.ev(`JSON.stringify([...document.querySelectorAll(".ws-item")].map((e) => ["--x", "--y", "--rw", "--rh"].map((k) => +e.style.getPropertyValue(k))))`);
+if (await b.ev(`!${q('input[name="cp-storage"][value="shelves"]')}.checked`)) { await b.click('[data-fold="storage"] summary'); await sleep(300); await b.click('input[name="cp-storage"][value="shelves"]'); await sleep(300); }
+check((await b.ev(`document.querySelectorAll(".ws-board").length`)) > 0, `${tag}: the shelves show on the wall`);
+await b.click('[data-add="drawer"]'); await sleep(300);
+const arranged = await spots();
+for (const inches of ["85", "43", "32", "75"]) {
+  await tab("size"); await b.click(`input[name="cp-tv"][value="${inches}"]`); await sleep(350); await tab("storage");
+  const touching = await b.ev(`(() => { const r = [...document.querySelectorAll(".ws-item, .ws-tv, .ws-board")].map((e) => [e.className, e.getBoundingClientRect()]); return r.flatMap(([a, x], i) => r.slice(i + 1).filter(([, y]) => x.left < y.right - 2 && y.left < x.right - 2 && x.top < y.bottom - 2 && y.top < x.bottom - 2).map(([c]) => a + " / " + c)); })()`);
+  check(!touching.length, `${tag}: at ${inches} inches nothing covers anything (${touching})`);
+  await shot(`tv-${inches}`);
+}
+check((await spots()) === arranged, `${tag}: back at 75 inches every piece is where it was`);
 
 // every place a strip can go shows on the wall
 await tab("light");

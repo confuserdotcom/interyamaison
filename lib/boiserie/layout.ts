@@ -1,5 +1,5 @@
 import { type Panel, WORKS, type Storage, type Wall } from "./options";
-import { isFree, itemsOf, screenOf } from "./items";
+import { isFree, itemsOf, screenOf, shelvesOf } from "./items";
 import { holds } from "./rules";
 
 /**
@@ -78,6 +78,9 @@ export function layout(w: Wall): Layout {
     out.under.push(r);
     out.fronts.push({ id: `f${n++}`, kind: "drawer", side: "left", inside: "empty", ...r });
   });
+  out.boards.push(...shelvesOf(w));
+  /** what stands on a drawer needs the room over it */
+  const clear = (r: Rect) => ![...out.bodies, ...out.bays, ...out.boards].some((b) => b.x < r.x + r.w && r.x < b.x + b.w && b.y < r.y + r.h - 0.1 && r.y < b.y + b.h - 0.1);
   if (WORKS[w.work].wall) out.panel = { x: 0, y: 0, w: W, h: w.panel === "dado" ? Math.min(110, H) : H };
   const unit = holds(w) && WORKS[w.work].unit && !(free && !kinds.some((k) => k !== "drawer"));
   const niches = has("niches") && !free;
@@ -93,9 +96,8 @@ export function layout(w: Wall): Layout {
         out.under.push(u);
       }
       const top = out.bodies[0];
-      if (top) prop("vase", { x: top.x + top.w * 0.07, y: top.y + top.h, w: Math.min(30, top.w * 0.3), h: Math.min(53, H - top.y - top.h) });
+      if (top) { const vase = { x: top.x + top.w * 0.07, y: top.y + top.h, w: Math.min(30, top.w * 0.3), h: Math.min(53, H - top.y - top.h) }; if (clear(vase)) prop("vase", vase); }
       if (niches && room) bay({ x: W - side + (side - 30) / 2, y: 95, w: 30, h: 110 }, 2);
-      if (has("shelves")) for (const y of [118, 152, 186]) out.boards.push({ x: room ? (side - 32) / 2 : 4, y, w: room ? 32 : Math.min(20, W * 0.16), h: 2.5 });
       break;
     }
     case "tv": {
@@ -107,18 +109,11 @@ export function layout(w: Wall): Layout {
         out.under.push(u);
       }
       const top = out.bodies[0];
-      if (top) prop("books", { x: top.x + top.w * 0.7, y: top.y + top.h, w: 24, h: 9 });
+      if (top) { const books = { x: top.x + top.w * 0.7, y: top.y + top.h, w: 24, h: 9 }; if (clear(books)) prop("books", books); }
       if (niches && room) bay({ x: W - side + (side - 34) / 2, y: 78, w: 34, h: 116 }, 2);
-      if (has("shelves")) for (const y of [92, 130, 168]) out.boards.push({ x: room ? (side - 40) / 2 : 3, y, w: room ? 40 : Math.max(8, side - 8), h: 2.5 });
       break;
     }
-    case "mur": {
-      const both = niches && has("shelves");
-      const top = Math.min(H - 30, 190), low = Math.max(30, top - 90);
-      if (niches) { const r = both ? { x: W * 0.56, w: W * 0.36 } : { x: W * 0.12, w: W * 0.76 }; const c = Math.max(1, Math.round(r.w / 55)); for (let i = 0; i < c; i++) bay({ x: r.x + (i * r.w) / c + 4, y: low + 25, w: r.w / c - 8, h: Math.min(42, top - low - 25) }); }
-      if (has("shelves")) for (const y of [low, (low + top) / 2, top - 4]) out.boards.push({ x: W * (both ? 0.06 : 0.14), y, w: W * (both ? 0.42 : 0.72), h: 3 });
-      break;
-    }
+    case "mur": break; // its niches and shelves are placed above
     case "lit": {
       const bed = Math.min(W * 0.6, 180), side = (W - bed) / 2;
       prop("bed", { x: middle(bed), y: 0, w: bed, h: 58 });

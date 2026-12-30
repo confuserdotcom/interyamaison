@@ -21,7 +21,9 @@ export function BackTop({ lang }: { lang: Locale }) {
     let raf = 0;
     const look = () => {
       raf = 0;
-      const visible = window.scrollY > HEADER_HIDE_AT;
+      // the wall composer has its own controls all the way down the screen: the capsule would sit on its size boxes
+      const work = document.querySelector(".cp")?.getBoundingClientRect(), foot = bar.offsetTop + bar.offsetHeight;
+      const visible = window.scrollY > HEADER_HIDE_AT && !(work && work.top < bar.offsetTop && work.bottom > foot);
       setOn(visible);
       // Use the untransformed resting position so the capsule never reacts to its own movement.
       let lift = 0;
