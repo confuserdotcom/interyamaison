@@ -1,17 +1,18 @@
-// Makes the pictures of the pieces that have no photograph yet (lib/shop/fresh.ts, `drawn`; CON-167): each one drawn
-// to scale, in centimetres, in one of the site's own bare rooms. They are illustrations and their text says so; the
-// atelier's photographs replace them from the admin.
-//   node scripts/catalogue/render-pieces.mjs [slug ...]
-//   BASE=http://localhost:3112 node scripts/catalogue/render-pieces.mjs mur-tv-complet   (needs the site running)
-// Needs Google Chrome. Writes public/catalog/pieces/<slug>.jpg, 1120 x 1400.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// Draws the pieces of 2026-12-30 (CON-167) to scale, in centimetres, in one of the site's own bare rooms. These drawings
+// are not shown: they give codex-pieces.mjs the exact shape and proportions of each piece.
+//   node scripts/catalogue/render-pieces.mjs <folder> [slug ...]
+//   BASE=http://localhost:3112 node scripts/catalogue/render-pieces.mjs <folder> mur-tv-complet   (needs the site running)
+// Needs Google Chrome. Writes <folder>/<slug>.jpg, 1120 x 1400.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { open, sleep } from "../e2e/browser.mjs";
 
 const data = (p, type = "webp") => `data:image/${type};base64,${readFileSync(join("public", p)).toString("base64")}`;
-const only = process.argv.slice(2);
+const [out, ...only] = process.argv.slice(2);
+if (!out) throw new Error("usage: render-pieces.mjs <folder> [slug ...]");
+mkdirSync(out, { recursive: true });
 
 /** the rooms: a picture, the 4:5 part of it that is used, how many of its pixels make a centimetre, and where its floor meets the wall */
 const ROOMS = {
@@ -97,7 +98,7 @@ for (const [slug, [room, draw]] of Object.entries(PIECES)) {
   writeFileSync(file, page(room, draw));
   await b.go(`file://${file}`, { wait: 500 }); await sleep(250);
   await b.shot(png);
-  await sharp(png).resize(1120, 1400, { fit: "cover" }).jpeg({ quality: 84, mozjpeg: true }).toFile(`public/catalog/pieces/${slug}.jpg`);
+  await sharp(png).resize(1120, 1400, { fit: "cover" }).jpeg({ quality: 84, mozjpeg: true }).toFile(join(out, `${slug}.jpg`));
   console.log(slug);
 }
 // the complete TV wall is what the wall composer draws, lit: taken from a running site when one is given (BASE=http://localhost:3112)
@@ -110,7 +111,7 @@ if (process.env.BASE && (!only.length || only.includes("mur-tv-complet"))) {
   await press("#cp-tab-light");
   await b.ev(`(() => { const s = document.createElement("style"); s.textContent = ".cp-stage{position:fixed!important;inset:0!important;height:1400px!important;z-index:2147483647!important}.cp-stage>:not(.cp-picture){display:none!important}.ws{--available:74cqw!important;--floor:16cqh!important}"; document.head.append(s); document.body.append(document.querySelector(".cp-stage")); return true; })()`);
   await sleep(1500); await b.shot(png);
-  await sharp(png).resize(1120, 1400, { fit: "cover" }).jpeg({ quality: 84, mozjpeg: true }).toFile("public/catalog/pieces/mur-tv-complet.jpg");
+  await sharp(png).resize(1120, 1400, { fit: "cover" }).jpeg({ quality: 84, mozjpeg: true }).toFile(join(out, "mur-tv-complet.jpg"));
   console.log("mur-tv-complet");
 }
 b.close();

@@ -5,7 +5,7 @@ import { type ReactNode, startTransition, useActionState } from "react";
 import { FormField, cardLook, checkLook, fieldLook, legendLook, primaryLook } from "@/components/admin/ui";
 import type { ShopSettings } from "@/lib/shop/settings";
 import { paymentIds } from "@/lib/shop/settings";
-import { OPTION_GROUPS, type OptionGroup, optionGroups } from "@/lib/shop/options";
+import { OPTION_GROUPS, type OptionGroup, isRetired, optionGroups } from "@/lib/shop/options";
 import { wallWords } from "@/lib/boiserie";
 import { fr } from "@/lib/admin/i18n/core";
 import { dicts, shapeName } from "@/lib/site";
@@ -57,7 +57,7 @@ function Choices({ s, groups }: { s: ShopSettings; groups: OptionGroup[] }) {
         <fieldset key={g} className="flex flex-col gap-1">
           <legend className={legend}>{t(GROUP[g])}</legend>
           <div className={checks}>
-            {(OPTION_GROUPS[g] as readonly string[]).map((id) => (
+            {(OPTION_GROUPS[g] as readonly string[]).filter((id) => !isRetired(g, id)).map((id) => (
               <label key={id} className={check}><input type="checkbox" name={`on_${g}_${id}`} defaultChecked={!(s.off[g] as readonly string[]).includes(id)} />{optionLabel(g, id, t.lang)}</label>
             ))}
           </div>

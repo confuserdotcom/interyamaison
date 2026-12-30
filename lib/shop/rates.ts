@@ -39,6 +39,8 @@ export type Rates = {
     drawer: number;
     /** taken off a clad wall ordered with at least two other pieces: the set costs less than its parts */
     setPct: number;
+    /** and never more than this, so the set always leaves the atelier part of its work on the wall */
+    setMax: number;
     screenM2: number; ledM: number; min: number;
   };
   wallpaper: { stockM2: number; customM2: number; hangingM2: number; min: number };
@@ -64,7 +66,7 @@ export const DEFAULT_RATES: Rates = {
   neon: { base: 450, tubeM: 290, rgbPct: 0.25, twoColorPct: 0.1, cutPct: 0.1, blackPct: 0.05, outdoorPct: 0.2, min: 690 },
   art: { printM2: 1500, paintedM2: 3800, frameM: 180, min: 390 },
   // the owner's price list, 2026-12-30; the cut screen keeps its test rate
-  wood: { wallSmall: 1350, wallBoards: 1000, wallWork: 450, wallLed: 200, niche: 400, nicheLed: 200, glass1: 500, glass2: 700, glass3: 1200, drawer: 800, setPct: 0.1, screenM2: 950, ledM: 160, min: 590 },
+  wood: { wallSmall: 1350, wallBoards: 1000, wallWork: 450, wallLed: 200, niche: 400, nicheLed: 200, glass1: 500, glass2: 700, glass3: 1200, drawer: 800, setPct: 0.1, setMax: 300, screenM2: 950, ledM: 160, min: 590 },
   wallpaper: { stockM2: 75, customM2: 140, hangingM2: 45, min: 390 },
   spread: 0.1,
 };

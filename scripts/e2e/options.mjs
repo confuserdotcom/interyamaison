@@ -57,7 +57,7 @@ try {
   const m = await login(team.manager);
   await m.go(`${base}/admin/boutique`);
   await m.wait("!!document.querySelector('[data-options]')");
-  check(await m.ev("document.querySelectorAll('[data-options] input[type=checkbox]').length") === 12 + 5 + 3 + 4, `${tag} admin: one switch per shape, frame, glass and light`);
+  check(await m.ev("document.querySelectorAll('[data-options] input[type=checkbox]').length") === 12 + 4 + 3 + 4, `${tag} admin: one switch per shape, frame, glass and light`);
   check(await m.ev("[...document.querySelectorAll('[data-options] input[type=checkbox]')].every((i) => i.checked)"), `${tag} admin: everything starts on`);
   await screen(m, "admin options", "[data-options]");
 

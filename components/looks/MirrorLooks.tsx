@@ -14,10 +14,10 @@ import "./looks.css";
 
 const T = {
   fr: { frame: "Le cadre.", light: "La lumière.", shape: "Forme", frames: "Cadre", tones: "Lumière", go: "Ouvrir ce miroir en 3D",
-    frameNames: { brass: "Doré", black: "Noir mat" }, toneNames: { warm: "Chaude", neutral: "Neutre", cool: "Froide" },
+    frameNames: { brass: "Doré", silver: "Argenté", black: "Noir mat" }, toneNames: { warm: "Chaude", neutral: "Neutre", cool: "Froide" },
     alt: (s: string, f: string) => `Miroir ${s}, cadre ${f}`, altLight: (s: string, l: string) => `Miroir ${s}, lumière ${l}` },
   en: { frame: "The frame.", light: "The light.", shape: "Shape", frames: "Frame", tones: "Light", go: "Open this mirror in 3D",
-    frameNames: { brass: "Gold", black: "Matt black" }, toneNames: { warm: "Warm", neutral: "Neutral", cool: "Cool" },
+    frameNames: { brass: "Gold", silver: "Silver", black: "Matt black" }, toneNames: { warm: "Warm", neutral: "Neutral", cool: "Cool" },
     alt: (s: string, f: string) => `${s} mirror, ${f} frame`, altLight: (s: string, l: string) => `${s} mirror, ${l} light` },
 };
 const SIZES = "(min-width:700px) 50vw, 100vw";

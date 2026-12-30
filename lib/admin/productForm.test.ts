@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type OptionGroup } from "@/lib/shop/catalog";
 import { SEED_PRODUCTS } from "@/lib/shop/seed";
+import { LUNE } from "@/lib/shop/testLune";
 import { parseProduct, toValues, unseenOptions } from "./productForm";
 import { type RuleRow, groupRow } from "./productRows";
 
@@ -28,7 +29,7 @@ describe("product form", () => {
   });
   // CON-170: the rules were one line of text each; they are now sentences of picked choices
   describe("rules as rows (ADR 0014)", () => {
-    const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+    const lune = LUNE;
     const v = toValues(lune);
     const rule = (more: Partial<RuleRow> = {}): RuleRow => ({ ...v.rules[0], ...more });
     const errors = (...rules: RuleRow[]) => { const r = parseProduct({ ...v, rules }); return r.ok ? {} : r.errors; };

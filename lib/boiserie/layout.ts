@@ -213,7 +213,7 @@ export function layout(w: Wall): Layout {
       for (const [x, wide] of [[0, at], [at + hood, L - at - hood]] as const) bank({ x, y: 145, w: wide, h: H - 145 }, up, 55, "shelves", open);
       prop("hood", { x: at, y: 152, w: hood, h: H - 152 });
       out.under.push({ x: 0, y: 145, w: L, h: H - 145 });
-      if (tall) bank({ x: L, y: 8, w: tall, h: H - 8 }, up.filter((k) => k !== "glass" && k !== "slide").length ? up.filter((k) => k !== "glass" && k !== "slide").slice(0, 1) : ["door"], 60);
+      if (tall) bank({ x: L, y: 8, w: tall, h: H - 8 }, up.filter((k) => k !== "glass" && k !== "slide").length ? up.filter((k) => k !== "glass" && k !== "slide").slice(0, 1) : [], 60);
       break;
     }
   }

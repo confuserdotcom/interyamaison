@@ -20,7 +20,7 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) throw new 
 const db = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const phone = `06${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 
-const mirror = "s=round&w=70&f=oak&t=regular&g=clear&l=none&k=warm&m=wall&x=-60&y=120";
+const mirror = "s=round&w=70&f=silver&t=regular&g=clear&l=none&k=warm&m=wall&x=-60&y=120";
 const wall = `type=neon&text=Interya&font=script&color=warm&w=90&backing=clear&r=salon&c=sage&x=80&y=160&more=${encodeURIComponent(mirror)}`;
 /** the address once it has stopped changing */
 const address = async (b) => {

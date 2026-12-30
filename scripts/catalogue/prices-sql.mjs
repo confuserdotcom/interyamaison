@@ -13,11 +13,13 @@ const { ATELIER_PRODUCTS } = await import("@/lib/shop/seedAtelier");
 /** what the price list moved on each product already sold */
 const MOVED = {
   "miroir-organique-laiton": ["variants", "finishes", "description", "materials", "config", "images"],
-  "miroir-rond-led": ["variants"],
+  "miroir-rond-led": ["variants", "finishes", "options", "rules"],
   "miroir-capsule-led": ["variants", "options"],
   "miroir-ondule-sur-pied": ["variants", "finishes", "config", "images"],
   "tasseaux-chene": ["variants", "finishes", "madeToOrder", "config"],
   "bardage-mural": ["variants", "options", "description", "config"],
+  "mur-tv-niche": ["config"],
+  "mur-tv-tasseaux": ["config"],
   "entree-lune": ["variants", "config"],
   "entree-demi-lune": ["variants", "config"],
   "miroir-rectangle-led": ["variants", "options"],
@@ -31,7 +33,7 @@ if (process.argv.includes("--before")) {
 }
 const moved = Object.entries(MOVED).map(([slug, keys]) => {
   const p = SEED_PRODUCTS.find((x) => x.slug === slug);
-  return `  (${quote(slug)}, ${quote(JSON.stringify(Object.fromEntries(keys.map((k) => [k, p[k]]))))}::jsonb)`;
+  return `  (${quote(slug)}, ${quote(JSON.stringify(Object.fromEntries(keys.map((k) => [k, p[k] ?? null]))))}::jsonb)`;
 });
 /** the same places as atelier-sql.mjs: the first free one of each family */
 const next = { miroirs: 41, bois: 61 };
@@ -42,11 +44,11 @@ console.log(`begin;
 with list(slug, patch) as (values
 ${moved.join(",\n")}
 )
-update public.products p set data = p.data || l.patch || case when l.patch ? 'images' then jsonb_build_object('images', l.patch->'images' || coalesce((
+update public.products p set data = (p.data || l.patch || case when l.patch ? 'images' then jsonb_build_object('images', l.patch->'images' || coalesce((
     select jsonb_agg(i order by o) from jsonb_array_elements(coalesce(p.data->'images', '[]'::jsonb)) with ordinality e(i, o)
     where i->>'src' !~ '^/(photos|catalog)/' and coalesce(i->>'source', '') <> 'ai'
       and (coalesce(i->'shows'->>'finish', i->>'finish') is null or l.patch->'finishes' @> jsonb_build_array(jsonb_build_object('id', coalesce(i->'shows'->>'finish', i->>'finish'))))
-  ), '[]'::jsonb)) else '{}'::jsonb end
+  ), '[]'::jsonb)) else '{}'::jsonb end) - array(select key from jsonb_each(l.patch) where value = 'null'::jsonb)
 from list l where p.slug = l.slug
 returning p.slug, p.version, p.data->'variants'->0->>'price' as first_price;
 insert into public.products (slug, category, position, active, featured, data) values

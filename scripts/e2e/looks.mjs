@@ -29,7 +29,7 @@ check(await b.wait(`${q(".ws")}.dataset.wood === "black" && ${q(".cp-stage")}.ge
 
 for (const shape of ["round", "arch", "capsule", "organic"]) {
   await pick("look-shape", shape);
-  for (const frame of ["brass", "black"]) {
+  for (const frame of ["brass", "silver", "black"]) {
     await pick("look-frame", frame);
     check(await shows('[data-look="frame"] .fade', `/ambiance/mirror-${shape}-${frame}.webp`), `${tag}: ${shape} mirror, ${frame} frame`);
   }

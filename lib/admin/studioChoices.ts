@@ -43,7 +43,6 @@ const group = (id: string, label: T, studio: string, values: ChoiceRow[], looks 
 export function optionPresets(type: string): GroupRow[] {
   switch (type as ConfigType) {
     case "mirror": return [
-      group("antifog", { fr: "Anti-buée", en: "Anti-fog" }, "fog", onOff("1"), false),
       group("led", both((s) => s.groups.light), "l", ledIds.map((id) => row(id, both((s) => s.leds[id])))),
       group("tone", { fr: "Teinte de la lumière", en: "Light tone" }, "k", toneIds.map((id) => row(id, both((s) => s.tones[id]), TONE_HEX[id]))),
       group("bevel", both((s) => s.bevel), "b", onOff("1")),

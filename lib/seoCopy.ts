@@ -332,32 +332,32 @@ export const pageSeo: Record<SeoPage, L<{ title: string; description: string }>>
     en: { title: "Mirrors for hotels, hair salons and cafés | Interya", description: "Mirrors and decor for hotels, hair salons, cafés, offices and architects: identical series, on-site measuring and fitting by the Oujda atelier." },
   },
   cliniques: {
-    fr: { title: "Miroirs pour cabinets dentaires et instituts | Interya", description: "Miroirs éclairés LED, option anti-buée et enseignes pour cabinets dentaires, instituts de beauté et spas : faits en série à Oujda, posés par l’atelier." },
-    en: { title: "Mirrors for dental practices and beauty salons | Interya", description: "LED-lit mirrors, an anti-fog option and signs for dental practices, beauty salons and spas: made in series in Oujda and fitted by the atelier." },
+    fr: { title: "Miroirs pour cabinets dentaires et instituts | Interya", description: "Miroirs éclairés LED, panneaux de bois et enseignes pour cabinets dentaires, instituts de beauté et spas : faits en série à Oujda, posés par l’atelier." },
+    en: { title: "Mirrors for dental practices and beauty salons | Interya", description: "LED-lit mirrors, wood panels and signs for dental practices, beauty salons and spas: made in series in Oujda and fitted by the atelier." },
   },
   showroom: {
     fr: { title: "Showroom miroirs, cadres et néons à Oujda | Interya", description: "Le showroom Interya à Oujda : voyez les cadres, les verres et les lumières en vrai, et préparez votre projet de miroir ou de déco avec l’atelier." },
     en: { title: "Mirror, frame and neon showroom in Oujda | Interya", description: "The Interya showroom in Oujda: see the frames, the glass and the light in person, and plan your mirror or wall decor project with the atelier." },
   },
   faq: {
-    fr: { title: "Questions fréquentes sur nos miroirs et décors | Interya", description: "Délais, livraison, pose, verre, LED, anti-buée, entretien et paiement : les réponses de l’atelier d’Oujda aux questions qu’on nous pose le plus." },
-    en: { title: "Mirror and wall decor questions, answered | Interya", description: "Lead times, delivery, fitting, glass, LED, anti-fog, care and payment: answers from the Oujda atelier to the questions we are asked most often." },
+    fr: { title: "Questions fréquentes sur nos miroirs et décors | Interya", description: "Délais, livraison, pose, verre, LED, boiserie, entretien et paiement : les réponses de l’atelier d’Oujda aux questions qu’on nous pose le plus." },
+    en: { title: "Mirror and wall decor questions, answered | Interya", description: "Lead times, delivery, fitting, glass, LED, woodwork, care and payment: answers from the Oujda atelier to the questions we are asked most often." },
   },
   livraison: {
     fr: { title: "Livraison au Maroc et pose de miroirs à Oujda | Interya", description: "Livraison partout au Maroc et pose à Oujda : tarifs et délais par région, emballage du verre, fixations pour votre mur, et ce qu’il faut préparer." },
     en: { title: "Delivery across Morocco, mirror fitting in Oujda | Interya", description: "Delivery anywhere in Morocco and fitting in Oujda: prices and days by region, how glass is packed, fixings for your wall, and what to prepare." },
   },
   entretien: {
-    fr: { title: "Entretenir un miroir, un cadre ou une LED | Interya", description: "Comment nettoyer et entretenir un miroir, un cadre en bois, en laiton ou en métal noir, l’éclairage LED et l’anti-buée : les gestes de l’atelier." },
-    en: { title: "How to care for mirrors, frames and LED lights | Interya", description: "How to clean and care for a mirror, a wooden, brass or black metal frame, LED lighting and anti-fog: the simple routine the atelier recommends." },
+    fr: { title: "Entretenir un miroir, un cadre ou une LED | Interya", description: "Comment nettoyer et entretenir un miroir, son contour doré, argenté ou noir, une boiserie et un éclairage LED : les gestes de l’atelier." },
+    en: { title: "How to care for mirrors, frames and LED lights | Interya", description: "How to clean and care for a mirror, its gold, silver or black edge, woodwork and LED lighting: the simple routine the atelier recommends." },
   },
   contact: {
     fr: { title: "Contact et devis miroir sur mesure à Oujda | Interya", description: "Contacter l’atelier Interya à Oujda : téléphone, e-mail, WhatsApp, Instagram. Devis de miroir sur mesure, tableaux, découpe CNC, projets pros." },
     en: { title: "Contact and made-to-measure mirror quotes, Oujda | Interya", description: "Contact the Interya atelier in Oujda: phone, email, Instagram, Facebook. Made-to-measure mirror quotes, framed art, CNC cutting, trade projects." },
   },
   "salle-de-bain": {
-    fr: { title: "Miroir de salle de bain au Maroc, LED, sur mesure | Interya", description: "Miroirs de salle de bain sur mesure à Oujda : rétroéclairés LED, anti-buée, ronds, organiques ou rectangulaires. Hauteur de pose et conseils." },
-    en: { title: "Bathroom mirrors made to measure, LED, in Oujda | Interya", description: "Made-to-measure bathroom mirrors from Oujda: LED backlit, anti-fog, round, organic or rectangular. How high to hang them, and what to choose." },
+    fr: { title: "Miroir de salle de bain au Maroc, LED, sur mesure | Interya", description: "Miroirs de salle de bain sur mesure à Oujda : rétroéclairés LED, ronds, en capsule, organiques ou rectangulaires. Hauteur de pose et conseils." },
+    en: { title: "Bathroom mirrors made to measure, LED, in Oujda | Interya", description: "Made-to-measure bathroom mirrors from Oujda: LED backlit, round, capsule, organic or rectangular. How high to hang them, and what to choose." },
   },
   entree: {
     fr: { title: "Miroirs d’entrée et de couloir sur mesure, Oujda | Interya", description: "Miroirs pour l’entrée et le couloir : arches au-dessus d’une console, miroirs sur pied pour se voir en entier. Conseils de taille et de hauteur." },

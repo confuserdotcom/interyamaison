@@ -3,15 +3,14 @@ import { describe, expect, it } from "vitest";
 import COLOURS from "@/lib/photoColours.json";
 import { CATEGORIES } from "./catalog";
 import { ATELIER_PRODUCTS } from "./seedAtelier";
-import { FRESH } from "./fresh";
+import { FRESH, NEW_PIECES } from "./fresh";
 import { galleryFor, imageProblems } from "./images";
 import { openingConfiguration } from "./rules";
 import { SEED_PRODUCTS } from "./seed";
 
 const PIECES = "/catalog/pieces/";
 const all = Object.values(FRESH).flat();
-// drawn to scale by scripts/catalogue/render-pieces.mjs until the piece is photographed (CON-167): one picture each
-const drawnOnly = (p: { slug: string }) => FRESH[p.slug].every((i) => i.source === "render");
+const isNew = (p: { slug: string }) => NEW_PIECES.includes(p.slug);
 // oak and walnut frames left the range on 2026-12-30; products saved before that still name these files
 const RETIRED = ["miroir-organique-laiton", "miroir-ondule-sur-pied"].flatMap((slug) => ["oak", "walnut"].flatMap((f) => ["", "-cote", "-detail"].map((v) => `${PIECES}${slug}-${f}${v}.jpg`)));
 const pieces = all.filter((i) => i.src.startsWith(PIECES));
@@ -47,7 +46,7 @@ describe("the catalogue's pictures", () => {
   });
 
   it("every combination has five matching views in the same order", () => {
-    for (const p of ATELIER_PRODUCTS.filter((x) => !drawnOnly(x))) {
+    for (const p of ATELIER_PRODUCTS.filter((x) => !isNew(x))) {
       const opening = openingConfiguration(p), g = galleryFor(p.images, opening);
       expect(g.exact, p.slug).toBe(true);
       expect(g.images.map((i) => i.src), p.slug).toEqual(["", "-cote", "-detail", "-detail2", "-soir"].map((v) => `${PIECES}${p.slug}${v}.jpg`));
@@ -69,13 +68,18 @@ describe("the catalogue's pictures", () => {
     }
   });
 
-  it("a piece not photographed yet has one drawing that says it is one", () => {
-    const drawn = ATELIER_PRODUCTS.filter(drawnOnly);
-    expect(drawn.length).toBeGreaterThan(0);
-    for (const p of drawn) {
-      expect(p.images.map((i) => i.src), p.slug).toEqual([`${PIECES}${p.slug}.jpg`]);
-      expect([p.images[0].alt.fr, p.images[0].alt.en].every((t) => /illustration/.test(t)), p.slug).toBe(true);
+  it("a new piece opens on its three views, and every colour it comes in has a picture that says so", () => {
+    for (const p of ATELIER_PRODUCTS.filter(isNew)) {
+      const opening = openingConfiguration(p);
+      expect(galleryFor(p.images, opening).images.map((i) => i.src), p.slug).toEqual(["", "-cote", "-detail"].map((v) => `${PIECES}${p.slug}${v}.jpg`));
+      const group = p.options?.find((g) => ["wood", "colour", "strip"].includes(g.id));
+      for (const v of group?.values ?? []) {
+        const g = galleryFor(p.images, { ...opening, choices: { ...opening.choices, [group!.id]: v.id } });
+        expect([g.exact, g.images[0]?.shot, g.images[0]?.shows?.[group!.id]], `${p.slug} ${v.id}`).toEqual([true, "packshot", v.id]);
+      }
     }
+    const niche = ATELIER_PRODUCTS.find((p) => p.slug === "niche-murale")!;
+    expect(galleryFor(niche.images, { ...openingConfiguration(niche), choices: { colour: "sonoma", led: "yes" } }).images[0].src).toMatch(/-led\.jpg$/);
   });
 
   it("the shelves' covers are pictures of the catalogue", () => {

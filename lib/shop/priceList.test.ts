@@ -1,6 +1,6 @@
 // The owner's price list of 2026-12-30 (CON-167), as he said it. A failure here means a customer would see a wrong price.
 import { describe, expect, it } from "vitest";
-import { START, addItem, choose, findSpot, itemsOf, madeCode, panelForTv, place, readMade, startWall, tvBox, wallText, type Wall } from "@/lib/boiserie";
+import { START, addItem, choose, findSpot, itemsOf, madeCode, offered, panelForTv, place, readMade, startWall, tvBox, wallText, type Wall } from "@/lib/boiserie";
 import { layout } from "@/lib/boiserie/layout";
 import { DEFAULT_SPEC } from "@/lib/mirror";
 import { packOf } from "./packs";
@@ -43,15 +43,25 @@ describe("the owner's price list", () => {
   it("gives no price for what the list does not cover", () => {
     expect(wallPrice(go({ work: "cuisine" })).ask).toEqual(["piece"]);
     expect(wallPrice(go({ work: "tv", panel: "geo" })).ask).toEqual(["piece"]);
-    expect(wallPrice(go({ work: "tv", storage: ["doors"] })).ask).toEqual(["doors"]);
-    expect(priceFor({ from: "studio", spec: { kind: "wood", style: "slats", wood: "walnut", width: 200, height: 250, led: false, made: madeCode(go({ work: "tv", storage: ["doors"], width: 200, height: 250 })) } }).unit).toBe(0);
+    expect(wallPrice(go({ work: "tv", storage: ["shelves"] })).ask).toEqual(["shelves"]);
+    expect(priceFor({ from: "studio", spec: { kind: "wood", style: "slats", wood: "walnut", width: 200, height: 250, led: false, made: madeCode(go({ work: "tv", storage: ["shelves"], width: 200, height: 250 })) } }).unit).toBe(0);
   });
   it("sells every set for less than its pieces", () => {
     const sets = SEED_PRODUCTS.flatMap((p) => p.variants.flatMap((v) => { const pack = packOf(p, v.id); return pack ? [{ p, v, pack }] : []; }));
     expect(new Set(sets.map((x) => x.p.slug)).size).toBe(4);
     for (const { p, v, pack } of sets) if (pack.lines.length > 3) expect(v.price, `${p.slug} ${v.id}`).toBeLessThan(pack.apart);
       else expect(v.price, `${p.slug} ${v.id}`).toBe(pack.apart);
-    expect(SEED_PRODUCTS.find((p) => p.slug === "entree-lune")!.variants.map((v) => v.price)).toEqual([2700, 2700, 2790]);
+    expect(SEED_PRODUCTS.find((p) => p.slug === "entree-lune")!.variants.map((v) => v.price)).toEqual([2700, 2700, 2800]);
+  });
+  it("never gives away more than 300 DH, so the 450 of work on the wall is not spent on the discount", () => {
+    const big = go({ work: "mur", width: 600, storage: ["niches"] });
+    const items = [1, 2, 3].reduce((list) => addItem(big, list, "niche")!, [] as NonNullable<typeof big.items>);
+    expect(line(go({ items }, big), "set")).toBe(-300);
+  });
+  it("offers no door, no soft-close runner and no push opening, and drops them from an old link", () => {
+    for (const s of ["doors", "slides", "glass", "mirrored", "soft"] as const) expect(offered("storage")).not.toContain(s);
+    expect(offered("opening")).not.toContain("push");
+    expect(go({ work: "tv", storage: ["doors", "drawers", "soft"], opening: "push" })).toMatchObject({ storage: ["drawers"], opening: "groove" });
   });
 });
 

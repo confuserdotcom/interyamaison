@@ -29,7 +29,7 @@ const read = (b) => b.ev(`({
 })`);
 
 const designs = [
-  ["mirror", "/en/configurateur?r=salon&s=round&w=80&f=oak&g=bronze&q=2&b=1&dc=lived&ww=420&wh=290"],
+  ["mirror", "/en/configurateur?r=salon&s=round&w=80&f=silver&g=bronze&q=2&b=1&dc=lived&ww=420&wh=290"],
   ["neon", "/en/configurateur?type=neon&text=Interya&font=script&w=90&backing=black&r=living&st=riad&x=20&y=150"],
   // opened from a catalogue product: the saved design keeps that product (CON-61)
   ["catalogue", "/en/configurateur?r=hall&s=organic&w=95&h=135&f=brass&from=miroir-organique-laiton"],

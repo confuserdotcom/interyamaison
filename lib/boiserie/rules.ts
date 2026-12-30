@@ -9,6 +9,9 @@ import {
 export type WallOff = { work: readonly string[]; panel: readonly string[]; material: readonly string[]; wood: readonly string[]; storage: readonly string[]; opening: readonly string[] };
 export const NO_WALL_OFF: WallOff = { work: [], panel: [], material: [], wood: [], storage: [], opening: [] };
 
+/** not made by the atelier (the owner, 2026-12-30): doors of any kind, soft-close runners, push openings. Never offered, and dropped from an old link */
+export const GONE = { storage: ["doors", "slides", "glass", "mirrored", "soft"], opening: ["push"] } as const satisfies Partial<Record<Key, readonly string[]>>;
+
 type Values = { work: Work; room: Room; panel: Panel; material: Material; wood: Wood; core: Core; storage: Storage; opening: Opening; light: Light; mirror: MirrorShape };
 export type Key = keyof Values;
 const ALL: { [K in Key]: readonly Values[K][] } = { work: works, room: rooms, panel: panels, material: materials, wood: woods, core: cores, storage: storages, opening: openings, light: lights, mirror: mirrorShapes };
@@ -66,7 +69,7 @@ export function why<K extends Key>(w: Wall, key: K, value: Values[K]): Why | nul
   }
 }
 
-const hidden = (off: WallOff, key: Key, v: string) => key in off && (off[key as keyof WallOff]).includes(v);
+const hidden = (off: WallOff, key: Key, v: string) => !!(GONE as Partial<Record<Key, readonly string[]>>)[key]?.includes(v) || (key in off && off[key as keyof WallOff].includes(v));
 /** the choices to show, without the ones the owner hides */
 export const offered = <K extends Key>(key: K, off: WallOff = NO_WALL_OFF): Values[K][] => (ALL[key] as readonly Values[K][]).filter((v) => !hidden(off, key, v));
 /** the storage this piece has room for; the rest is left out, not greyed */

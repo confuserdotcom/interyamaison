@@ -49,6 +49,7 @@ await b.click('input[name="cp-tv"][value="75"]'); await sleep(300);
 
 // niches and drawers on the grid
 await tab("storage");
+check(await b.ev(`!/porte|door|coulis|slid|amorti|soft|push/i.test(${q(".cp-picks")}.textContent)`), `${tag}: no door, runner or push opening is offered`);
 const pieces = `document.querySelectorAll(".ws-item").length`;
 for (let n = await b.ev(pieces); n > 0; n--) { await b.click(".cp-piece"); await b.click(".cp-remove"); await sleep(200); }
 const bare = await total();

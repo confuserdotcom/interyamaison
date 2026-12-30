@@ -4,10 +4,6 @@ miroir-organique-laiton,Finition,Finish,Argenté,Silver,0,#c3c7cb,finish,silver
 miroir-organique-laiton,Finition,Finish,Noir,Black,0,#2b2420,finish,black
 miroir-rond-led,Finition,Finish,LED blanc chaud,Warm white LED,0,#ffd49a,finish,warm
 miroir-rond-led,Finition,Finish,LED neutre,Neutral LED,0,#fff0dc,finish,neutral
-miroir-rond-led,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-rond-led,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,450,,antifog,yes
-miroir-capsule-led,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-capsule-led,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,450,,antifog,yes
 miroir-ondule-sur-pied,Finition,Finish,Doré,Gold,0,#a8865a,finish,brass
 miroir-ondule-sur-pied,Finition,Finish,Argenté,Silver,0,#c3c7cb,finish,silver
 miroir-ondule-sur-pied,Finition,Finish,Noir,Black,0,#2b2420,finish,black
@@ -74,16 +70,10 @@ miroir-hollywood,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-hollywood,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
 miroir-rectangle-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-rectangle-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
-miroir-rectangle-led,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-rectangle-led,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,450,,antifog,yes
 miroir-goutte-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-goutte-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
-miroir-goutte-led,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-goutte-led,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,450,,antifog,yes
 miroir-nuage-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-nuage-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
-miroir-nuage-led,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-nuage-led,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,450,,antifog,yes
 miroir-salon-logo,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-salon-logo,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
 mur-tv-complet,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
@@ -92,16 +82,14 @@ mur-tv-complet,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
 entree-demi-lune-bois,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
 entree-demi-lune-bois,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
 entree-demi-lune-bois,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
-entree-demi-lune-bois,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-entree-demi-lune-bois,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,450,,antifog,yes
 tiroir-suspendu,Couleur,Colour,Sonoma,Sonoma oak,0,#cdae86,colour,sonoma
-tiroir-suspendu,Couleur,Colour,Barreau,Barreau,0,#8a6446,colour,barreau
+tiroir-suspendu,Couleur,Colour,Barreau (bois foncé),Barreau (dark wood),0,#4a3226,colour,barreau
 tiroir-suspendu,Couleur,Colour,Blanc,White,0,#f2eee6,colour,white
 tiroir-suspendu,Couleur,Colour,Noir,Black,0,#2b2420,colour,black
 niche-murale,LED,LED,Sans LED,Without LED,0,,led,no
 niche-murale,LED,LED,Avec LED,With LED,200,,led,yes
 niche-murale,Couleur,Colour,Sonoma,Sonoma oak,0,#cdae86,colour,sonoma
-niche-murale,Couleur,Colour,Barreau,Barreau,0,#8a6446,colour,barreau
+niche-murale,Couleur,Colour,Barreau (bois foncé),Barreau (dark wood),0,#4a3226,colour,barreau
 niche-murale,Couleur,Colour,Blanc,White,0,#f2eee6,colour,white
 niche-murale,Couleur,Colour,Noir,Black,0,#2b2420,colour,black
 miroir-duo,LED,LED,Sans LED,Without LED,0,,led,no
@@ -109,22 +97,16 @@ miroir-duo,LED,LED,Avec LED,With LED,300,,led,yes
 miroir-duo,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
 miroir-duo,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
 miroir-duo,Contour,Edge,Noir,Black,0,#2b2420,strip,black
-miroir-duo,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-duo,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,900,,antifog,yes
 miroir-trio,LED,LED,Sans LED,Without LED,0,,led,no
 miroir-trio,LED,LED,Avec LED,With LED,450,,led,yes
 miroir-trio,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
 miroir-trio,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
 miroir-trio,Contour,Edge,Noir,Black,0,#2b2420,strip,black
-miroir-trio,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-trio,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,1350,,antifog,yes
 miroir-vagues-jumelles,LED,LED,Sans LED,Without LED,0,,led,no
 miroir-vagues-jumelles,LED,LED,Avec LED,With LED,300,,led,yes
 miroir-vagues-jumelles,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
 miroir-vagues-jumelles,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
 miroir-vagues-jumelles,Contour,Edge,Noir,Black,0,#2b2420,strip,black
-miroir-vagues-jumelles,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
-miroir-vagues-jumelles,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,900,,antifog,yes
 miroir-sur-support,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
 miroir-sur-support,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
 miroir-sur-support,Contour,Edge,Noir,Black,0,#2b2420,strip,black

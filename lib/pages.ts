@@ -165,7 +165,7 @@ const fr = {
       whyH: "Ce qui compte dans un cabinet",
       why: [
         { t: "Une lumière qui ne trompe pas", d: "LED intégrée, en blanc neutre ou chaud, pour voir les teintes telles qu’elles sont." },
-        { t: "L’option anti-buée", d: "Près d’un lavabo ou d’une douche, le miroir reste clair." },
+        { t: "Un contour discret", d: "Une fine bande dorée, argentée ou noir mat, ou pas de contour du tout." },
         { t: "Le même miroir à chaque poste", d: "La découpe à la machine donne la même forme, pièce après pièce." },
         { t: "La pose sans fermer", d: "Prise de mesures sur place, puis pose aux heures qui vous arrangent." },
       ] as Item[],
@@ -174,7 +174,7 @@ const fr = {
     showroom: {
       title: "Showroom",
       h1: "Venez voir et toucher",
-      lede: "Un écran ne rend ni le grain du noyer, ni la chaleur du laiton, ni la teinte d’un verre bronze. Au showroom, on choisit en vrai.",
+      lede: "Un écran ne rend ni le grain du noyer, ni la finesse d’un contour doré, ni la teinte d’un verre bronze. Au showroom, on choisit en vrai.",
       archSub: "Les miroirs allumés, les tableaux aux murs, les cadres à toucher.",
       whatH: "Ce que vous y trouverez",
       what: [
@@ -215,10 +215,9 @@ const fr = {
           ] as QA[],
         },
         {
-          h: "Verre, lumière et buée",
+          h: "Verre et lumière",
           items: [
             { q: "Quelle différence entre verre clair, bronze et fumé ?", a: "Le clair reflète fidèlement. Le bronze réchauffe les tons, le fumé les adoucit et donne de la profondeur : venez les comparer au showroom." },
-            { q: "Comment fonctionne l’anti-buée ?", a: "Un film chauffant collé au dos du miroir garde le verre clair après la douche. Il se branche avec l’éclairage." },
             { q: "Rétroéclairage ou bandeau LED ?", a: "Le rétroéclairage diffuse un halo sur le mur, doux et décoratif. Le bandeau éclaire le visage : plus utile pour se maquiller ou se raser." },
           ] as QA[],
         },
@@ -257,11 +256,9 @@ const fr = {
       lede: "Quelques gestes simples, et votre miroir garde son éclat pendant des années.",
       items: [
         { t: "Le verre", d: "Microfibre légèrement humide, ou un nettoyant vitre sans ammoniaque appliqué sur le chiffon, jamais directement sur le miroir : le liquide qui coule sur les bords peut abîmer le tain." },
-        { t: "Le cadre en bois", d: "Un chiffon sec. De temps en temps, une cire incolore pour nourrir le chêne ou le noyer." },
-        { t: "Le laiton", d: "Un chiffon doux et sec. Le laiton se patine avec le temps : c’est voulu, et c’est beau." },
-        { t: "Le métal noir", d: "Un chiffon humide puis sec. Évitez les éponges abrasives." },
+        { t: "Le contour", d: "Un chiffon doux et sec sur la bande dorée, argentée ou noire. Évitez les éponges abrasives et l’alcool." },
+        { t: "La boiserie", d: "Un chiffon sec ou à peine humide, dans le sens du fil. Essuyez tout de suite une goutte d’eau." },
         { t: "La lumière LED", d: "Coupez le courant avant de nettoyer autour du bandeau. Les LED durent des années ; en cas de panne, l’atelier les remplace." },
-        { t: "L’anti-buée", d: "Allumez-le pendant la douche, pas besoin de le laisser en marche le reste du temps." },
       ] as Item[],
     },
     contact: {
@@ -461,7 +458,7 @@ const en: PagesDict = {
       whyH: "What matters in a practice",
       why: [
         { t: "Light that tells the truth", d: "Built-in LED, neutral or warm white, so shades look as they are." },
-        { t: "The anti-fog option", d: "Next to a basin or a shower, the mirror stays clear." },
+        { t: "A discreet edge", d: "A thin gold, silver or matt black strip, or no edge at all." },
         { t: "The same mirror at every chair", d: "Machine cutting gives the same shape, piece after piece." },
         { t: "Fitting without closing", d: "We measure on site, then fit at the hours that suit you." },
       ],
@@ -470,7 +467,7 @@ const en: PagesDict = {
     showroom: {
       title: "Showroom",
       h1: "Come and see, come and touch",
-      lede: "A screen shows neither the grain of walnut, nor the warmth of brass, nor the tint of bronze glass. At the showroom you choose in person.",
+      lede: "A screen shows neither the grain of walnut, nor the fineness of a gold edge, nor the tint of bronze glass. At the showroom you choose in person.",
       archSub: "Lit mirrors, paintings on the walls, frames to touch.",
       whatH: "What you will find",
       what: [
@@ -511,10 +508,9 @@ const en: PagesDict = {
           ],
         },
         {
-          h: "Glass, light and fog",
+          h: "Glass and light",
           items: [
             { q: "What is the difference between clear, bronze and smoked glass?", a: "Clear reflects faithfully. Bronze warms the tones, smoked softens them and adds depth: compare them at the showroom." },
-            { q: "How does anti-fog work?", a: "A heating film on the back of the mirror keeps the glass clear after a shower. It is wired with the lighting." },
             { q: "Back light or front LED strip?", a: "Back light casts a soft, decorative halo on the wall. A front strip lights your face: better for make-up or shaving." },
           ],
         },
@@ -553,11 +549,9 @@ const en: PagesDict = {
       lede: "A few simple habits, and your mirror keeps its shine for years.",
       items: [
         { t: "The glass", d: "A slightly damp microfibre cloth, or an ammonia-free glass cleaner sprayed on the cloth, never on the mirror: liquid running into the edges can damage the silvering." },
-        { t: "Wooden frames", d: "A dry cloth. Now and then, a clear wax to feed the oak or walnut." },
-        { t: "Brass", d: "A soft, dry cloth. Brass takes on a patina over time: that is intended, and it is beautiful." },
-        { t: "Black metal", d: "A damp cloth, then a dry one. Avoid abrasive sponges." },
+        { t: "The edge", d: "A soft dry cloth on the gold, silver or black strip. Avoid abrasive sponges and alcohol." },
+        { t: "Woodwork", d: "A dry or barely damp cloth, along the grain. Wipe off a drop of water straight away." },
         { t: "LED light", d: "Switch off the power before cleaning near the strip. LEDs last for years; if one fails, the workshop replaces it." },
-        { t: "Anti-fog", d: "Switch it on during your shower; there is no need to leave it on the rest of the time." },
       ],
     },
     contact: {

@@ -10,7 +10,8 @@ import { SITE_URL, dicts, shapeName } from "@/lib/site";
  */
 export function sizeRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, string][] {
   const t = dicts[lang], s = t.studio;
-  const frame: [string, string] = [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}` + (spec.double ? `, ${s.double.toLowerCase()}` : "")];
+  const frame: [string, string] = [t.config.frame, spec.frame === "none" ? s.noFrame : // the strip has one width now (CON-167): only an older design with another one says it
+    t.config.frames[spec.frame] + (spec.thickness === "thin" ? "" : `, ${s.thicknesses[spec.thickness].toLowerCase()}`) + (spec.double ? `, ${s.double.toLowerCase()}` : "")];
   if (!hasPanel(spec)) return [[s.dimensions, isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height)], frame];
   const g = glassSize(spec), gw = Math.round(g.w), gh = Math.round(g.h);
   const roundPanel = spec.fo === "round" || spec.fo === "sun";

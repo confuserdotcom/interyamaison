@@ -61,8 +61,19 @@ function atelier(name: string, kind: Words, options: Record<string, string[]>, t
     }),
   ];
 }
-/** a piece shown by a render: one picture, whole */
-const drawn = (name: string, [fr, en]: Words): Img[] => [{ src: `/catalog/pieces/${name}.jpg`, w: 1120, h: 1400, alt: { fr: `${fr} (visuel d’illustration)`, en: `${en} (illustration)` }, shot: "packshot", source: "render" }];
+/**
+ * A piece of 2026-12-30 (CON-167): its three views in the colour it opens in, then the whole of it in each other
+ * colour. A picture names its colour, so none is ever shown as another one.
+ */
+const piece = (slug: string, t: Texts, colours?: { key: string; first: string; others: Record<string, Words> }): Img[] => {
+  const shows = colours && { [colours.key]: colours.first };
+  return [
+    ...three(slug, t).map((i) => ({ ...i, ...(shows ? { shows } : {}) })),
+    ...Object.entries(colours?.others ?? {}).map(([id, [fr, en]]) => ({ ...pic(`${slug}-${id}`, "packshot", [`${t.whole[0]}, ${fr}`, `${t.whole[1]}, ${en}`]), shows: { [colours!.key]: id } })),
+  ];
+};
+const EDGES = { key: "strip", first: "brass", others: { silver: ["contour argenté", "silver edge"], black: ["contour noir mat", "matt black edge"] } as Record<string, Words> };
+const DECORS = { key: "colour", first: "sonoma", others: { barreau: ["bois foncé", "dark wood"], white: ["blanc", "white"], black: ["noir", "black"] } as Record<string, Words> };
 const own = (p: Photo, finish?: string): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt, ...(finish ? { shows: { finish } } : {}) });
 /** a product with colours: its three views in each, in the order the product lists them */
 const colours = <C extends string>(slug: string, names: Record<C, Words>, texts: (c: Words) => Texts): Img[] =>
@@ -232,15 +243,53 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
     close2: ["Le bas du miroir et la tablette du poste, de près", "The bottom of the mirror and the station’s shelf, up close"],
     evening: ["Le même salon le soir, éclairé par ses miroirs", "The same salon in the evening, lit by its mirrors"],
   }),
-  // the single pieces and the sets of 2026-12-30 (CON-167): pictures of the 3D studio and the wall composer, not
-  // photographs, until the atelier sends its own. scripts/catalogue/render-pieces.mjs makes them again
-  "mur-tv-complet": drawn("mur-tv-complet", ["Mur TV complet : bardage, LED, niche éclairée et tiroir suspendu", "Complete TV wall: cladding, LED, lit niche and floating drawer"]),
-  "entree-demi-lune-bois": drawn("entree-demi-lune-bois", ["Miroir demi-lune éclairé, coupé net par un pan de tasseaux", "Lit half-moon mirror, cut clean by a panel of slats"]),
-  "tiroir-suspendu": drawn("tiroir-suspendu", ["Tiroir suspendu de 100 × 22 × 30 cm", "Floating drawer, 100 × 22 × 30 cm"]),
-  "niche-murale": drawn("niche-murale", ["Niche murale de 1 m éclairée par une LED", "1 m wall niche lit by an LED"]),
-  "vitre-niche": drawn("vitre-niche", ["Niche fermée par une vitre", "Niche closed by a glass"]),
-  "miroir-duo": drawn("miroir-duo", ["Deux miroirs assortis côte à côte", "Two matching mirrors side by side"]),
-  "miroir-trio": drawn("miroir-trio", ["Trois hauts miroirs assortis, à intervalles réguliers", "Three tall matching mirrors, evenly spaced"]),
-  "miroir-vagues-jumelles": drawn("miroir-vagues-jumelles", ["Deux miroirs coupés dans la même vague, l’un dans le creux de l’autre", "Two mirrors cut along the same wave, one fitting the other"]),
-  "miroir-sur-support": drawn("miroir-sur-support", ["Grand miroir en arche posé au sol sur son support", "Tall arch mirror standing on its support"]),
+  // the single pieces and the sets of 2026-12-30 (CON-167), made with ChatGPT from drawings to scale (scripts/catalogue/codex-pieces.mjs)
+  "mur-tv-complet": piece("mur-tv-complet", {
+    whole: ["Mur TV complet : tasseaux, LED autour, niche éclairée et tiroir suspendu", "Complete TV wall: slats, LED all around, lit niche and floating drawer"],
+    side: ["Le mur TV vu de côté, le tiroir et le panneau décollés du mur", "The TV wall from the side, the drawer and the panel standing off the wall"],
+    close: ["La niche éclairée dans les tasseaux, de près", "The lit niche in the slats, up close"],
+  }, { key: "wood", first: "oak", others: { walnut: labels.walnut, black: labels.black } }),
+  "entree-demi-lune-bois": piece("entree-demi-lune-bois", {
+    whole: ["Miroir demi-lune éclairé, coupé net par un pan de tasseaux", "Lit half-moon mirror, cut clean by a panel of slats"],
+    side: ["Le miroir demi-lune vu de côté, la lumière derrière le verre", "The half-moon mirror from the side, the light behind the glass"],
+    close: ["La ligne où les tasseaux coupent le miroir, de près", "The line where the slats cut the mirror, up close"],
+  }, { key: "wood", first: "walnut", others: { oak: labels.oak, black: labels.black } }),
+  "tiroir-suspendu": piece("tiroir-suspendu", {
+    whole: ["Tiroir suspendu de 100 × 22 × 30 cm", "Floating drawer, 100 × 22 × 30 cm"],
+    side: ["Le tiroir suspendu entrouvert, vu de côté", "The floating drawer half open, from the side"],
+    close: ["L’angle du tiroir et sa gorge, de près", "The corner of the drawer and its groove, up close"],
+  }, DECORS),
+  "niche-murale": [...piece("niche-murale", {
+    whole: ["Niche murale ouverte de 1 m", "1 m open wall niche"],
+    side: ["La niche murale vue de côté, ses 30 cm de profondeur", "The wall niche from the side, 30 cm deep"],
+    close: ["Une case de la niche et l’angle du bois, de près", "One compartment of the niche and the corner of the wood, up close"],
+  }, DECORS), { ...pic("niche-murale-led", "packshot", ["Niche murale de 1 m éclairée par une LED", "1 m wall niche lit by an LED"]), shows: { colour: "sonoma", led: "yes" } }],
+  "vitre-niche": piece("vitre-niche", {
+    whole: ["Niche fermée par une vitre", "Niche closed by a glass"],
+    side: ["La vitre de la niche vue de côté, avec ses reflets", "The glass of the niche from the side, with its reflections"],
+    close: ["Le bord poli de la vitre, de près", "The polished edge of the glass, up close"],
+  }),
+  "miroir-duo": piece("miroir-duo", {
+    whole: ["Deux miroirs capsule assortis au-dessus d’une console", "Two matching capsule mirrors above a console"],
+    side: ["Les deux miroirs assortis vus de côté", "The two matching mirrors from the side"],
+    close: ["Le haut arrondi d’un miroir et son contour fin, de près", "The rounded top of a mirror and its thin edge, up close"],
+  }, EDGES),
+  "miroir-trio": piece("miroir-trio", {
+    whole: ["Trois hauts miroirs assortis au-dessus d’un canapé", "Three tall matching mirrors above a sofa"],
+    side: ["Les trois miroirs vus de côté, à intervalles réguliers", "The three mirrors from the side, evenly spaced"],
+    close: ["Les angles de deux miroirs voisins, de près", "The corners of two neighbouring mirrors, up close"],
+  }, EDGES),
+  "miroir-vagues-jumelles": piece("miroir-vagues-jumelles", {
+    whole: ["Deux miroirs coupés dans la même vague, l’un dans le creux de l’autre", "Two mirrors cut along the same wave, one fitting the other"],
+    side: ["Les deux miroirs vague vus de côté", "The two wavy mirrors from the side"],
+    close: ["La vague où les deux contours se suivent, de près", "The wave where the two edges follow each other, up close"],
+  }, EDGES),
+  "miroir-sur-support": piece("miroir-sur-support", {
+    whole: ["Grand miroir en arche posé au sol sur son support", "Tall arch mirror standing on its support"],
+    side: ["Le miroir vu de côté, son support replié derrière lui", "The mirror from the side, its support behind it"],
+    close: ["Le haut de l’arche et son contour fin, de près", "The top of the arch and its thin edge, up close"],
+  }, EDGES),
 };
+
+/** the pieces made on 2026-12-30: other colours have their whole view only, and none has a light mask yet (evening.ts) */
+export const NEW_PIECES = ["mur-tv-complet", "entree-demi-lune-bois", "tiroir-suspendu", "niche-murale", "vitre-niche", "miroir-duo", "miroir-trio", "miroir-vagues-jumelles", "miroir-sur-support"];

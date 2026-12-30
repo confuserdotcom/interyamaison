@@ -69,16 +69,16 @@ const fr: { index: { title: string; h1: string; lede: string; open: string }; ui
     "salle-de-bain": {
       title: "Miroirs de salle de bain",
       h1: "Miroirs de salle de bain",
-      lede: "Une pièce humide, une lumière souvent faible et un miroir qu’on regarde tous les jours de près. L’éclairage et l’anti-buée comptent autant que la forme.",
+      lede: "Une pièce humide, une lumière souvent faible et un miroir qu’on regarde tous les jours de près. L’éclairage compte autant que la forme.",
       tips: [
         { t: "La largeur", d: "En général, un peu moins large que le meuble vasque : quelques centimètres de chaque côté suffisent à l’aérer." },
         { t: "La hauteur", d: "Le bas du miroir à 15–25 cm au-dessus de la vasque, le haut vers 1,90 m pour que tout le monde s’y voie." },
-        { t: "La lumière", d: "Une LED en façade éclaire le visage sans ombre ; un rétroéclairage donne une lumière douce sur le mur. Le film anti-buée évite d’essuyer après la douche." },
+        { t: "La lumière", d: "Une LED en façade éclaire le visage sans ombre ; un rétroéclairage donne une lumière douce sur le mur." },
       ],
       ideas: [
-        { t: "Le rond lumineux", d: "70 cm, sans cadre, rétroéclairé, anti-buée.", spec: { shape: "round", width: 70, frame: "none", led: "back", antifog: true } },
-        { t: "L’organique", d: "60 × 80 cm, rétroéclairé chaud, la forme qu’on voit le plus chez nous.", spec: { shape: "organic", width: 60, height: 80, frame: "none", led: "back", antifog: true } },
-        { t: "La capsule", d: "50 × 100 cm, cadre noir mat, LED neutre en façade.", spec: { shape: "oval", width: 50, height: 100, frame: "black", thickness: "thin", led: "front", tone: "neutral", antifog: true } },
+        { t: "Le rond lumineux", d: "70 cm, sans cadre, rétroéclairé en blanc chaud.", spec: { shape: "round", width: 70, frame: "none", led: "back" } },
+        { t: "L’organique", d: "60 × 80 cm, rétroéclairé chaud, la forme qu’on voit le plus chez nous.", spec: { shape: "organic", width: 60, height: 80, frame: "none", led: "back" } },
+        { t: "La capsule", d: "50 × 100 cm, contour noir mat, LED neutre en façade.", spec: { shape: "oval", width: 50, height: 100, frame: "black", led: "front", tone: "neutral" } },
       ],
     },
     entree: {
@@ -91,8 +91,8 @@ const fr: { index: { title: string; h1: string; lede: string; open: string }; ui
         { t: "La lumière", d: "Face ou à côté d’une source de lumière, il double la clarté du couloir. Évitez qu’il renvoie directement la porte d’entrée si vous préférez." },
       ],
       ideas: [
-        { t: "L’arche laiton", d: "80 × 160 cm, cadre laiton brossé, au-dessus de la console.", spec: { shape: "arch", width: 80, height: 160, frame: "brass" } },
-        { t: "Le rond chêne", d: "60 cm, cadre chêne clair, pour un couloir étroit.", spec: { shape: "round", width: 60, frame: "oak" } },
+        { t: "L’arche dorée", d: "80 × 160 cm, contour doré, au-dessus de la console.", spec: { shape: "arch", width: 80, height: 160, frame: "brass" } },
+        { t: "Le rond argenté", d: "60 cm, contour argenté, pour un couloir étroit.", spec: { shape: "round", width: 60, frame: "silver" } },
         { t: "Le grand organique", d: "70 × 170 cm, posé au sol, pour se voir de la tête aux pieds.", spec: { shape: "organic", width: 70, height: 170, frame: "none", mount: "floor" } },
       ],
     },
@@ -106,8 +106,8 @@ const fr: { index: { title: string; h1: string; lede: string; open: string }; ui
         { t: "En face de la fenêtre", d: "Un miroir face ou près d’une fenêtre renvoie le jour au fond de la pièce." },
       ],
       ideas: [
-        { t: "Le soleil", d: "90 cm, laiton brossé, la pièce qui fait le mur à elle seule.", spec: { shape: "sun", width: 90, frame: "brass" } },
-        { t: "Le rectangle noyer", d: "100 × 70 cm, cadre noyer large, au-dessus du buffet.", spec: { shape: "rect", width: 100, height: 70, frame: "walnut", thickness: "wide" } },
+        { t: "Le soleil", d: "90 cm, contour doré, la pièce qui fait le mur à elle seule.", spec: { shape: "sun", width: 90, frame: "brass" } },
+        { t: "Le rectangle noir", d: "100 × 70 cm, contour noir mat, au-dessus du buffet.", spec: { shape: "rect", width: 100, height: 70, frame: "black" } },
         { t: "Le trio", d: "Trois ronds de 45 cm alignés, au-dessus du canapé.", spec: { shape: "round", width: 45, frame: "brass", qty: 3 } },
       ],
     },
@@ -122,8 +122,8 @@ const fr: { index: { title: string; h1: string; lede: string; open: string }; ui
       ],
       ideas: [
         { t: "L’ondulé sur pied", d: "60 × 170 cm, sans cadre, posé au sol.", spec: { shape: "wavy", width: 60, height: 170, frame: "none", mount: "floor" } },
-        { t: "La coiffeuse", d: "Ovale 50 × 70 cm, cadre laiton fin, LED chaude en façade.", spec: { shape: "oval", width: 50, height: 70, frame: "brass", thickness: "thin", led: "front", tone: "warm" } },
-        { t: "L’arche chêne", d: "70 × 140 cm, cadre chêne clair, au-dessus de la commode.", spec: { shape: "arch", width: 70, height: 140, frame: "oak" } },
+        { t: "La coiffeuse", d: "Ovale 50 × 70 cm, contour doré, LED chaude en façade.", spec: { shape: "oval", width: 50, height: 70, frame: "brass", led: "front", tone: "warm" } },
+        { t: "L’arche argentée", d: "70 × 140 cm, contour argenté, au-dessus de la commode.", spec: { shape: "arch", width: 70, height: 140, frame: "silver" } },
       ],
     },
     bureau: {
@@ -133,12 +133,12 @@ const fr: { index: { title: string; h1: string; lede: string; open: string }; ui
       tips: [
         { t: "Pas derrière l’écran", d: "Placez-le sur un mur perpendiculaire à la fenêtre, pour éviter les reflets dans l’écran et dans la caméra." },
         { t: "En visio", d: "Derrière vous, un miroir renvoie la pièce et parfois l’écran : préférez un tableau à cet endroit." },
-        { t: "La sobriété", d: "Rectangle ou arche, cadre fin noir ou chêne : une forme calme pour une pièce où l’on se concentre." },
+        { t: "La sobriété", d: "Rectangle ou arche, contour noir ou argenté : une forme calme pour une pièce où l’on se concentre." },
       ],
       ideas: [
-        { t: "Le rectangle noir", d: "60 × 90 cm, cadre noir mat fin.", spec: { shape: "rect", width: 60, height: 90, frame: "black", thickness: "thin" } },
-        { t: "L’arche chêne", d: "60 × 120 cm, chêne clair, sur le mur latéral.", spec: { shape: "arch", width: 60, height: 120, frame: "oak" } },
-        { t: "Le rond bronze", d: "60 cm, verre bronze, cadre laiton : plus chaud, moins de reflet.", spec: { shape: "round", width: 60, glass: "bronze", frame: "brass" } },
+        { t: "Le rectangle noir", d: "60 × 90 cm, contour noir mat.", spec: { shape: "rect", width: 60, height: 90, frame: "black" } },
+        { t: "L’arche argentée", d: "60 × 120 cm, contour argenté, sur le mur latéral.", spec: { shape: "arch", width: 60, height: 120, frame: "silver" } },
+        { t: "Le rond bronze", d: "60 cm, verre bronze, contour doré : plus chaud, moins de reflet.", spec: { shape: "round", width: 60, glass: "bronze", frame: "brass" } },
       ],
     },
     "salon-de-coiffure": {
@@ -151,8 +151,8 @@ const fr: { index: { title: string; h1: string; lede: string; open: string }; ui
         { t: "La série", d: "Même forme, même cadre, même hauteur sur tout le mur : on fabrique et on pose tous les miroirs ensemble." },
       ],
       ideas: [
-        { t: "Le poste capsule", d: "Trois capsules de 60 × 120 cm, LED neutre en façade.", spec: { shape: "oval", width: 60, height: 120, frame: "black", thickness: "thin", led: "front", tone: "neutral", qty: 3 } },
-        { t: "Le poste arche", d: "Deux arches de 70 × 140 cm, laiton, rétroéclairées.", spec: { shape: "arch", width: 70, height: 140, frame: "brass", led: "back", tone: "neutral", qty: 2 } },
+        { t: "Le poste capsule", d: "Trois capsules de 60 × 120 cm, LED neutre en façade.", spec: { shape: "oval", width: 60, height: 120, frame: "black", led: "front", tone: "neutral", qty: 3 } },
+        { t: "Le poste arche", d: "Deux arches de 70 × 140 cm, contour doré, rétroéclairées.", spec: { shape: "arch", width: 70, height: 140, frame: "brass", led: "back", tone: "neutral", qty: 2 } },
         { t: "Le poste rectangle", d: "Quatre rectangles de 50 × 100 cm, sans cadre, LED en façade.", spec: { shape: "rect", width: 50, height: 100, frame: "none", led: "front", tone: "neutral", qty: 4 } },
       ],
     },
@@ -167,7 +167,7 @@ const fr: { index: { title: string; h1: string; lede: string; open: string }; ui
       ],
       ideas: [
         { t: "La cabine", d: "Organique 70 × 180 cm, posé au sol.", spec: { shape: "organic", width: 70, height: 180, frame: "none", mount: "floor" } },
-        { t: "Derrière le comptoir", d: "Soleil de 100 cm, laiton brossé.", spec: { shape: "sun", width: 100, frame: "brass" } },
+        { t: "Derrière le comptoir", d: "Soleil de 100 cm, contour doré.", spec: { shape: "sun", width: 100, frame: "brass" } },
         { t: "La salle d’attente", d: "Organique rétroéclairé de 80 × 100 cm, comme ceux de nos cabinets.", spec: { shape: "organic", width: 80, height: 100, frame: "none", led: "back", tone: "warm" } },
       ],
     },
@@ -206,16 +206,16 @@ const en: typeof fr = {
     "salle-de-bain": {
       title: "Bathroom mirrors",
       h1: "Bathroom mirrors",
-      lede: "A damp room, often dim, and a mirror you look into closely every day. The lighting and the anti-fog matter as much as the shape.",
+      lede: "A damp room, often dim, and a mirror you look into closely every day. The lighting matters as much as the shape.",
       tips: [
         { t: "The width", d: "Usually a little narrower than the vanity unit: a few centimetres on each side is enough to let it breathe." },
         { t: "The height", d: "The bottom 15–25 cm above the basin, the top around 1.90 m so everyone can see themselves." },
-        { t: "The light", d: "Front LEDs light the face without shadows; backlighting gives a soft glow on the wall. The anti-fog film saves wiping after a shower." },
+        { t: "The light", d: "Front LEDs light the face without shadows; backlighting gives a soft glow on the wall." },
       ],
       ideas: [
-        { t: "The glowing round", d: "70 cm, frameless, backlit, anti-fog.", spec: { shape: "round", width: 70, frame: "none", led: "back", antifog: true } },
-        { t: "The organic", d: "60 × 80 cm, warm backlight, the shape we make most.", spec: { shape: "organic", width: 60, height: 80, frame: "none", led: "back", antifog: true } },
-        { t: "The capsule", d: "50 × 100 cm, matt black frame, neutral front LEDs.", spec: { shape: "oval", width: 50, height: 100, frame: "black", thickness: "thin", led: "front", tone: "neutral", antifog: true } },
+        { t: "The glowing round", d: "70 cm, frameless, backlit in warm white.", spec: { shape: "round", width: 70, frame: "none", led: "back" } },
+        { t: "The organic", d: "60 × 80 cm, warm backlight, the shape we make most.", spec: { shape: "organic", width: 60, height: 80, frame: "none", led: "back" } },
+        { t: "The capsule", d: "50 × 100 cm, matt black edge, neutral front LEDs.", spec: { shape: "oval", width: 50, height: 100, frame: "black", led: "front", tone: "neutral" } },
       ],
     },
     entree: {
@@ -228,8 +228,8 @@ const en: typeof fr = {
         { t: "The light", d: "Facing or beside a light source, it doubles the brightness of the hallway. Avoid it facing the front door directly if you prefer." },
       ],
       ideas: [
-        { t: "The brass arch", d: "80 × 160 cm, brushed brass frame, above the console.", spec: { shape: "arch", width: 80, height: 160, frame: "brass" } },
-        { t: "The oak round", d: "60 cm, light oak frame, for a narrow hallway.", spec: { shape: "round", width: 60, frame: "oak" } },
+        { t: "The gold arch", d: "80 × 160 cm, gold edge, above the console.", spec: { shape: "arch", width: 80, height: 160, frame: "brass" } },
+        { t: "The silver round", d: "60 cm, silver edge, for a narrow hallway.", spec: { shape: "round", width: 60, frame: "silver" } },
         { t: "The tall organic", d: "70 × 170 cm, standing on the floor, to see yourself head to toe.", spec: { shape: "organic", width: 70, height: 170, frame: "none", mount: "floor" } },
       ],
     },
@@ -243,8 +243,8 @@ const en: typeof fr = {
         { t: "Opposite the window", d: "A mirror facing or near a window carries daylight to the back of the room." },
       ],
       ideas: [
-        { t: "The sunburst", d: "90 cm, brushed brass, the piece that holds the wall on its own.", spec: { shape: "sun", width: 90, frame: "brass" } },
-        { t: "The walnut rectangle", d: "100 × 70 cm, wide walnut frame, above the sideboard.", spec: { shape: "rect", width: 100, height: 70, frame: "walnut", thickness: "wide" } },
+        { t: "The sunburst", d: "90 cm, gold edge, the piece that holds the wall on its own.", spec: { shape: "sun", width: 90, frame: "brass" } },
+        { t: "The black rectangle", d: "100 × 70 cm, matt black edge, above the sideboard.", spec: { shape: "rect", width: 100, height: 70, frame: "black" } },
         { t: "The trio", d: "Three 45 cm rounds in a row, above the sofa.", spec: { shape: "round", width: 45, frame: "brass", qty: 3 } },
       ],
     },
@@ -259,8 +259,8 @@ const en: typeof fr = {
       ],
       ideas: [
         { t: "The standing wave", d: "60 × 170 cm, frameless, standing on the floor.", spec: { shape: "wavy", width: 60, height: 170, frame: "none", mount: "floor" } },
-        { t: "The dressing table", d: "50 × 70 cm oval, thin brass frame, warm front LEDs.", spec: { shape: "oval", width: 50, height: 70, frame: "brass", thickness: "thin", led: "front", tone: "warm" } },
-        { t: "The oak arch", d: "70 × 140 cm, light oak frame, above the chest of drawers.", spec: { shape: "arch", width: 70, height: 140, frame: "oak" } },
+        { t: "The dressing table", d: "50 × 70 cm oval, gold edge, warm front LEDs.", spec: { shape: "oval", width: 50, height: 70, frame: "brass", led: "front", tone: "warm" } },
+        { t: "The silver arch", d: "70 × 140 cm, silver edge, above the chest of drawers.", spec: { shape: "arch", width: 70, height: 140, frame: "silver" } },
       ],
     },
     bureau: {
@@ -270,12 +270,12 @@ const en: typeof fr = {
       tips: [
         { t: "Not behind the screen", d: "Put it on a wall at right angles to the window, to avoid glare on the screen and in the camera." },
         { t: "On video calls", d: "Behind you, a mirror reflects the room and sometimes the screen: a framed picture works better there." },
-        { t: "Keep it calm", d: "A rectangle or an arch, a thin black or oak frame: a quiet shape for a room where you concentrate." },
+        { t: "Keep it calm", d: "A rectangle or an arch, a thin black or silver edge: a quiet shape for a room where you concentrate." },
       ],
       ideas: [
-        { t: "The black rectangle", d: "60 × 90 cm, thin matt black frame.", spec: { shape: "rect", width: 60, height: 90, frame: "black", thickness: "thin" } },
-        { t: "The oak arch", d: "60 × 120 cm, light oak, on the side wall.", spec: { shape: "arch", width: 60, height: 120, frame: "oak" } },
-        { t: "The bronze round", d: "60 cm, bronze glass, brass frame: warmer, less glare.", spec: { shape: "round", width: 60, glass: "bronze", frame: "brass" } },
+        { t: "The black rectangle", d: "60 × 90 cm, matt black edge.", spec: { shape: "rect", width: 60, height: 90, frame: "black" } },
+        { t: "The silver arch", d: "60 × 120 cm, silver edge, on the side wall.", spec: { shape: "arch", width: 60, height: 120, frame: "silver" } },
+        { t: "The bronze round", d: "60 cm, bronze glass, gold edge: warmer, less glare.", spec: { shape: "round", width: 60, glass: "bronze", frame: "brass" } },
       ],
     },
     "salon-de-coiffure": {
@@ -288,8 +288,8 @@ const en: typeof fr = {
         { t: "The series", d: "Same shape, same frame, same height along the wall: we make and fit all the mirrors together." },
       ],
       ideas: [
-        { t: "The capsule station", d: "Three 60 × 120 cm capsules, neutral front LEDs.", spec: { shape: "oval", width: 60, height: 120, frame: "black", thickness: "thin", led: "front", tone: "neutral", qty: 3 } },
-        { t: "The arch station", d: "Two 70 × 140 cm arches, brass, backlit.", spec: { shape: "arch", width: 70, height: 140, frame: "brass", led: "back", tone: "neutral", qty: 2 } },
+        { t: "The capsule station", d: "Three 60 × 120 cm capsules, neutral front LEDs.", spec: { shape: "oval", width: 60, height: 120, frame: "black", led: "front", tone: "neutral", qty: 3 } },
+        { t: "The arch station", d: "Two 70 × 140 cm arches, gold edge, backlit.", spec: { shape: "arch", width: 70, height: 140, frame: "brass", led: "back", tone: "neutral", qty: 2 } },
         { t: "The rectangle station", d: "Four 50 × 100 cm rectangles, frameless, front LEDs.", spec: { shape: "rect", width: 50, height: 100, frame: "none", led: "front", tone: "neutral", qty: 4 } },
       ],
     },
@@ -304,7 +304,7 @@ const en: typeof fr = {
       ],
       ideas: [
         { t: "The fitting room", d: "70 × 180 cm organic, standing on the floor.", spec: { shape: "organic", width: 70, height: 180, frame: "none", mount: "floor" } },
-        { t: "Behind the counter", d: "A 100 cm sunburst, brushed brass.", spec: { shape: "sun", width: 100, frame: "brass" } },
+        { t: "Behind the counter", d: "A 100 cm sunburst, gold edge.", spec: { shape: "sun", width: 100, frame: "brass" } },
         { t: "The waiting room", d: "An 80 × 100 cm backlit organic, like the ones in our clinics.", spec: { shape: "organic", width: 80, height: 100, frame: "none", led: "back", tone: "warm" } },
       ],
     },

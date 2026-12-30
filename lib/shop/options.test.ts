@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SPEC } from "../mirror";
+import { DEFAULT_SPEC as BASE, fromQuery } from "../mirror";
 import { NO_OPTIONS_OFF, allowed, cleanOff, offPatch } from "./options";
 import { DEFAULT_SETTINGS, mergeDeep } from "./settings";
+
+// the links' own default is the older, wider frame: what the studio shows is the thin strip
+const DEFAULT_SPEC = { ...BASE, thickness: "thin" as const };
 
 describe("configurator options off", () => {
   it("keeps known ids only, once", () => {
@@ -15,6 +18,13 @@ describe("configurator options off", () => {
 
   it("lists what is still on, in order", () => {
     expect(allowed("frame", { ...NO_OPTIONS_OFF, frame: ["brass", "none"] })).toEqual(["silver", "black"]);
+  });
+
+  it("moves off what is no longer made: anti-fog, a wooden frame, a frame wider than the glass (CON-167)", () => {
+    const old = fromQuery(new URLSearchParams("s=round&w=90&h=90&f=oak&fo=square&fd=1&fog=1"));
+    const now = { ...old, ...offPatch(old, NO_OPTIONS_OFF) };
+    expect(now).toMatchObject({ shape: "round", frame: "brass", fo: "follow", width: 70, height: 70, antifog: false, double: false, thickness: "thin" });
+    expect(offPatch(now, NO_OPTIONS_OFF)).toEqual({});
   });
 
   it("moves a configuration off switched-off choices", () => {

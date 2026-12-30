@@ -57,7 +57,7 @@ export function wallPrice(w: Wall, r: Rates = DEFAULT_RATES, mirror = true): Wal
     add("mirror", mirrorPrice(m.w, m.h, w.light.includes("around"), r));
   }
   const gross = lines.reduce((n, l) => n + l.amount, 0);
-  if (niches.length + drawers.length + (hung ? 1 : 0) >= 2) add("set", -tens(gross * r.wood.setPct));
+  if (niches.length + drawers.length + (hung ? 1 : 0) >= 2) add("set", -Math.min(tens(gross * r.wood.setPct), r.wood.setMax));
   // a unit with doors holds its drawers: it is quoted whole
   const ask = w.storage.filter((s) => ASKED.includes(s));
   return { total: lines.reduce((n, l) => n + l.amount, 0), lines, ask };

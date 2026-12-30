@@ -50,10 +50,10 @@ separation-ajouree,110 cm de large,110 cm wide,0,110 cm de large,110 cm wide,110
 separation-ajouree,140 cm de large,140 cm wide,0,140 cm de large,140 cm wide,140
 entree-lune,120 cm de large,120 cm wide,2700,120 cm de large,120 cm wide,120
 entree-lune,140 cm de large,140 cm wide,2700,140 cm de large,140 cm wide,140
-entree-lune,180 cm de large,180 cm wide,2790,180 cm de large,180 cm wide,180
+entree-lune,180 cm de large,180 cm wide,2800,180 cm de large,180 cm wide,180
 entree-demi-lune,120 cm de large,120 cm wide,2700,120 cm de large,120 cm wide,120
 entree-demi-lune,150 cm de large,150 cm wide,2700,150 cm de large,150 cm wide,150
-entree-demi-lune,180 cm de large,180 cm wide,2790,180 cm de large,180 cm wide,180
+entree-demi-lune,180 cm de large,180 cm wide,2800,180 cm de large,180 cm wide,180
 miroir-hollywood,80 × 60 cm,80 × 60 cm,0,80 × 60 cm,80 × 60 cm,80x60
 miroir-hollywood,100 × 80 cm,100 × 80 cm,0,100 × 80 cm,100 × 80 cm,100x80
 miroir-hollywood,120 × 80 cm,120 × 80 cm,0,120 × 80 cm,120 × 80 cm,120x80
@@ -67,9 +67,9 @@ miroir-nuage-led,120 × 80 cm,120 × 80 cm,650,120 × 80 cm,120 × 80 cm,120x80
 miroir-salon-logo,70 × 160 cm,70 × 160 cm,0,70 × 160 cm,70 × 160 cm,70x160
 miroir-salon-logo,80 × 180 cm,80 × 180 cm,0,80 × 180 cm,80 × 180 cm,80x180
 mur-tv-complet,TV 43″ (135 cm),43″ TV (135 cm),2650,TV 43″ (135 cm),43″ TV (135 cm),135
-mur-tv-complet,TV 55″ (160 cm),55″ TV (160 cm),2740,TV 55″ (160 cm),55″ TV (160 cm),160
-mur-tv-complet,TV 65″ (180 cm),65″ TV (180 cm),2740,TV 65″ (180 cm),65″ TV (180 cm),180
-mur-tv-complet,TV 75″ (205 cm),75″ TV (205 cm),2740,TV 75″ (205 cm),75″ TV (205 cm),205
+mur-tv-complet,TV 55″ (160 cm),55″ TV (160 cm),2750,TV 55″ (160 cm),55″ TV (160 cm),160
+mur-tv-complet,TV 65″ (180 cm),65″ TV (180 cm),2750,TV 65″ (180 cm),65″ TV (180 cm),180
+mur-tv-complet,TV 75″ (205 cm),75″ TV (205 cm),2750,TV 75″ (205 cm),75″ TV (205 cm),205
 entree-demi-lune-bois,100 cm de large,100 cm wide,2200,100 cm de large,100 cm wide,100
 entree-demi-lune-bois,120 cm de large,120 cm wide,2200,120 cm de large,120 cm wide,120
 entree-demi-lune-bois,150 cm de large,150 cm wide,2200,150 cm de large,150 cm wide,150

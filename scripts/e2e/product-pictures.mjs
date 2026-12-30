@@ -16,7 +16,7 @@ const { check, done } = checker();
 const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led");
 
 // what the page should show for a configuration, computed by the same function, in order
-const pictures = (size, finish, antifog = "no") => galleryFor(lune.images, { size, finish, choices: { antifog } }).images;
+const pictures = (size, finish) => galleryFor(lune.images, { size, finish, choices: {} }).images;
 const expected = (size, finish) => pictures(size, finish).map((i) => i.src);
 // what the page shows: the source behind each next/image URL of the main track
 const shown = (b) => b.ev(`[...document.querySelectorAll(".gal-track img")].map((i) => {
@@ -66,9 +66,6 @@ try {
     const big = await shown(b);
     check(same(big, neutral), `${tag} ${lang}: 100 cm keeps the pictures`);
 
-    // anti-fog does not show in pictures: nothing changes
-    await pick(b, "opt-antifog", 1);
-    check(same(await shown(b), big), `${tag} ${lang}: anti-fog (invisible in pictures) keeps the pictures`);
 
     await b.ev(`document.querySelector(".buy-add").click()`);
     await sleep(500);
@@ -76,11 +73,11 @@ try {
     check(line?.image === big[0], `${tag} ${lang}: the cart line pictures the chosen look (${line?.image})`);
 
     // CON-230: on the second picture, a new LED tone keeps the client on the same kind of picture
-    const before = pictures("100", "neutral", "yes");
+    const before = pictures("100", "neutral");
     if (before.length > 1) {
       await b.ev(`(() => { const d = document.querySelectorAll(".gal-dots button")[1]; const r = document.querySelectorAll(".gal-rail button")[1]; (d && d.offsetParent ? d : r).click(); })()`);
       await sleep(1100);
-      const after = pictures("100", "warm", "yes");
+      const after = pictures("100", "warm");
       const want = keepView(before, 1, after);
       // the picture on screen is changed in place, so the old one stays until the new one is ready
       await b.ev(`document.querySelectorAll(".gal-track li")[1].dataset.was = "1"; true`);

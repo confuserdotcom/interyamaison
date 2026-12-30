@@ -30,12 +30,10 @@ const panel: OptionGroup = { id: "panel", label: say("Panneau de la TV", "TV pan
 /** lit mirrors by their size, at the m² rate */
 const litSize = (w: number, h: number) => size(`${w}x${h}`, `${w} × ${h} cm`, undefined, mirrorPrice(w, h, true));
 const R = DEFAULT_RATES.wood;
-/** anti-fog, on every lit mirror. The supplement is the one the round mirror already had: the owner has not given his */
-export const FOG: OptionGroup = { id: "antifog", label: say("Anti-buée", "Anti-fog"), studio: "fog", looks: false, values: [{ ...value("no", "Sans", "Without"), studio: null }, { ...value("yes", "Avec anti-buée", "With anti-fog"), delta: 450, studio: "1" }] };
 /** a light that is an extra */
 const extraLed = (delta: number): OptionGroup => ({ id: "led", label: say("LED", "LED"), looks: false, values: [value("no", "Sans LED", "Without LED"), { ...value("yes", "Avec LED", "With LED"), delta }] });
 /** the colours the atelier's drawers and niches come in */
-const COLOURS: OptionGroup = { id: "colour", label: say("Couleur", "Colour"), looks: false, values: [value("sonoma", "Sonoma", "Sonoma oak", "#cdae86"), value("barreau", "Barreau", "Barreau", "#8a6446"), value("white", "Blanc", "White", "#f2eee6"), value("black", "Noir", "Black", "#2b2420")] };
+const COLOURS: OptionGroup = { id: "colour", label: say("Couleur", "Colour"), values: [value("sonoma", "Sonoma", "Sonoma oak", "#cdae86"), value("barreau", "Barreau (bois foncé)", "Barreau (dark wood)", "#4a3226"), value("white", "Blanc", "White", "#f2eee6"), value("black", "Noir", "Black", "#2b2420")] };
 /** a set at the price of its parts less the set discount, for each width */
 const pack = (slug: string, config: Product["config"], widths: [number, string?][]): Variant[] => widths.map(([w, tv]) => {
   const total = wallPrice(packWall(slug, config!, String(w))!).total;
@@ -43,8 +41,7 @@ const pack = (slug: string, config: Product["config"], widths: [number, string?]
 });
 
 const STRIP = say("Bande de 1 cm : dorée, argentée ou noire", "1 cm strip: gold, silver or black");
-const FRAMES: OptionGroup = { id: "strip", label: say("Contour", "Edge"), looks: false, studio: "f", values: [value("brass", "Doré", "Gold", "#a8865a"), value("silver", "Argenté", "Silver", "#c3c7cb"), value("black", "Noir", "Black", "#2b2420")] };
-const FOG2 = (n: number): OptionGroup => ({ ...FOG, values: FOG.values.map((v) => (v.delta ? { ...v, delta: v.delta * n } : v)) });
+const FRAMES: OptionGroup = { id: "strip", label: say("Contour", "Edge"), studio: "f", values: [value("brass", "Doré", "Gold", "#a8865a"), value("silver", "Argenté", "Silver", "#c3c7cb"), value("black", "Noir", "Black", "#2b2420")] };
 /** several mirrors sold together, each at its own price */
 const several = (n: number, w: number, h: number) => size(`${n}x${w}x${h}`, `${n} × (${w} × ${h} cm)`, undefined, n * mirrorPrice(w, h));
 
@@ -54,13 +51,13 @@ const FITTED = say("Mesures et pose par l’atelier", "Measured and fitted by th
 
 const LIST: Omit<Product, "images">[] = [
   {
-    slug: "mur-tv-niche", config: made({ work: "tv", wood: "walnut", storage: ["niches", "doors", "soft"] }), category: "bois", name: "Toubkal", kind: say("Mur TV à niches éclairées", "TV wall with lit niches"),
+    slug: "mur-tv-niche", config: made({ work: "tv", wood: "walnut", storage: ["niches", "drawers"] }), category: "bois", name: "Toubkal", kind: say("Mur TV à niches éclairées", "TV wall with lit niches"),
     variants: [wide(240), wide(300), wide(360)], options: [wood("walnut", "oak", "grey", "black"), panel],
     description: say("Un panneau effet marbre décollé du mur, la lumière tout autour, une colonne de niches éclairées et un meuble suspendu. Les câbles disparaissent derrière.", "A marble-look panel held off the wall with light all around it, a column of lit niches and a floating cabinet. The cables disappear behind."),
     materials: [say("Panneau effet marbre", "Marble-look panel"), say("Tasseaux et niches ton bois", "Wood-tone slats and niches"), LED, FITTED], rooms: ["salon", "chambre"], featured: true, ...time,
   },
   {
-    slug: "mur-tv-tasseaux", config: made({ work: "tv", wood: "oak", storage: ["drawers", "soft"] }), category: "bois", name: "Ifrane", kind: say("Mur TV à tasseaux", "Slatted TV wall"),
+    slug: "mur-tv-tasseaux", config: made({ work: "tv", wood: "oak", storage: ["drawers"] }), category: "bois", name: "Ifrane", kind: say("Mur TV à tasseaux", "Slatted TV wall"),
     variants: [wide(200), wide(260), wide(320)], options: [wood("oak", "walnut", "grey", "black"), panel],
     description: say("Deux pans de tasseaux du sol au plafond, un fond effet marbre au milieu et un long meuble suspendu en noir brillant. Net, sans un fil qui dépasse.", "Two runs of slats from floor to ceiling, a marble-look back in the middle and a long floating cabinet in gloss black. Clean, with no cable in sight."),
     materials: [say("Tasseaux sur fond noir", "Slats on a black backing"), say("Fond effet marbre", "Marble-look back"), say("Meuble suspendu laqué", "Lacquered floating cabinet"), FITTED], rooms: ["salon"], ...time,
@@ -104,19 +101,19 @@ const LIST: Omit<Product, "images">[] = [
   },
   {
     slug: "miroir-rectangle-led", config: mirror("r=bath&s=rect&w=100&h=70&f=none&l=back"), category: "miroirs", name: "Nour", kind: say("Miroir rectangulaire rétroéclairé", "Rectangular backlit mirror"), collection: say("Salle de bain", "Bathroom"),
-    variants: [litSize(80, 60), litSize(100, 70), litSize(120, 80)], options: [light, FOG],
+    variants: [litSize(80, 60), litSize(100, 70), litSize(120, 80)], options: [light],
     description: say("Le miroir de vasque le plus simple : un rectangle net, la lumière qui déborde des quatre côtés. À la largeur exacte de votre meuble.", "The simplest basin mirror: a clean rectangle with light spilling from all four sides. Cut to the exact width of your vanity."),
     materials: [say("Verre argenté 5 mm", "5 mm silvered glass"), say("Ruban LED", "LED strip")], rooms: ["salle-de-bain"], fragile: true, ...time,
   },
   {
     slug: "miroir-goutte-led", config: mirror("r=bath&s=drop&w=60&h=95&f=none&l=back"), category: "miroirs", name: "Goutte", kind: say("Miroir goutte rétroéclairé", "Drop-shaped backlit mirror"), collection: say("Salle de bain", "Bathroom"),
-    variants: [litSize(50, 80), litSize(60, 95)], options: [light, FOG],
+    variants: [litSize(50, 80), litSize(60, 95)], options: [light],
     description: say("Étroit en haut, large en bas, comme un galet dressé. La lumière chaude sort de derrière et pose le miroir au-dessus de la vasque.", "Narrow at the top, wide at the bottom, like a pebble stood on end. Warm light from behind sets the mirror above the basin."),
     materials: [say("Verre argenté 5 mm, bord poli", "5 mm silvered glass, polished edge"), say("Ruban LED", "LED strip")], rooms: ["salle-de-bain", "entree"], fragile: true, ...time,
   },
   {
     slug: "miroir-nuage-led", config: mirror("r=bath&s=cloud&w=120&h=80&f=none&l=back"), category: "miroirs", name: "Nuage", kind: say("Miroir nuage rétroéclairé", "Cloud-shaped backlit mirror"), collection: say("Salle de bain", "Bathroom"),
-    variants: [litSize(90, 60), litSize(120, 80)], options: [light, FOG],
+    variants: [litSize(90, 60), litSize(120, 80)], options: [light],
     description: say("Une forme libre, en largeur, avec son halo de lumière. Au-dessus d’une vasque ou d’une double vasque.", "A free shape, wide, with its halo of light. Above one basin or two."),
     materials: [say("Verre argenté 5 mm, découpé à la forme", "5 mm silvered glass, cut to shape"), say("Ruban LED", "LED strip")], rooms: ["salle-de-bain"], fragile: true, ...time,
   },
@@ -128,14 +125,14 @@ const LIST: Omit<Product, "images">[] = [
   },
   // the set: the wall, its light, a drawer and a lit niche, wide enough for the television
   {
-    slug: "mur-tv-complet", config: made({ work: "tv", wood: "oak", tv: null, storage: ["niches", "drawers", "soft"], light: ["top", "niches", "under", "edge", "tv"] }), category: "bois", name: "Azrou", kind: say("Ensemble mur TV complet", "Complete TV wall set"),
-    variants: pack("mur-tv-complet", made({ work: "tv", wood: "oak", tv: null, storage: ["niches", "drawers", "soft"], light: ["top", "niches", "under", "edge", "tv"] }), [[135, "43"], [160, "55"], [180, "65"], [205, "75"]]), options: [wood("oak", "walnut", "black")],
+    slug: "mur-tv-complet", config: made({ work: "tv", wood: "oak", tv: null, storage: ["niches", "drawers"], light: ["top", "niches", "under", "edge", "tv"] }), category: "bois", name: "Azrou", kind: say("Ensemble mur TV complet", "Complete TV wall set"),
+    variants: pack("mur-tv-complet", made({ work: "tv", wood: "oak", tv: null, storage: ["niches", "drawers"], light: ["top", "niches", "under", "edge", "tv"] }), [[135, "43"], [160, "55"], [180, "65"], [205, "75"]]), options: [wood("oak", "walnut", "black")],
     description: say("Tout le mur en une fois : le bardage à la taille de votre télé, la lumière autour, un tiroir suspendu et une niche éclairée. Moins cher que les pièces achetées une par une.", "The whole wall in one go: cladding sized to your TV, light all around, a floating drawer and a lit niche. It costs less than buying the pieces one by one."),
     materials: [say("Bardage ton bois, pose comprise", "Wood-tone cladding, fitting included"), say("Tiroir suspendu de 1 m", "1 m floating drawer"), say("Niche de 1 m avec LED", "1 m niche with LED"), LED], rooms: ["salon", "chambre"], featured: true, ...time,
   },
   {
     slug: "entree-demi-lune-bois", config: made({ work: "entree", wood: "walnut", mirror: "halfmoon", unit: false, storage: [] }), category: "bois", name: "Nisf", kind: say("Miroir demi-lune et bois", "Half-moon mirror cut by the wood"),
-    variants: pack("entree-demi-lune-bois", made({ work: "entree", wood: "walnut", mirror: "halfmoon", unit: false, storage: [] }), [[100], [120], [150]]), options: [wood("walnut", "oak", "black"), FOG],
+    variants: pack("entree-demi-lune-bois", made({ work: "entree", wood: "walnut", mirror: "halfmoon", unit: false, storage: [] }), [[100], [120], [150]]), options: [wood("walnut", "oak", "black")],
     description: say("Le pan de bois coupe le miroir net, en deux : une moitié de lune éclairée d’un côté, les tasseaux de l’autre.", "The wood panel cuts the mirror clean in two: half a moon, lit, on one side, the slats on the other."),
     materials: [say("Bardage ton bois, pose comprise", "Wood-tone cladding, fitting included"), say("Miroir demi-lune rétroéclairé", "Half-moon backlit mirror"), LED], rooms: ["entree", "salon"], fragile: true, ...time,
   },
@@ -143,7 +140,7 @@ const LIST: Omit<Product, "images">[] = [
     slug: "tiroir-suspendu", category: "bois", name: "Tiroir", kind: say("Tiroir suspendu", "Floating drawer"),
     variants: [size("100", "100 × 22 × 30 cm", undefined, R.drawer)], options: [COLOURS],
     description: say("Un tiroir fixé au mur, sans pied : 100 cm de large, 22 de haut, 30 de profondeur. Sous une télé, dans une entrée, ou plusieurs côte à côte.", "A drawer fixed to the wall, with no legs: 100 cm wide, 22 high, 30 deep. Under a TV, in a hallway, or several side by side."),
-    materials: [say("Panneau décor, quatre couleurs", "Decor board, four colours"), say("Fermeture amortie", "Soft close")], rooms: ["entree", "salon", "chambre"], ...time,
+    materials: [say("Panneau décor, quatre couleurs", "Decor board, four colours")], rooms: ["entree", "salon", "chambre"], ...time,
   },
   {
     slug: "niche-murale", category: "bois", name: "Niche", kind: say("Niche murale", "Wall niche"),
@@ -159,19 +156,19 @@ const LIST: Omit<Product, "images">[] = [
   },
   {
     slug: "miroir-duo", category: "miroirs", name: "Duo", kind: say("Deux miroirs assortis", "Pair of matching mirrors"),
-    variants: [several(2, 40, 120), several(2, 50, 150)], options: [extraLed(2 * DEFAULT_RATES.mirror.ledM2), FRAMES, FOG2(2)],
+    variants: [several(2, 40, 120), several(2, 50, 150)], options: [extraLed(2 * DEFAULT_RATES.mirror.ledM2), FRAMES],
     description: say("Deux miroirs de la même forme, posés côte à côte. Ils ouvrent un couloir ou encadrent une console.", "Two mirrors of the same shape, side by side. They open up a hallway or frame a console."),
     materials: [say("Verre argenté 5 mm", "5 mm silvered glass"), STRIP], rooms: ["entree", "salon", "chambre"], fragile: true, ...time,
   },
   {
     slug: "miroir-trio", category: "miroirs", name: "Trio", kind: say("Trois miroirs assortis", "Three matching mirrors"),
-    variants: [several(3, 30, 120), several(3, 40, 160)], options: [extraLed(3 * DEFAULT_RATES.mirror.ledM2), FRAMES, FOG2(3)],
+    variants: [several(3, 30, 120), several(3, 40, 160)], options: [extraLed(3 * DEFAULT_RATES.mirror.ledM2), FRAMES],
     description: say("Trois hauts miroirs à intervalles réguliers. Au-dessus d’un canapé ou d’une table, ils remplacent un grand tableau.", "Three tall mirrors, evenly spaced. Above a sofa or a table, they take the place of a large painting."),
     materials: [say("Verre argenté 5 mm", "5 mm silvered glass"), STRIP], rooms: ["salon", "entree", "commerces"], featured: true, fragile: true, ...time,
   },
   {
     slug: "miroir-vagues-jumelles", category: "miroirs", name: "Confluence", kind: say("Paire de miroirs vague", "Pair of wavy mirrors"),
-    variants: [several(2, 40, 120), several(2, 50, 150)], options: [extraLed(2 * DEFAULT_RATES.mirror.ledM2), FRAMES, FOG2(2)],
+    variants: [several(2, 40, 120), several(2, 50, 150)], options: [extraLed(2 * DEFAULT_RATES.mirror.ledM2), FRAMES],
     description: say("La vague de l’un entre dans le creux de l’autre, comme le yin et le yang. Deux miroirs coupés dans la même courbe, séparés d’un trait.", "The wave of one fits the hollow of the other, like yin and yang. Two mirrors cut along the same curve, a thin line apart."),
     materials: [say("Verre argenté 5 mm, coupé dans la même courbe", "5 mm silvered glass, cut along one curve"), STRIP], rooms: ["entree", "salon", "chambre"], featured: true, fragile: true, ...time,
   },

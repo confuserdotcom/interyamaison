@@ -51,7 +51,7 @@ describe("a wood piece composed on the page", () => {
 
   it("shows each kind of door or drawer that was asked for, at the usual size", () => {
     const kind: Partial<Record<Storage, string>> = { doors: "door", slides: "slide", glass: "glass", mirrored: "mirrored", drawers: "drawer" };
-    for (const work of works) for (const s of WORKS[work].storage) if (kind[s]) {
+    for (const work of works) for (const s of WORKS[work].storage) if (kind[s] && offered("storage").includes(s)) {
       const w = choose(START, { work, storage: [s] }).wall;
       expect(layout(w).fronts.some((f) => f.kind === kind[s]), `${work} ${s}`).toBe(true);
     }
@@ -98,7 +98,7 @@ describe("a wood piece composed on the page", () => {
   });
 
   it("says the whole piece in one message that fits the form", () => {
-    expect(wallText(startWall(), "fr")).toBe("Bonjour Interya ! Je voudrais un prix pour ce projet : Entrée ; entrée, couloir ; 200 × 240 cm ; tasseaux ; placage bois naturel ; noyer naturel ; MDF standard ; miroir rond ; console suspendue ; rangements : tiroirs, fermeture amortie ; tiroir 100 × 22 cm (à 50 cm du bord gauche, 60 cm du sol) ; ouverture : sans poignée, à gorge ; LED : en haut, sous le meuble, autour du miroir, derrière le bardage.");
+    expect(wallText(startWall(), "fr")).toBe("Bonjour Interya ! Je voudrais un prix pour ce projet : Entrée ; entrée, couloir ; 200 × 240 cm ; tasseaux ; placage bois naturel ; noyer naturel ; MDF standard ; miroir rond ; console suspendue ; rangements : tiroirs ; tiroir 100 × 22 cm (à 50 cm du bord gauche, 60 cm du sol) ; ouverture : sans poignée, à gorge ; LED : en haut, sous le meuble, autour du miroir, derrière le bardage.");
     const kept = Array.from({ length: 4 }, (_, i) => `Lune ${i} (Ø 80 cm, LED blanc chaud)`);
     for (const lang of ["fr", "en"] as const) for (const work of works) {
       const w = choose(START, { work, storage: WORKS[work].storage }).wall;

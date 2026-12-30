@@ -6,7 +6,7 @@ import { RGB, tube } from "@/lib/neon/spectrum";
 import { type Finish, type Product, type Variant, NEON_RGB_DELTA } from "./catalog";
 import { FRESH } from "./fresh";
 import { cladPrice, mirrorPrice } from "./pricing";
-import { ATELIER_PRODUCTS, FOG } from "./seedAtelier";
+import { ATELIER_PRODUCTS } from "./seedAtelier";
 
 /** a product's pictures (fresh.ts) */
 const pictures = (slug: string) => [...FRESH[slug]];
@@ -39,13 +39,6 @@ export const SEED_PRODUCTS: Product[] = [
     collection: { fr: "Salle de bain", en: "Bathroom" },
     variants: [v("60", "Ø 60 cm", "Ø 60 cm", mirrorPrice(60, 60, true), "Ø 60 cm, 6 kg"), v("80", "Ø 80 cm", "Ø 80 cm", mirrorPrice(80, 80, true), "Ø 80 cm, 10 kg"), v("100", "Ø 100 cm", "Ø 100 cm", mirrorPrice(100, 100, true), "Ø 100 cm, 15 kg")],
     finishes: [{ id: "warm", label: { fr: "LED blanc chaud", en: "Warm white LED" }, swatch: "#ffd49a" }, { id: "neutral", label: { fr: "LED neutre", en: "Neutral LED" }, swatch: "#fff0dc" }],
-    // test data (CON-165): anti-fog as an option group, and one example rule to show how rules work.
-    // The atelier's real answer replaces both through catalogue/choices.csv and rules.csv.
-    options: [{
-      id: "antifog", label: { fr: "Anti-buée", en: "Anti-fog" }, studio: "fog", looks: false,
-      values: [{ id: "no", label: { fr: "Sans", en: "Without" }, studio: null }, { id: "yes", label: { fr: "Avec anti-buée", en: "With anti-fog" }, delta: 450, studio: "1" }],
-    }],
-    rules: [{ if: { size: "60" }, not: { antifog: ["yes"] }, why: { fr: "L’anti-buée commence à Ø 80 cm.", en: "Anti-fog starts at Ø 80 cm." } }],
     images: pictures("miroir-rond-led"),
     description: { fr: "Un halo de lumière derrière le verre, un interrupteur tactile, une alimentation étanche. Pensé pour la salle de bain.", en: "A halo of light behind the glass, a touch switch and a sealed power supply. Made for bathrooms." },
     materials: [{ fr: "Verre argenté 5 mm", en: "5 mm silvered glass" }, { fr: "Ruban LED IP65, 24 V", en: "IP65 24 V LED strip" }, { fr: "Interrupteur tactile", en: "Touch switch" }],
@@ -57,7 +50,6 @@ export const SEED_PRODUCTS: Product[] = [
     images: pictures("miroir-capsule-led"),
     description: { fr: "Une capsule allongée qui grandit la pièce, rétroéclairée en blanc chaud.", en: "A tall capsule that makes the room feel bigger, warm-white backlit." },
     materials: [{ fr: "Verre argenté 5 mm", en: "5 mm silvered glass" }, { fr: "LED IP65", en: "IP65 LED" }],
-    options: [FOG],
     leadDays: [5, 8], madeToOrder: true, config: { type: "mirror", query: "r=bath&s=capsule&w=60&h=120&f=none&l=back" }, rooms: ["salle-de-bain"], fragile: true,
   },
   {

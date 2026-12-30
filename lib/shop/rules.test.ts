@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { fromQuery } from "@/lib/mirror";
 import { type OptionRule, type Product } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
+import { LUNE } from "./testLune";
 import { type CartLine, priceLine } from "./order";
 import { priceFor, priced, studioChoices, studioQuery } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -122,7 +123,7 @@ describe("rules as text", () => {
 });
 
 describe("Lune, the test product with options and a rule", () => {
-  const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+  const lune = LUNE;
   test("opens allowed; 60 cm with anti-fog is refused at checkout, 80 cm is priced", () => {
     expect(ruleErrors(lune, openingConfiguration(lune))).toEqual([]);
     const priceOf = (id: string) => lune.variants.find((v) => v.id === id)!.price;

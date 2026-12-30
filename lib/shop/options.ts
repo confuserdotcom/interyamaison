@@ -1,5 +1,5 @@
-import { type MirrorSpec, ledIds, studioFrameIds, studioShapeIds } from "../mirror";
-import { type WallOff, materials, openings, panels, storages, woods, works } from "../boiserie";
+import { type MirrorSpec, hasPanel, ledIds, studioFrameIds, studioShapeIds, withOutline } from "../mirror";
+import { GONE, type WallOff, materials, openings, panels, storages, woods, works } from "../boiserie";
 import { glassIds } from "../site";
 
 /** the 3D studio's mirror choices */
@@ -34,27 +34,37 @@ export function cleanOff(raw: unknown): OptionsOff {
 }
 
 /** no longer made: never offered, still read in the links and designs that have them */
-const RETIRED: Partial<Record<OptionGroup, readonly string[]>> = { frame: ["oak", "walnut"] };
+const RETIRED: Partial<Record<OptionGroup, readonly string[]>> = { frame: ["oak", "walnut"], wallStorage: GONE.storage, wallOpening: GONE.opening };
+export const isRetired = (g: OptionGroup, id: string) => !!RETIRED[g]?.includes(id);
 
 /** the choices still on, in their usual order */
 export function allowed<G extends OptionGroup>(g: G, off: OptionsOff): (typeof OPTION_GROUPS)[G][number][] {
   const gone: readonly string[] = off[g];
-  return (OPTION_GROUPS[g] as readonly (typeof OPTION_GROUPS)[G][number][]).filter((id) => !gone.includes(id) && !RETIRED[g]?.includes(id));
+  return (OPTION_GROUPS[g] as readonly (typeof OPTION_GROUPS)[G][number][]).filter((id) => !gone.includes(id) && !isRetired(g, id));
 }
 
 /**
  * What to change in a configuration (from a shared link, a product page or
  * the defaults) so it only uses choices that are on. Empty when nothing is off.
+ * What the atelier no longer makes goes too (the owner, 2026-12-30): anti-fog, a wooden frame, and a frame
+ * with an outline or a width of its own. The strip follows the glass, which keeps its size.
  */
-export function offPatch(spec: Pick<MirrorSpec, MirrorGroup>, off: OptionsOff): Partial<MirrorSpec> {
+export function offPatch(spec: MirrorSpec, off: OptionsOff): Partial<MirrorSpec> {
   const patch: Partial<MirrorSpec> = {};
   for (const g of mirrorGroups) {
     const gone: readonly string[] = off[g];
-    if (!gone.includes(spec[g])) continue;
+    if (!gone.includes(spec[g]) && !isRetired(g, spec[g])) continue;
     const first = allowed(g, off)[0];
     if (first) Object.assign(patch, { [g]: first });
   }
   if (patch.shape) patch.custom = null;
+  if (spec.antifog) patch.antifog = false;
+  if (spec.double) patch.double = false;
+  if (spec.thickness !== "thin") patch.thickness = "thin";
+  if (hasPanel(spec)) {
+    const { fo, width, height } = withOutline(spec, "follow");
+    Object.assign(patch, { fo, width, height });
+  }
   return patch;
 }
 

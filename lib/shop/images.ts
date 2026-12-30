@@ -184,7 +184,7 @@ export function galleryFor<I extends Pick<Img, "shot" | "shows" | "finish" | "so
     if (!was || Object.keys(imgShows(im)).length > Object.keys(imgShows(was)).length) best.set(slot, im);
   }
   const kept = matching.filter((im) => !im.shot || best.get(slotOf(im)!) === im);
-  const lead = best.get("packshot");
+  const lead = best.get("packshot") ?? best.get("ambiance-packshot");
   const out = lead ? [lead, ...kept.filter((im) => im !== lead)] : kept;
   return { images: out, exact: !images.some(specific) || out.some(specific) };
 }

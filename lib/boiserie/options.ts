@@ -100,18 +100,18 @@ type Info = {
 const r = (min: number, max: number, start: number): Range => ({ min, max, start });
 const doors = ["doors", "slides", "glass", "mirrored"] as const;
 export const WORKS: Record<Work, Info> = {
-  entree: { panel: "slats", rooms: ["entree", "salon"], width: r(100, 300, 200), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers", "soft"], wall: true, unit: true },
+  entree: { panel: "slats", rooms: ["entree", "salon"], width: r(100, 300, 200), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers"], wall: true, unit: true },
   mur: { panel: "slats", rooms: ["salon", "entree", "chambre", "bureau", "enfant", "bain", "cuisine"], width: r(80, 600, 300), height: r(100, 300, 250), storage: ["niches", "shelves"], start: [], wall: true, unit: false },
-  tv: { panel: "slats", rooms: ["salon", "chambre"], width: r(90, 450, 160), height: r(200, 300, 250), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["drawers", "soft"], wall: true, unit: true },
-  lit: { panel: "slats", rooms: ["chambre", "enfant"], width: r(120, 420, 300), height: r(90, 280, 130), storage: ["niches", "shelves", "drawers", "soft"], start: ["drawers", "soft"], wall: true, unit: true },
+  tv: { panel: "slats", rooms: ["salon", "chambre"], width: r(90, 450, 160), height: r(200, 300, 250), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["drawers"], wall: true, unit: true },
+  lit: { panel: "slats", rooms: ["chambre", "enfant"], width: r(120, 420, 300), height: r(90, 280, 130), storage: ["niches", "shelves", "drawers", "soft"], start: ["drawers"], wall: true, unit: true },
   niche: { panel: "slats", rooms: ["salon", "entree", "chambre", "bureau", "bain"], width: r(60, 300, 140), height: r(100, 280, 230), storage: ["niches", "shelves"], start: ["shelves"], wall: true, unit: false },
-  biblio: { panel: "smooth", rooms: ["salon", "bureau", "chambre", "enfant", "entree"], width: r(80, 450, 240), height: r(120, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["shelves", "doors", "soft"], wall: false, unit: false },
-  bureau: { panel: "smooth", rooms: ["bureau", "chambre", "enfant", "salon"], width: r(90, 300, 160), height: r(72, 260, 75), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers", "soft"], wall: false, unit: false },
-  commode: { panel: "flute", rooms: ["chambre", "entree", "salon", "enfant"], width: r(60, 220, 140), height: r(60, 130, 85), storage: ["niches", "doors", "glass", "drawers", "soft"], start: ["drawers", "soft"], wall: false, unit: false },
-  dressing: { panel: "smooth", rooms: ["chambre", "entree", "enfant"], width: r(80, 500, 260), height: r(180, 300, 250), storage: ["niches", "shelves", ...doors, "drawers", "rail", "soft"], start: ["doors", "drawers", "rail", "soft"], wall: false, unit: false },
-  vasque: { panel: "flute", rooms: ["bain"], width: r(50, 240, 120), height: r(35, 90, 50), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers", "soft"], wall: false, unit: false },
+  biblio: { panel: "smooth", rooms: ["salon", "bureau", "chambre", "enfant", "entree"], width: r(80, 450, 240), height: r(120, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["shelves", "drawers"], wall: false, unit: false },
+  bureau: { panel: "smooth", rooms: ["bureau", "chambre", "enfant", "salon"], width: r(90, 300, 160), height: r(72, 260, 75), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers"], wall: false, unit: false },
+  commode: { panel: "flute", rooms: ["chambre", "entree", "salon", "enfant"], width: r(60, 220, 140), height: r(60, 130, 85), storage: ["niches", "doors", "glass", "drawers", "soft"], start: ["drawers"], wall: false, unit: false },
+  dressing: { panel: "smooth", rooms: ["chambre", "entree", "enfant"], width: r(80, 500, 260), height: r(180, 300, 250), storage: ["niches", "shelves", ...doors, "drawers", "rail", "soft"], start: ["shelves", "drawers", "rail"], wall: false, unit: false },
+  vasque: { panel: "flute", rooms: ["bain"], width: r(50, 240, 120), height: r(35, 90, 50), storage: ["niches", "shelves", "doors", "drawers", "soft"], start: ["drawers"], wall: false, unit: false },
   separation: { panel: "slats", rooms: ["entree", "salon", "bureau", "cuisine"], width: r(60, 300, 120), height: r(200, 300, 250), storage: ["niches", "shelves"], start: ["niches"], wall: false, unit: false },
-  cuisine: { panel: "smooth", rooms: ["cuisine", "salon"], width: r(150, 600, 340), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["doors", "drawers", "soft"], wall: false, unit: false },
+  cuisine: { panel: "smooth", rooms: ["cuisine", "salon"], width: r(150, 600, 340), height: r(200, 280, 240), storage: ["niches", "shelves", "doors", "slides", "glass", "drawers", "soft"], start: ["shelves", "drawers"], wall: false, unit: false },
 };
 /** step of the size sliders, in cm */
 export const STEP = 5;

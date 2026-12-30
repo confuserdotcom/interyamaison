@@ -20,7 +20,7 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) throw new 
 const db = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
 const neon = "type=neon&text=Interya&font=script&color=warm&w=90&backing=clear&x=110&y=160";
-const wall = `r=salon&c=sage&st=riad&s=round&w=90&f=oak&t=regular&g=bronze&l=back&k=warm&m=wall&x=-60&y=110&ww=420&wh=290&more=${encodeURIComponent(neon)}`;
+const wall = `r=salon&c=sage&st=riad&s=round&w=90&f=silver&t=regular&g=bronze&l=back&k=warm&m=wall&x=-60&y=110&ww=420&wh=290&more=${encodeURIComponent(neon)}`;
 
 /** what the studio shows once it has settled: its address as sorted pieces, so order in the list does not count */
 async function shown(b) {

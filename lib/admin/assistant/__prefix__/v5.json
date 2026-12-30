@@ -1757,7 +1757,7 @@
      },
      "changes": {
       "minItems": 1,
-      "maxItems": 61,
+      "maxItems": 62,
       "type": "array",
       "items": {
        "type": "object",
@@ -1818,6 +1818,7 @@
           "wood.glass3",
           "wood.drawer",
           "wood.setPct",
+          "wood.setMax",
           "wood.screenM2",
           "wood.ledM",
           "wood.min",
@@ -1858,7 +1859,7 @@
      },
      "changes": {
       "minItems": 1,
-      "maxItems": 61,
+      "maxItems": 62,
       "type": "array",
       "items": {
        "type": "object",
@@ -1919,6 +1920,7 @@
           "wood.glass3",
           "wood.drawer",
           "wood.setPct",
+          "wood.setMax",
           "wood.screenM2",
           "wood.ledM",
           "wood.min",
