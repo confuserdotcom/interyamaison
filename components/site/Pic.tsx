@@ -1,4 +1,4 @@
-import { eveningPhoto, galleryLighting } from "@/lib/shop/evening";
+import { eveningPhoto, galleryLighting, lampsOf } from "@/lib/shop/evening";
 import Image from "next/image";
 import { preload } from "react-dom";
 import { mainImgProps } from "@/lib/arrivalPhoto";
@@ -32,13 +32,15 @@ export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, c
   // Category covers, cart lines and recently seen items share the catalogue lighting.
   if (!evening && !lighting && src.startsWith("/catalog/pieces/")) lighting = galleryLighting(src);
   bg ??= (COLOURS as Record<string, string>)[src];
+  const lamps = lighting === "piece" ? lampsOf(src) : undefined;
   const cls = ["pic", shape !== "rect" && `shape-${shape}`, className].filter(Boolean).join(" ");
   return (
     <span
       className={cls}
       data-evening={evening?.mask ?? lighting}
+      data-lamps={lamps ? "" : undefined}
       data-neutral={evening?.neutral || (lighting && /-neutral(-|\.)/.test(src)) ? "" : undefined}
-      style={{ "--r": `${w} / ${h}`, ...(bg ? { backgroundColor: bg } : {}) } as React.CSSProperties}
+      style={{ "--r": `${w} / ${h}`, ...(bg ? { backgroundColor: bg } : {}), ...(lamps ? { "--lamps": `url("${lamps}")` } : {}) } as React.CSSProperties}
       data-reveal={reveal ? "" : undefined}
     >
       {priority ? <MainImg src={src} alt={alt} w={w} h={h} sizes={sizes} /> : <Image

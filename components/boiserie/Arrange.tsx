@@ -4,14 +4,24 @@ import { STEP, type Item, type Wall, itemsOf, place, settle } from "@/lib/boiser
 import type { Locale } from "@/lib/site";
 
 const T = {
-  fr: { group: "Placer les niches et les tiroirs", niche: "Niche", drawer: "Tiroir", at: (x: number, y: number) => `à ${x} cm du bord, ${y} cm du sol`,
+  fr: { group: "Placer les niches et les tiroirs", resize: "Changer la taille de la niche", niche: "Niche", drawer: "Tiroir", at: (x: number, y: number) => `à ${x} cm du bord, ${y} cm du sol`,
     how: "Flèches : déplacer. Majuscule et flèches : changer la taille. Suppr : retirer.", stretch: "Agrandir ou réduire", blocked: "La place est prise." },
-  en: { group: "Place the niches and drawers", niche: "Niche", drawer: "Drawer", at: (x: number, y: number) => `${x} cm from the edge, ${y} cm from the floor`,
+  en: { group: "Place the niches and drawers", resize: "Resize the niche", niche: "Niche", drawer: "Drawer", at: (x: number, y: number) => `${x} cm from the edge, ${y} cm from the floor`,
     how: "Arrows: move. Shift and arrows: resize. Delete: remove.", stretch: "Make it bigger or smaller", blocked: "Something is already there." },
 };
 /** the sides a corner pulls: 1 the right or the top, -1 the left or the bottom */
 const CORNERS = [["ne", 1, 1], ["nw", -1, 1], ["se", 1, -1], ["sw", -1, -1]] as const;
 type Hold = { i: number; dx: -1 | 0 | 1; dy: -1 | 0 | 1; px: number; py: number; from: Item; cm: number };
+
+/** on the other steps the wall shows no grid, but a tap on a niche still picks it up: that is where a visitor looks for its size */
+export function NicheTaps({ wall, lang, onPick }: { wall: Wall; lang: Locale; onPick: (i: number) => void }) {
+  const t = T[lang];
+  return itemsOf(wall).map((it, i) => it.kind === "niche" && (
+    <div key={i} className="ws-at ws-tapper" style={{ "--x": it.x, "--y": it.y, "--rw": it.w, "--rh": it.h } as CSSProperties}>
+      <button type="button" className="ws-niche-tap" aria-label={`${t.resize} ${it.w} × ${it.h} cm`} onClick={() => onPick(i)} />
+    </div>
+  ));
+}
 
 /**
  * The grid laid over the wall while its niches and drawers are being placed (CON-167): drag one to move it,

@@ -71,6 +71,16 @@ check((await box())[2] === moved[2] - 5, `${tag}: an arrow key moves it by 5 cm 
 await b.key("ArrowRight", { shift: true }); 
 check((await box())[0] === 105, `${tag}: shift and an arrow resize it (${await box()})`);
 await b.key("ArrowLeft", { shift: true });
+// the buttons beside a number do the same, and the size is found from any step: a tap on the niche opens it
+await b.click('.cp-piece-set .cp-cm:nth-of-type(2) .cp-step:last-of-type'); await sleep(250);
+check((await box())[1] === 35, `${tag}: + makes the niche 5 cm higher (${await box()})`);
+await b.click('.cp-piece-set .cp-cm:nth-of-type(2) .cp-step'); await sleep(250);
+await tab("style");
+await b.click(".ws-niche-tap");
+check(await b.wait(`${q("#cp-tab-storage")}.getAttribute("aria-selected") === "true" && !!${q(".cp-piece-set")}`), `${tag}: a tap on the niche, on another step, opens its size`);
+await tab("size");
+check((await box()).length === 4, `${tag}: the size step has the niche's size too`);
+await tab("storage");
 // never over the screen
 const free = await box();
 await drag(".ws-item-move", 0, -70);

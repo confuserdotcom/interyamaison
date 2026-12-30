@@ -155,6 +155,9 @@
 .ws-item[data-on="true"] { z-index: 2; }
 .ws-item-move { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: rgb(255 255 255 / 0.12); outline: 1.5px dashed rgb(255 255 255 / 0.95); outline-offset: 0; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
 /* a small drawer is still a finger wide to grab */
+.ws-tapper { z-index: 8; }
+.ws-niche-tap { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ws-niche-tap:hover { outline: 1.5px dashed rgb(255 255 255 / 0.95); } .ws-niche-tap:focus-visible { outline: 3px solid var(--glow); }
 .ws-item-move::after { content: ""; position: absolute; inset: 50% 0 auto; height: max(100%, 44px); translate: 0 -50%; }
 .ws-item-move:active { cursor: grabbing; }
 .ws-item[data-on="true"] .ws-item-move { outline: 2px solid #fff; box-shadow: 0 0 0 4px var(--ink); background: rgb(255 255 255 / 0.18); }
@@ -214,7 +217,16 @@
 .cp-cm { display: grid; gap: 6px; font-size: 0.9375rem; } .cp-cm > span:first-child { color: var(--muted); }
 .cp-cm-in { display: flex; align-items: baseline; gap: 6px; color: var(--muted); }
 .cp-cm input { width: 4.4em; min-height: 46px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 400 1rem/1.2 var(--font-text), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.cp-cm-in { align-items: center; }
+.cp-cm input { text-align: center; }
+.cp-step { flex: none; width: 46px; height: 46px; padding: 0; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 1.25rem/1 var(--font-text), system-ui, sans-serif; cursor: pointer; transition: border-color 0.2s var(--ease); }
+.cp-step:hover:not(:disabled) { border-color: var(--ink); } .cp-step:disabled { opacity: 0.35; cursor: not-allowed; }
+.cp-step:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .cp-cm input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .cp-piece-set { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .cp-cm-in > span { display: none; } .cp-cm input { flex: 1; width: 0; min-width: 0; padding-inline: 2px; } .cp-cm-in { gap: 0; } .cp-cm input { border-inline: 0; }
+}
 .cp-remove { min-height: 46px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
 /* what makes the price */
 .cp-bill { display: grid; margin: 0; font-variant-numeric: tabular-nums; }

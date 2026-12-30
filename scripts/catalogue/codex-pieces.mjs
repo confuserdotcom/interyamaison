@@ -11,6 +11,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
+import { SETS } from "./mirror-sets.mjs";
 
 const run = promisify(execFile);
 const [work, stage, ...only] = process.argv.slice(2);
@@ -54,6 +55,19 @@ const LIST = {
     side: "from the side at about 50 degrees, showing the slim folding support behind that holds it up", close: "close up on the round top and its gold strip", part: "the thin frame and the support", colours: ["", FRAMES] },
 };
 
+// the pairs, trios and larger sets. They must pass for a photo of a finished job in a client's home, so the prompt asks for
+// what a render lacks; the site still says "ambiance picture" under each one, because no client owns these rooms.
+const REAL = "It must look like a real photograph taken with a good camera in a real, lived-in Moroccan home, never like a 3D render or an advert: a camera held at eye level, true depth, light from one window with soft uneven shadows, plaster and stone with small irregularities, fabric with real creases, a few everyday objects, a hint of lens grain. The mirrors reflect a believable version of the room in front of them, each from its own place, without the photographer";
+const GLOW = "a warm white LED strip hidden behind every mirror makes an even soft halo on the wall all around each one";
+for (const [slug, m] of Object.entries(SETS)) LIST[slug] = {
+  style: m.style, second: m.second, set: true, lit: !m.lit, light: m.lit,
+  whole: `${m.what}. ${m.lit ? `The glass has a bare polished edge, no frame; ${GLOW}` : `Each mirror is gold: ${STRIP}`}. They hang ${m.where}. Exactly ${m.paths.length} mirrors, in exactly the shapes, sizes and places of the drawing. ${REAL}`,
+  side: "from the left at about 35 degrees, showing how far the mirrors stand off the wall", close: `close up on ${m.part}`,
+  part: "the thin frame of every mirror", colours: ["", m.lit ? {} : FRAMES],
+};
+// the sets that came first get the same second room and LED view
+for (const [slug, second] of [["miroir-duo", "a bathroom above a double basin"], ["miroir-trio", "a dining room above a walnut sideboard"], ["miroir-vagues-jumelles", "an entrance hall above a console"]]) Object.assign(LIST[slug], { second, set: true, lit: true });
+
 /** one picture: Codex is given the pictures in order and writes out.png in a folder of its own */
 async function make(name, images, ask) {
   const file = join(out, `${name}.png`);
@@ -84,10 +98,10 @@ for (const [slug, p] of picked) {
   jobs.push([`${slug}-cote`, [front(slug)], `${from} This one is taken ${p.side}. A ${LOOK}.`]);
   jobs.push([`${slug}-detail`, [front(slug)], `${from} This one is a ${p.close}, with a shallow depth of field. A ${LOOK}.`]);
   for (const [id, words] of Object.entries(p.colours?.[1] ?? {})) jobs.push([`${slug}-${id}`, [front(slug)], `Edit image 1: change only the colour of ${p.part} to ${words}. ${same}`]);
-}
-if (stage === "rest") {
-  // the niche with its LED on, in each colour
-  for (const [slug] of picked.filter(([, p]) => p.lit)) jobs.push([`${slug}-led`, [front(slug)], `Edit image 1: a warm LED strip hidden along the inside of the niche is now switched on and lights every compartment with a soft even glow. ${same}`]);
+  if (p.second) jobs.push([`${slug}-piece`, [front(slug)], `Image 1 is our finished front view of a product: a set of mirrors. Photograph the very same set (same number, same shapes, same sizes, same gaps, same edge${p.light ? ", same light behind" : ""}) hung in another home: ${p.second}. ${REAL}. A ${LOOK}.`]);
+  if (p.light) jobs.push([`${slug}-neutral`, [front(slug)], `Edit image 1: change only the colour of the LED light behind the mirrors, from warm white to a clean neutral white (4000 K). ${same}`]);
+  // the same piece with its LED on
+  if (p.lit) jobs.push([`${slug}-led`, [front(slug)], `Edit image 1: ${p.set ? GLOW : "a warm LED strip hidden along the inside of the niche is now switched on and lights every compartment with a soft even glow"}. ${same}`]);
 }
 if (stage === "save") {
   for (const f of readdirSync(out).filter((x) => x.endsWith(".png"))) {

@@ -15,7 +15,7 @@ import { mad } from "@/lib/shop/money";
 import type { Rates } from "@/lib/shop/rates";
 import { wallPrice } from "@/lib/shop/wallPrice";
 import type { Locale } from "@/lib/site";
-import { Arrange } from "./Arrange";
+import { Arrange, NicheTaps } from "./Arrange";
 import { Pieces } from "./Pieces";
 import { ShapeIcon, WallScene } from "./WallScene";
 
@@ -145,7 +145,8 @@ export function Composer({ lang, whatsapp, off, rates }: { lang: Locale; whatsap
   );
 
   const setItems = (items: Item[]) => { set({ items }); if (items.some((i, k) => i.led && !itemsOf(wall)[k]?.led)) setLit(true); };
-  const arranging = tab === "storage" && isFree(wall);
+  const placed = isFree(wall) ? itemsOf(wall) : [];
+  const arranging = isFree(wall) && (tab === "storage" || (tab === "size" && placed.length > 0));
   const tvPick = () => {
     if (wall.work !== "tv") return null;
     const box = wall.tv ? tvBox(wall.tv) : null;
@@ -182,6 +183,8 @@ export function Composer({ lang, whatsapp, off, rates }: { lang: Locale; whatsap
   const go = (to: Tab, focus = false) => {
     setTab(to);
     if (to === "light") setLit(true);
+    // a niche is in hand on arrival, so its size is there to change without having to find out how
+    if ((to === "storage" || to === "size") && picked < 0) setPicked(placed.findIndex((i) => i.kind === "niche"));
     requestAnimationFrame(() => {
       const list = root.current?.querySelector<HTMLElement>(".cp-tabs"), button = list?.querySelector<HTMLElement>(`#cp-tab-${to}`);
       if (!list || !button) return;
@@ -205,6 +208,7 @@ export function Composer({ lang, whatsapp, off, rates }: { lang: Locale; whatsap
         <div className="cp-picture" role="group" aria-label={t.picture + text.slice(text.indexOf(":") + 1).trim()}>
           <WallScene wall={wall} plan={plan} open={open} lang={lang} onToggle={(id) => setOpen((o) => { const n = new Set(o); if (!n.delete(id)) n.add(id); return n; })}>
             {arranging && <Arrange wall={wall} lang={lang} picked={picked} onPick={setPicked} onItems={setItems} />}
+            {!arranging && <NicheTaps wall={{ ...wall, items: placed }} lang={lang} onPick={(i) => { go("storage"); setPicked(i); }} />}
           </WallScene>
         </div>
         {wall.light.length > 0 && <button type="button" title={t.light} className="wall-switch" role="switch" aria-checked={lit} aria-label={t.light} onClick={() => setLit((on) => !on)}>
@@ -258,6 +262,7 @@ export function Composer({ lang, whatsapp, off, rates }: { lang: Locale; whatsap
             <>
               {tvPick()}
               <div className="cp-sizes">{slider("width")}{slider("height")}</div>
+              {placed.length > 0 && <Pieces wall={wall} lang={lang} picked={picked} onPick={setPicked} onItems={setItems} />}
               {(wall.work === "entree" || wall.work === "vasque") && pick("mirror", mirrorShapes, w.mirrors, { look: "shape" })}
             </>
           )}

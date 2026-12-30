@@ -290,6 +290,3 @@ export const FRESH: Readonly<Record<string, readonly Img[]>> = {
     close: ["Le haut de l’arche et son contour fin, de près", "The top of the arch and its thin edge, up close"],
   }, EDGES),
 };
-
-/** the pieces made on 2026-12-30: other colours have their whole view only, and none has a light mask yet (evening.ts) */
-export const NEW_PIECES = ["mur-tv-complet", "entree-demi-lune-bois", "tiroir-suspendu", "niche-murale", "vitre-niche", "miroir-duo", "miroir-trio", "miroir-vagues-jumelles", "miroir-sur-support"];

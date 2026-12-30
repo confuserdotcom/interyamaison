@@ -1446,6 +1446,9 @@ html[data-going] { cursor: progress; }
 .pic[data-evening="bardage-mural"] { --lamps: url("/lighting/bardage-mural.svg"); }
 .pic[data-evening="separation-niches"] { --lamps: url("/lighting/separation-niches.svg"); }
 .pic[data-evening="separation-ajouree"] { --lamps: url("/lighting/separation-ajouree.svg"); }
+/* the pieces whose lamps are read from the picture (scripts/photos/evening.mjs); without a lamp, the last daylight falls on the piece */
+.pic[data-evening="piece"] { --shade: radial-gradient(ellipse 72% 74% at 46% 36%, #dcb084, #8f6852 56%, #473540); }
+.pic[data-evening="piece"][data-lamps] { --shade: linear-gradient(165deg, #936448, #7d583e 55%, #5a4138); }
 .pic[data-evening] { isolation: isolate; }
 .evening-shade {
   position: absolute; inset: 0; pointer-events: none;
