@@ -160,7 +160,7 @@ describe("a wood piece composed on the page", () => {
 
   it("is priced from the owner’s list, and left to the atelier when the list does not cover it (CON-167)", () => {
     const p = in3D(startWall()).items[0].piece;
-    expect(p.kind === "wood" && priceFor({ from: "studio", spec: p })).toMatchObject({ unit: wallPrice(startWall(), DEFAULT_RATES).total });
+    expect(p.kind === "wood" && priceFor({ from: "studio", spec: p })).toMatchObject({ unit: wallPrice(startWall(), DEFAULT_RATES, false).total });
     const bed = in3D(choose(START, { work: "lit" }).wall).items[0].piece;
     expect(bed.kind === "wood" && priceFor({ from: "studio", spec: bed })).toMatchObject({ unit: 0, total: 0, estimate: false });
   });

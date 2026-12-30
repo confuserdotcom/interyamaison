@@ -86,6 +86,8 @@ jobs:
              node scripts/e2e/door.mjs $U 390 844 en
              node scripts/e2e/wood-wall.mjs $U 1440 900 fr
              node scripts/e2e/wood-wall.mjs $U 390 844 en
+             node scripts/e2e/wall-pieces.mjs $U 1440 900 fr
+             node scripts/e2e/wall-pieces.mjs $U 390 844 en
              node scripts/e2e/looks.mjs $U 1440 900 fr
              node scripts/e2e/looks.mjs $U 390 844 en
              node scripts/e2e/hero-film.mjs $U 1440 900 fr
