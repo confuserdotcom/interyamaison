@@ -13,7 +13,7 @@ const { ATELIER_PRODUCTS } = await import("@/lib/shop/seedAtelier");
 /** what the price list moved on each product already sold */
 const MOVED = {
   "miroir-organique-laiton": ["variants", "finishes", "description", "materials", "config", "images"],
-  "miroir-rond-led": ["variants", "finishes", "options", "rules"],
+  "miroir-rond-led": ["variants", "finishes", "options", "rules", "images"],
   "miroir-capsule-led": ["variants", "options"],
   "miroir-ondule-sur-pied": ["variants", "finishes", "config", "images"],
   "tasseaux-chene": ["variants", "finishes", "madeToOrder", "config"],
