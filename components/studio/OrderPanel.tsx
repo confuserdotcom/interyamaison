@@ -246,13 +246,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <div className="studio-price">
           <p className="tag">{many ? pl.many.total(lines.length) : quote.estimate ? sc.estimate : sc.catalogPrice}</p>
           <p className="studio-amount-wrap" aria-live="polite" data-price={shown.price}>
-<<<<<<< origin/main
-            <Price className="studio-amount" unit={onAsk ? 0 : shown.price} was={was} approx={shown.low !== shown.high} shown={onAsk ? 0 : shownPrice} lang={lang} />
-||||||| 8b8a5799
-            <Price className="studio-amount" unit={onAsk ? 0 : shown.price} was={was} approx={shown.estimate} shown={onAsk ? 0 : shownPrice} lang={lang} />
-=======
             <CountingPrice className="studio-amount" unit={onAsk ? 0 : shown.price} was={was} approx={shown.low !== shown.high} to={shown.price} lang={lang} />
->>>>>>> HEAD
           </p>
           {many && (
             <dl className="onwall-lines" aria-label={pl.many.each}>

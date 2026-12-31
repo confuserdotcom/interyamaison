@@ -19,25 +19,6 @@ export function BackTop({ lang }: { lang: Locale }) {
   useEffect(() => {
     const bar = tools.current;
     if (off || !bar) return;
-<<<<<<< origin/main
-    let raf = 0;
-    const look = () => {
-      raf = 0;
-      // the wall composer has its own controls all the way down the screen: the capsule would sit on its size boxes
-      const work = document.querySelector(".cp")?.getBoundingClientRect(), foot = bar.offsetTop + bar.offsetHeight;
-      const visible = window.scrollY > HEADER_HIDE_AT && !(work && work.top < bar.offsetTop && work.bottom > foot);
-      setOn(visible);
-      // Use the untransformed resting position so the capsule never reacts to its own movement.
-      let lift = 0;
-||||||| 8b8a5799
-    let raf = 0;
-    const look = () => {
-      raf = 0;
-      const visible = window.scrollY > HEADER_HIDE_AT;
-      setOn(visible);
-      // Use the untransformed resting position so the capsule never reacts to its own movement.
-      let lift = 0;
-=======
     // the wall composer has its own controls all the way down the screen: the capsule would sit on its size boxes.
     // Lists the browser keeps up to date by itself: asking again on every frame costs nothing while the page is the same
     const composers = document.getElementsByClassName("cp");
@@ -46,7 +27,6 @@ export function BackTop({ lang }: { lang: Locale }) {
     let was: boolean | null = null, lifted = 0;
     const look = (y: number) => {
       let visible = y > HEADER_HIDE_AT, lift = 0;
->>>>>>> HEAD
       if (visible) {
         // Use the untransformed resting position so the capsule never reacts to its own movement.
         const top = bar.offsetTop, bottom = top + bar.offsetHeight;

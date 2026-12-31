@@ -6,14 +6,8 @@ import { describe, expect, it } from "vitest";
 import { type Product, finishOf, onQuote } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
 import { LUNE, WITH_LUNE } from "./testLune";
-<<<<<<< origin/main
-import { type CartLine, catalogueLine, liveLines, priceLine, totals } from "./order";
-||||||| 8b8a5799
-import { type CartLine, catalogueLine, liveLines, priceLine, totals } from "./order";
-=======
 import { type CartLine, catalogueLine, totals } from "./order";
 import { liveLines, priceLine } from "./priceLine";
->>>>>>> HEAD
 import { fromAddress } from "@/lib/design/document";
 import { fromQuery } from "@/lib/mirror";
 import { priceFor, priced, studioQuery } from "./pricing";
