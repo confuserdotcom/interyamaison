@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { onScrollFrame } from "@/lib/onScrollFrame";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from "react";
 
 /** the catalogue or one of its categories: /fr/catalogue, /en/catalogue/miroirs */
@@ -36,8 +37,8 @@ export function PageFade({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState(path);
   const prev = useRef(path);
   const popped = useRef(false);
-  // where the visitor was on the old page: read from scroll events, which come after a frame, so
-  // Next's own scroll inside the page change has not reached it yet
+  // where the visitor was on the old page: read once a frame while scrolling, so Next's own scroll
+  // inside the page change has not reached it yet
   const was = useRef(0);
   // a link that keeps the visitor's place (the catalogue's category tabs: scroll={false} plus
   // data-keep-scroll, since Next does not tell the page which one it was)
@@ -46,14 +47,13 @@ export function PageFade({ children }: { children: ReactNode }) {
     const onPop = () => { popped.current = true; };
     const onClick = (e: MouseEvent) => { keep.current = !!(e.target as Element | null)?.closest?.("a[data-keep-scroll]"); };
     addEventListener("click", onClick, { capture: true });
-    const onScroll = () => { was.current = scrollY; };
-    onScroll();
+    was.current = scrollY;
+    const off = onScrollFrame((y) => { was.current = y; });
     addEventListener("popstate", onPop);
-    addEventListener("scroll", onScroll, { passive: true });
     return () => {
       removeEventListener("popstate", onPop);
       removeEventListener("click", onClick, { capture: true });
-      removeEventListener("scroll", onScroll);
+      off();
     };
   }, []);
   useLayoutEffect(() => {

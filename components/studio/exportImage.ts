@@ -1,11 +1,10 @@
 "use client";
 
 import type { RootState } from "@react-three/fiber";
-import { BloomEffect, EffectComposer, EffectPass, LUT3DEffect, LookupTexture, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
-import { N8AOPostPass } from "n8ao";
 import * as THREE from "three";
 import { anotherFrame, exportSize, jitter } from "@/lib/exportSize";
 import { lutData } from "@/lib/grade";
+import { BloomEffect, Composer, EffectPass, LUT3DEffect, LookupTexture, N8AOPostPass, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "./effects.gen";
 import { applyFrame, plain } from "./frameView";
 import { type PhotoTiming, lightPhoto } from "./lightPhoto";
 import { type Look, POST } from "./postLook";
@@ -46,7 +45,7 @@ function render(state: RootState, retry: number, look: Look, photo?: THREE.Textu
   const { width, height } = exportSize(state.size.width, state.size.height, gpuMaxOf(gl), retry);
   const ratio = gl.getPixelRatio(), old = gl.getSize(new THREE.Vector2());
   let lut: LookupTexture | null = null;
-  const composer = new EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, gl.capabilities.maxSamples) });
+  const composer = new Composer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, gl.capabilities.maxSamples) });
   try {
     gl.setPixelRatio(1);
     gl.setSize(width, height, false);

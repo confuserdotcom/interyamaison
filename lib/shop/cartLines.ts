@@ -1,4 +1,5 @@
-import { type CartLine, type LiveLine, liveLines } from "./order";
+import { type CartLine, type LiveLine } from "./order";
+import { liveLines } from "./priceLine";
 import type { Priced } from "./pricing";
 import type { Deal } from "./promotions";
 import type { ShopSettings } from "./settings";

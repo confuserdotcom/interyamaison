@@ -5,11 +5,10 @@
  * quality step that draws it (lib/quality.ts post), so the lowest step never downloads the effect
  * code. exportImage.ts builds the same chain for the download.
  */
-import { Bloom, EffectComposer, LUT, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
-import { LookupTexture, ToneMappingMode } from "postprocessing";
 import { useEffect, useMemo } from "react";
 import { gradeAt, lutData } from "@/lib/grade";
 import type { MirrorSpec } from "@/lib/mirror";
+import { Bloom, EffectComposer, LUT, LookupTexture, N8AO, SMAA, ToneMapping, ToneMappingMode, Vignette } from "./effects.gen";
 import { POST } from "./postLook";
 
 export type PostProps = { ao: "off" | "half" | "full"; msaa: boolean; room: MirrorSpec["room"]; evening: boolean };

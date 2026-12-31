@@ -37,7 +37,8 @@ import "./studio.css";
 const FURNITURE_WAIT_MS = 8000;
 
 // three.js only loads here, when someone opens the configurator
-const Scene = dynamic(() => import("./Scene"), { ssr: false });
+// (both are asked for at once: three starts up as soon as its part is in, in a turn of its own, not together with all the rest)
+const Scene = dynamic(() => { void import("./warm").catch(() => { /* the scene's own import reports it */ }); return import("./Scene"); }, { ssr: false });
 
 /**
  * The 3D studio: the view on one side, the panel on the other. The state lives in
@@ -54,12 +55,12 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const [shown, setShown] = useState<Guide[]>([]);
   // a link, a product page or the defaults may name a choice the atelier has switched off: move to the first one still on
   // (only once the link is read: before that the spec is the defaults, and changing it would drop the link)
-  const { linkRead } = st;
+  const { linkRead, linkCurrent } = st;
   useEffect(() => {
-    if (!linkRead) return;
+    if (!linkRead || !linkCurrent()) return;
     const patch = offPatch(spec, off);
     if (Object.keys(patch).length) set(patch);
-  }, [linkRead, spec, off, set]);
+  }, [linkRead, linkCurrent, spec, off, set]);
 
   // the panel's tabs, in task order: the piece, where it hangs, the wall, the view
   const [tab, setTab] = useState<"piece" | "position" | "wall" | "view">("piece");

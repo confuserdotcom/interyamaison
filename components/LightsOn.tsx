@@ -48,10 +48,10 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
       raf = 0;
       const dt = last ? frameDt(now, last) : 1 / 60;
       last = now;
-      const t = target();
+      const t = target(), was = { ...shown };
       if (reduce) { shown.on = t.on; shown.tone = t.tone; }
       else { shown.on = approach(shown.on, t.on, dt); shown.tone = approach(shown.tone, t.tone, dt); }
-      paint();
+      if (shown.on !== was.on || shown.tone !== was.tone) paint();
       if (shown.on !== t.on || shown.tone !== t.tone) raf = requestAnimationFrame(frame); else last = 0;
     };
     const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };

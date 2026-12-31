@@ -12,19 +12,23 @@ function blur(src: Float32Array, w: number, h: number, sigma: number) {
   const a = src.slice(), b = new Float32Array(src.length);
   const r = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2));
   const n = 2 * r + 1;
+  // `lines` lines of `len` cells, `step` apart. What comes into the window and what leaves it is one
+  // sum a cell, and the ends of a line have loops of their own, so the long middle asks nothing
+  const k = 1 / n;
   const pass = (from: Float32Array, to: Float32Array, lines: number, len: number, step: number, next: number) => {
+    const wide = r * step, gone = wide + step, a1 = Math.min(r + 1, Math.max(0, len - r)), a2 = Math.max(a1, len - r);
     for (let l = 0; l < lines; l++) {
+      const start = l * next;
       let sum = 0;
-      for (let i = 0; i < Math.min(r, len); i++) sum += from[l * next + i * step];
-      for (let i = 0; i < len; i++) {
-        if (i + r < len) sum += from[l * next + (i + r) * step];
-        if (i - r - 1 >= 0) sum -= from[l * next + (i - r - 1) * step];
-        to[l * next + i * step] = sum / n;
-      }
+      for (let i = 0, o = start; i < Math.min(r, len); i++, o += step) sum += from[o];
+      let o = start, i = 0;
+      for (; i < a1; i++, o += step) { sum += from[o + wide]; to[o] = sum * k; }
+      if (len > 2 * r) for (; i < a2; i++, o += step) { sum += from[o + wide] - from[o - gone]; to[o] = sum * k; }
+      for (; i < len; i++, o += step) { if (i > r) sum -= from[o - gone]; to[o] = sum * k; }
     }
   };
   // each round blurs the rows into b and the columns back into a
-  for (let k = 0; k < 3; k++) { pass(a, b, h, w, 1, w); pass(b, a, w, h, w, 1); }
+  for (let t = 0; t < 3; t++) { pass(a, b, h, w, 1, w); pass(b, a, w, h, w, 1); }
   return a;
 }
 

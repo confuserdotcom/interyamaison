@@ -53,6 +53,18 @@ try {
   await sleep(500);
   check(!(await q(note)), `${tag} with no note`);
 
+  // the same from a page of the site, by its own link and without a reload: the piece that was tapped, not
+  // the default mirror (the studio used to correct a choice switched off in the settings before the address had changed)
+  await b.go(`${root}/fr/produit/miroir-rond-led`);
+  await b.wait("!!document.querySelector('main a[href*=\"configurateur?\"]')", 8000);
+  await sleep(1200);
+  const asked = await q(`(()=>{window.__same=1;const a=document.querySelector('main a[href*="configurateur?"]');a.click();return a.getAttribute('href')})()`);
+  await b.wait("location.pathname.endsWith('/configurateur')", 8000);
+  await sleep(1500);
+  const wanted = new URLSearchParams(asked.split("?")[1]);
+  const got = Object.fromEntries(await Promise.all(["s", "w", "r", "l"].map(async (k) => [k, await param(k)])));
+  check((await q("window.__same")) === 1 && Object.entries(got).every(([k, v]) => v === wanted.get(k)), `${tag} a product's 3D link opens that product (${asked.slice(18, 60)}: ${JSON.stringify(got)})`);
+
   // the language switch keeps the design (the original CON-125)
   await b.go(`${root}/fr/configurateur?v=2&type=neon&text=Bonjour`);
   await b.wait("new URLSearchParams(location.search).get('text') === 'Bonjour'", 8000);

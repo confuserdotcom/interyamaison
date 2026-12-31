@@ -3,6 +3,7 @@
 import { invalidate } from "@react-three/fiber";
 import * as THREE from "three";
 import { hex } from "@/lib/procTex";
+import { sharing } from "@/lib/sharedPictures";
 import { FLAT, type Pixels, SIZE, type SurfaceId, paint } from "@/lib/surfaceMaps";
 
 /**
@@ -46,7 +47,8 @@ const copies = new Map<THREE.Texture, Set<THREE.Texture>>();
 function put(t: THREE.DataTexture, pixels: Uint8ClampedArray) {
   (t.image.data as Uint8ClampedArray).set(pixels);
   t.needsUpdate = true;
-  for (const c of copies.get(t) ?? []) c.needsUpdate = true;
+  // not needsUpdate: it marks the shared pixels as changed once more for each copy, and they were sent as many times
+  for (const c of copies.get(t) ?? []) c.version++;
   copies.delete(t);
 }
 
@@ -90,9 +92,8 @@ export function surface(id: SurfaceId): SurfaceMaps {
 export function repeated(id: SurfaceId, rx: number, ry: number): SurfaceMaps {
   const base = surface(id);
   const one = (t: THREE.DataTexture) => {
-    const c = t.clone();
+    const c = sharing(t);
     c.repeat.set(rx, ry);
-    c.needsUpdate = true;
     return c;
   };
   return { map: one(base.map), roughnessMap: one(base.roughnessMap), normalMap: one(base.normalMap) };

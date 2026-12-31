@@ -9,8 +9,9 @@ let able: Promise<boolean> | null = null;
 const canFlip = () => (able ??= (async () => {
   if (typeof createImageBitmap !== "function") return false;
   try {
-    // one dark pixel over a light one: turned over, the light one comes first
-    const c = new OffscreenCanvas(1, 2), g = c.getContext("2d")!;
+    // one dark pixel over a light one: turned over, the light one comes first. Read back from
+    // plain memory: a canvas on the graphics card would stop the page while it answers
+    const c = new OffscreenCanvas(1, 2), g = c.getContext("2d", { willReadFrequently: true })!;
     g.fillStyle = "#000"; g.fillRect(0, 0, 1, 1); g.fillStyle = "#fff"; g.fillRect(0, 1, 1, 1);
     const turned = await createImageBitmap(await c.convertToBlob(), { imageOrientation: "flipY" });
     g.drawImage(turned, 0, 0);

@@ -1,7 +1,8 @@
 // The design an order line carries (CON-20, ADR 0025): the whole wall as the client made it, with
 // the ordered piece first. The address next to it (`config.query`) holds the piece alone and stays
 // what the line is priced from; the design is for the atelier's eyes and never changes a price.
-import { type DesignDocument, type MirrorPiece, mirrorSpecOf, parseDocument, toAddress } from "./document";
+import { type DesignDocument, type MirrorPiece, mirrorSpecOf, toAddress } from "./document";
+import { parseDocument } from "./parseDocument";
 import { fromQuery } from "@/lib/mirror";
 import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 

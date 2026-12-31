@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -37,7 +36,7 @@ function painted(g: THREE.BufferGeometry, color: THREE.Color) {
   const flat = g.index ? g.toNonIndexed() : g;
   const n = flat.getAttribute("position").count;
   const c = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.set([color.r, color.g, color.b], i * 3);
+  for (let i = 0; i < n * 3; i += 3) { c[i] = color.r; c[i + 1] = color.g; c[i + 2] = color.b; }
   flat.setAttribute("color", new THREE.BufferAttribute(c, 3));
   return flat;
 }
@@ -58,6 +57,10 @@ const GARMENTS: { cut: Cut; color: string }[] = [
 const RAIL_Y = 1.6, RAIL_Z = 0.3;
 /** half the rail's length, m: what it needs on the wall */
 export const RAIL_HALF = 0.75;
+
+/** made the first time the shop is shown, then kept: they never change */
+const onceMade = <T,>(make: () => T) => { let made: T | undefined; return () => (made ??= make()); };
+const rack = onceMade(rackGeometry), folded = onceMade(foldedGeometry);
 
 /** The garments and their hangers as one geometry, centred on the rail at x = 0. */
 function rackGeometry(): THREE.BufferGeometry {
@@ -91,7 +94,7 @@ function rackGeometry(): THREE.BufferGeometry {
 
 /** A free-standing brass clothes rail with eight garments, centred at `x` on the mirror wall. */
 export function ClothesRail({ x }: { x: number }) {
-  const geo = useMemo(() => rackGeometry(), []);
+  const geo = rack();
   return (
     <group position={[x, 0, 0]}>
       <Cyl at={[0, RAIL_Y, RAIL_Z]} r={0.014} h={2 * RAIL_HALF} color={C.brass} metal={1} rough={0.35} rot={[0, 0, Math.PI / 2]} />
@@ -114,10 +117,12 @@ export const SHELF_HALF = 0.55;
 /** Folded clothes and two shoe boxes on the shelves, as one geometry (shelf unit's own coordinates). */
 function foldedGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
+  // every fold is the same rounded slab: made once, then copied into place
+  const fold = new RoundedBoxGeometry(0.3, 0.055, 0.22, 2, 0.02);
   const stack = (x: number, y: number, colors: string[]) => colors.forEach((c, i) => {
     // each fold a little off the one below, as a stack really sits
     // rounded: a folded jumper has soft edges, a box has none
-    const g = new RoundedBoxGeometry(0.3, 0.055, 0.22, 2, 0.02).translate(x + Math.sin(i * 2.1) * 0.012, y + 0.03 + i * 0.058, 0.14 + Math.cos(i * 1.3) * 0.008);
+    const g = new THREE.BufferGeometry().copy(fold).translate(x + Math.sin(i * 2.1) * 0.012, y + 0.03 + i * 0.058, 0.14 + Math.cos(i * 1.3) * 0.008);
     parts.push(painted(g, new THREE.Color(c)));
   });
   stack(-0.25, 1.065, ["#ece3d3", C.sky, "#8a6f5a", C.white]);
@@ -139,7 +144,7 @@ function foldedGeometry(): THREE.BufferGeometry {
 
 /** Two oak shelves on the wall with folded clothes, and a plant on the floor beside them, centred at `x`. */
 export function FoldedShelf({ x }: { x: number }) {
-  const geo = useMemo(() => foldedGeometry(), []);
+  const geo = folded();
   return (
     <group position={[x, 0, 0]}>
       {[1.05, 1.55].map((y) => <Box key={y} at={[-0.1, y, 0.14]} size={[0.8, 0.03, 0.27]} color={C.oak} rough={0.6} />)}

@@ -73,6 +73,10 @@ export function useStudioState() {
   const resumedNote = wasResumed && !resumedSeen;
   const dismissResumed = () => { resumed = null; setResumedSeen(true); };
   const linkRead = search !== null;
+  // Coming from another page of the site, the first render still sees that page's address: the router
+  // writes the new one just after, and this hook is then read again. What is changed in between would
+  // be the default mirror, and would win over the link.
+  const linkCurrent = useCallback(() => readSearch() === search, [search]);
   const query = useMemo(() => new URLSearchParams(search ?? ""), [search]);
   // the mirror the link describes (also the room, and the mirror a visitor gets on switching to one)
   const fromLink = useMemo(() => fromQuery(query), [query]);
@@ -395,7 +399,7 @@ export function useStudioState() {
     return () => window.clearTimeout(t);
   }, [href, linkRead]);
 
-  return { linkRead, resumedNote, dismissResumed, design, wallItems, activeAt, otherViews, otherBoxes, select, add, canAdd, remove, maxQty, canSplit: !!apart, split, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
+  return { linkRead, linkCurrent, resumedNote, dismissResumed, design, wallItems, activeAt, otherViews, otherBoxes, select, add, canAdd, remove, maxQty, canSplit: !!apart, split, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

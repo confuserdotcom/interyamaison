@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/intl";
 import { formatMAD } from "@/lib/money";
 import { firstName } from "@/lib/requests/templates";
 import type { Mail } from "./messages";
@@ -15,10 +16,10 @@ const en = (lang: string) => lang === "en";
 const loc = (lang: string) => (en(lang) ? "en-GB" : "fr-FR");
 /** "mardi 3 décembre" / "Tuesday 3 December", for a plain date */
 export const dayOf = (d: string, lang: string) =>
-  new Intl.DateTimeFormat(loc(lang), { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${d}T00:00:00Z`));
+  dateFormat(loc(lang), { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${d}T00:00:00Z`));
 /** the same for an instant, in Oujda */
-const dayAt = (iso: string, lang: string) => new Intl.DateTimeFormat(loc(lang), { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
-export const timeAt = (iso: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(":", "h");
+const dayAt = (iso: string, lang: string) => dateFormat(loc(lang), { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+export const timeAt = (iso: string) => dateFormat("fr-FR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(":", "h");
 const SLOT_FR = { morning: "dans la matinée", afternoon: "dans l'après-midi", evening: "en fin de journée" } as const;
 const SLOT_EN = { morning: "in the morning", afternoon: "in the afternoon", evening: "in the evening" } as const;
 const sign = (lang: string, atelier: string) => (en(lang) ? `The ${atelier} workshop` : `L'atelier ${atelier}`);

@@ -1,3 +1,4 @@
+import { decimal } from "@/lib/decimal";
 import { type MirrorSpec, glassSize, hasPanel, insetOutline, isOpen, isRound, measure, outline as studioOutline, outerOutline, shapeOutline, spacerCount } from "@/lib/mirror";
 import { type Pt, arch, blob, capsule, ellipse, rect, spline, sun } from "@/lib/sketch";
 import { customPoints } from "@/lib/customOutline";
@@ -26,7 +27,6 @@ export function sizeRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, s
 /** the design's lines, in the words the client saw in the configurator (French in the admin) */
 export function designRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, string][] {
   const t = dicts[lang], s = t.studio;
-  const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
   const { glassArea, totalKg } = measure(spec);
   return [
     [t.config.shape, shapeName(t, spec.shape)],
@@ -36,8 +36,8 @@ export function designRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string,
     [s.mount, spec.mount === "wall" ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts[mountKey("floor", spec.room)]],
     [s.qty, String(spec.qty)],
     [s.room, s.rooms[spec.room]],
-    [s.area, `${nf.format(glassArea * spec.qty)} m²`],
-    [s.weightAll, `≈ ${nf.format(totalKg)} kg`],
+    [s.area, `${decimal(glassArea * spec.qty, lang, 2)} m²`],
+    [s.weightAll, `≈ ${decimal(totalKg, lang, 2)} kg`],
   ];
 }
 

@@ -42,6 +42,7 @@ import { finishColour } from "@/lib/boiserie";
 import { type WoodSpec, madeOf } from "@/lib/shop/pieces";
 import { reachOf } from "./Joinery";
 import { Person } from "./Person";
+import { breath, warmScene } from "./warm";
 
 /** what the view shows besides the piece; `hour` is the time of day, 7 to 23 (lib/daylight.ts) */
 /**
@@ -165,6 +166,46 @@ function KeepInside({ room }: { room: RoomId }) {
   return null;
 }
 
+/**
+ * Before the first frame: the card builds the programs of everything in the room at once (warm.ts),
+ * while the page stays free. The view draws nothing until then (the canvas's frameloop); the flat
+ * picture is still on screen.
+ */
+function Ready({ straight, onReady }: { straight: boolean; onReady: () => void }) {
+  const get = useThree((s) => s.get);
+  const how = useRef({ straight, onReady });
+  useEffect(() => { how.current = { straight, onReady }; });
+  useEffect(() => {
+    let live = true;
+    const { gl, scene, camera } = get(), done = () => { if (live) how.current.onReady(); };
+    warmScene(gl, scene as THREE.Scene, camera, how.current.straight, () => live).then(done, done);
+    return () => { live = false; };
+  }, [get]);
+  return null;
+}
+
+/**
+ * What joins the scene `after` so many turns of the page: the room, the pieces and the lights in the
+ * reflections are each built in a turn of their own, not in one long freeze. Nothing is drawn before
+ * they are all there (Ready comes last), so nobody sees them arrive one by one.
+ */
+function Later({ after, children }: { after: number; children: ReactNode }) {
+  const [here, setHere] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => { for (let n = 0; n < after && live; n++) await breath(); if (live) setHere(true); })();
+    return () => { live = false; };
+  }, [after]);
+  return here ? children : null;
+}
+
+/** the view starts to draw: asks for the first frame */
+function Wake({ on }: { on: boolean }) {
+  const invalidate = useThree((s) => s.invalidate), loop = useThree((s) => s.frameloop);
+  useEffect(() => { if (on && loop === "demand") invalidate(); }, [on, loop, invalidate]);
+  return null;
+}
+
 /** The lines a moving piece has snapped to: thin brass lines across the wall, one mesh each. */
 function Guides({ lines }: { lines: Guide[] }) {
   const { W: w, H: h } = useRoomSize();
@@ -180,22 +221,36 @@ function Guides({ lines }: { lines: Guide[] }) {
   );
 }
 
+function blankTag() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512; canvas.height = 128;
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+function writeTag(t: THREE.CanvasTexture<HTMLCanvasElement>, text: string, soft: boolean) {
+  const g = t.image.getContext("2d")!;
+  g.clearRect(0, 0, 512, 128);
+  g.fillStyle = "#fafaf7"; g.strokeStyle = "#7a5c33"; g.lineWidth = 5;
+  g.setLineDash(soft ? [14, 10] : []);
+  g.beginPath(); g.roundRect(6, 6, 500, 116, 58); g.fill(); g.stroke();
+  g.fillStyle = "#2b2420"; g.font = "700 64px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, 256, 68);
+  t.needsUpdate = true;
+}
+
 /** A small paper tag on the wall, always readable. */
 function Label({ at, text, soft = false }: { at: [number, number, number]; text: string; soft?: boolean }) {
-  const map = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 512; canvas.height = 128;
-    const g = canvas.getContext("2d")!;
-    g.fillStyle = "#fafaf7"; g.strokeStyle = "#7a5c33"; g.lineWidth = 5;
-    if (soft) g.setLineDash([14, 10]);
-    g.beginPath(); g.roundRect(6, 6, 500, 116, 58); g.fill(); g.stroke();
-    g.fillStyle = "#2b2420"; g.font = "700 64px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(text, 256, 68);
-    const t = new THREE.CanvasTexture(canvas);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    return t;
-  }, [text, soft]);
+  // one canvas and one texture per tag, written over when its words change: a slider changes them many times a second
+  const map = useMemo(() => blankTag(), []);
+  const invalidate = useThree((s) => s.invalidate), written = useRef(false);
+  useLayoutEffect(() => {
+    if (written.current) { writeTag(map, text, soft); return; }
+    // the first writing sets the letters up, which takes a while: not in the same breath as the whole room
+    const t = setTimeout(() => { written.current = true; writeTag(map, text, soft); invalidate(); }, 0);
+    return () => clearTimeout(t);
+  }, [map, text, soft, invalidate]);
   useEffect(() => () => map.dispose(), [map]);
   return (
     // drawn over the furniture, like a note on a plan: a console under the mirror must not hide its width
@@ -575,6 +630,10 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
     loadPost().then(() => { if (live) setPostReady(true); }, () => { /* drawn without them */ });
     return () => { live = false; };
   }, [wantsPost, postReady]);
+  // what the graphics card is ready to draw: another kind of piece needs programs of its own. The last
+  // picture stays while they are built (Ready), instead of the page standing still for them
+  const kind = piece?.kind ?? "mirror";
+  const [ready, setReady] = useState<string | null>(null), warm = ready === kind;
   const [opened, setOpened] = useState(false);
   const holding = !opened && (tier === null || (wantsPost && !postReady));
   // once open it stays open: a later step up brings its effects when they are here
@@ -639,16 +698,17 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   if (lost) return (
     <>
       <Flat reason="context_lost">{fallback}</Flat>
-      {retry && <button type="button" className="chip studio-retry" onClick={() => { setLost(false); setSafe(true); setLife((n) => n + 1); }}><span>{retry}</span></button>}
+      {retry && <button type="button" className="chip studio-retry" onClick={() => { setLost(false); setReady(null); setSafe(true); setLife((n) => n + 1); }}><span>{retry}</span></button>}
     </>
   );
 
   return (
-    <SceneGuard key={life} fallback={fallback} again={safe ? null : () => { setSafe(true); setLife((n) => n + 1); }}>
+    <SceneGuard key={life} fallback={fallback} again={safe ? null : () => { setReady(null); setSafe(true); setLife((n) => n + 1); }}>
       <Canvas
         key={life}
         // drawn only when something changes: a still room costs the device nothing (battery, heat)
-        frameloop="demand"
+        // (and not at all until the graphics card is ready for the first frame)
+        frameloop={warm ? "demand" : "never"}
         onCreated={({ gl }) => {
           // reading each shader's log makes the page wait for the graphics card, one shader at a time; the logs are for us
           gl.debug.checkShaderErrors = process.env.NODE_ENV === "development";
@@ -667,16 +727,19 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           const c = gl.domElement;
           c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
         }}
-        shadows={safe ? false : "soft"} dpr={[1, q.dpr]}
+        // "percentage" is what three draws for "soft" too, but from the start: it used to change its mind on the first frame, and every program was built twice
+        shadows={safe ? false : "percentage"} dpr={[1, q.dpr]}
         gl={{ antialias: !safe, powerPreference: safe ? "default" : "high-performance", toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
         camera={{ position: [Math.min(opening.position[0], width / 2 - 0.3), opening.position[1], Math.min(opening.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
       >
+        <Wake on={warm} />
         <RoomSize.Provider value={roomM}>
         {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
         <color attach="background" args={[outside ? facadeSky(day) : wallHex(spec.wall)]} />
         {!holding && (<>
         {!pinned && <StepMonitor tier={step} paused={high} onStep={setTier} />}
         <Lens />
+        <Later after={3}><Ready key={kind} straight={!(q.post && postReady)} onReady={() => setReady(kind)} /></Later>
         {/* a bare room, or a room without a baked set, has no set to wait for */}
         <DrawnMark set={outside || setShown || spec.decor === "bare" || (setLod !== null && !setUrl)} />
         <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
@@ -699,12 +762,14 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <directionalLight position={[0.8, 2.2, -2]} intensity={1.2 * day.ambient * (1 - 0.6 * day.lamps) + 0.25} color={day.lamps > 0.5 ? "#ffd9a8" : "#ffffff"} />
 
         {/* studio lights that only exist in reflections: they make brass read as metal */}
+        <Later after={2}>
         <Environment resolution={256} frames={1} environmentIntensity={day.env}>
           <color attach="background" args={["#7d776f"]} />
           <Lightformer form="rect" intensity={2} position={[0, 4, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} />
           <Lightformer form="rect" intensity={1.2} color="#fff1dc" position={[-4, 1.6, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
           <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
         </Environment>
+        </Later>
 
         {outside ? <Facade day={day} half={(piece?.kind === "neon" ? piece.width : 100) / 200} x={(place?.x ?? 0) / 100} /> : <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} stands={stands} xs={xs.length ? xs : [0]} clear={Math.max(0, ...mirrors.map((m) => (m.mount === "floor" ? m.width / 200 : 0)))} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} standUrl={standUrl} onSet={setSetShown} />}
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
@@ -717,6 +782,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
         />
         </group>
+        <Later after={1}>
         <Straight.Provider value={!(q.post && postReady)}>
         {/* every sign on the wall, the one in hand and the others, knows the hour and the switch */}
         <LightCtx.Provider value={light}>
@@ -733,6 +799,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         </SignsOff.Provider>
         </LightCtx.Provider>
         </Straight.Provider>
+        </Later>
         {inDoor() && <ComeIn />}
         <ViewMove aim={aim} box={focus} home={home} side={sideClear(spec.room)} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />

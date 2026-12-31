@@ -8,6 +8,7 @@
  *   - this week: "cette semaine"; a later week: "semaine du 12 janvier".
  * Weeks start on Monday and "today" is Oujda's day (Africa/Casablanca), not the server's.
  */
+import { dayOf, monthOf, oujdaTime } from "./oujdaTime";
 
 export type NextSlot = {
   /** any day of the free week, YYYY-MM-DD; "" when the owner has set nothing */
@@ -32,8 +33,7 @@ const dayMs = (d: string): number | null => {
 };
 
 /** today in Oujda, YYYY-MM-DD */
-export const oujdaDay = (now: Date): string =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+export const oujdaDay = (now: Date): string => oujdaTime(now).ymd;
 
 /** the Monday of the week holding `d` (YYYY-MM-DD), or null */
 export function mondayOf(d: string): string | null {
@@ -60,8 +60,7 @@ export function slotToShow(slot: NextSlot | undefined, now: Date): SlotShown | n
 /** "12 janvier" / "12 January", with the year only when it is not this year's */
 const dayName = (monday: string, lang: "fr" | "en", now: Date): string => {
   const sameYear = monday.slice(0, 4) === oujdaDay(now).slice(0, 4);
-  return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
-    .format(new Date(`${monday}T00:00:00Z`));
+  return `${dayOf(monday)} ${monthOf(monday, lang)}${sameYear ? "" : ` ${monday.slice(0, 4)}`}`;
 };
 
 /**

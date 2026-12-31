@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
 import { SEED_PRODUCTS } from "./seed";
-import { type CartLine, priceLine, totals } from "./order";
+import { type CartLine, totals } from "./order";
+import { priceLine } from "./priceLine";
 import { defaultPiece, pieceToQuery } from "./pieces";
 import { lowestPrice, priceFor, priced } from "./pricing";
 import {

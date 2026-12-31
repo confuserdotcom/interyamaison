@@ -1,5 +1,6 @@
 "use client";
 
+import { decimal } from "@/lib/decimal";
 import { describe, MAX_PEOPLE, PERSON, PRESETS, presetIds, standDistance, visibleRange } from "@/lib/visibility";
 import { type Locale, dicts } from "@/lib/site";
 import { Slider, Toggle } from "./controls";
@@ -9,8 +10,7 @@ import type { StudioState } from "./useStudioState";
 export function PeoplePanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const s = dicts[lang].studio;
   const { spec, people, view, show, lookThrough, setHeight, addPerson, removePerson, setFront } = st;
-  const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
-  const metres = (cm: number) => `${new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cm / 100)} m`;
+  const metres = (cm: number) => `${decimal(cm / 100, lang, 2, 2)} m`;
   const distance = standDistance(spec.room);
   return (
     <fieldset className="people">
@@ -46,7 +46,7 @@ export function PeoplePanel({ lang, st }: { lang: Locale; st: StudioState }) {
         <Toggle on={view.figure} label={s.people.show} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />
         <Toggle on={people.eye} label={s.people.eye} onChange={lookThrough} />
       </div>
-      <p className="studio-note">{s.people.stand(`${nf.format(distance)} m`)}</p>
+      <p className="studio-note">{s.people.stand(`${decimal(distance, lang, 1)} m`)}</p>
     </fieldset>
   );
 }

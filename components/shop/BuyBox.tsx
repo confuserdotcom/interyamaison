@@ -23,14 +23,13 @@ import { DressIt } from "@/components/boiserie/DressIt";
 import { shapeOf } from "@/lib/boiserie";
 import { ArButton } from "@/components/shop/ArButton";
 import { flyToCart } from "@/components/motion/flyToCart";
-import { usePriceCount } from "@/components/motion/usePriceCount";
+import { CountingPrice } from "@/components/shop/CountingPrice";
 import { galleryFor } from "@/lib/shop/images";
 import { type Configuration, type Moved, settle } from "@/lib/shop/rules";
 import { CONFIG_EVENT, PEEK_EVENT, announce } from "./configEvents";
 import { cart } from "./cart";
 import { StickyBuy } from "./StickyBuy";
 import { useDeal } from "./Deal";
-import { Price } from "./Price";
 import { LeadForm } from "./LeadForm";
 import { OwnSize } from "./OwnSize";
 import { Qty } from "./Qty";
@@ -60,7 +59,6 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
   const [evening, setEvening] = useState(true);
   // the promotion running now, if any, is applied here as at the checkout (CON-81)
   const { unit, was, promotion } = priceFor({ from: "product", product: p, variant, finish, choices }, undefined, useDeal());
-  const total = usePriceCount(unit * qty);
   // what this size adds to the delivery, said before the cart (CON-299)
   const largeExtra = largeFee({ unit, side: productSide(p, variant) }, large) * qty;
   // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
@@ -133,7 +131,7 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
   return (
     <div className="buybox" ref={box} data-early="">
       <p className="buy-price-wrap" aria-live="polite">
-        <Price className="buy-price" unit={unit * qty} was={was && was * qty} shown={total} lang={lang} />
+        <CountingPrice className="buy-price" unit={unit * qty} was={was && was * qty} to={unit * qty} lang={lang} />
         {qty > 1 && <small aria-hidden="true"> ({mad(unit, lang)} × {qty})</small>}
       </p>
 

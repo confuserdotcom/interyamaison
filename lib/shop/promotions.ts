@@ -2,6 +2,8 @@
 // decide which one a line gets. Only priceFor calls them, so every screen and the checkout
 // agree. No stacking: on each line the single biggest discount wins.
 
+import { decimal } from "@/lib/decimal";
+import { dayOf, monthOf, oujdaTime } from "./oujdaTime";
 import type { CategoryId } from "./catalog";
 
 export type Promotion = {
@@ -119,9 +121,7 @@ const list = (xs: string[], and: string) => (xs.length < 2 ? xs.join("") : `${xs
 /** the last day a promotion runs, as people say it in Oujda ("jusqu’au 24 décembre", "until 24 December") */
 function lastDay(endsAt: string, lang: "fr" | "en") {
   const d = new Date(Date.parse(endsAt) - 1); // the end is excluded: the day before midnight is the last one
-  const parts = new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", timeZone: "Africa/Casablanca" }).formatToParts(d);
-  const day = parts.find((x) => x.type === "day")!.value;
-  const month = parts.find((x) => x.type === "month")!.value;
+  const { ymd } = oujdaTime(d), day = dayOf(ymd), month = monthOf(ymd, lang);
   return lang === "fr" ? `${day === "1" ? "1er" : day} ${month}` : `${day} ${month}`;
 }
 
@@ -130,7 +130,7 @@ export function promoHeadline(p: Promotion, lang: "fr" | "en"): string {
   const fr = lang === "fr";
   const amount = p.kind === "percent"
     ? (fr ? `−${p.value} %` : `${p.value}%`)
-    : `${fr ? "−" : ""}${new Intl.NumberFormat(fr ? "fr-FR" : "en-US").format(p.value)} DH`;
+    : `${fr ? "−" : ""}${decimal(p.value, lang, 3)} DH`;
   const on = (() => {
     switch (p.scope) {
       case "all": return fr ? "sur toute la boutique" : "off everything";

@@ -1,3 +1,4 @@
+import { decimal } from "@/lib/decimal";
 import { Pic } from "@/components/site/Pic";
 import { Title } from "@/components/site/Title";
 import { CardRow } from "./CardRow";
@@ -26,8 +27,6 @@ type Quote = {
   /** the conversation around a message: what Interya asked and answered, the picture the client sent */
   chat?: Pick<Message, "asked" | "reply" | "photo">;
 };
-
-const ONE = (lang: Locale) => new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
  * Clients' own messages shared on Instagram. Google's reviews and score are off the site (owner, 2026-12-25).
@@ -86,7 +85,7 @@ export function Reviews({ lang, reviews, own }: { lang: Locale; reviews: ShopRev
     <section className="home-reviews" aria-labelledby="reviews-h">
       <div className="wrap home-head">
         <Title id="reviews-h" lines={[c.h2]} />
-        {own.count > 0 && <p className="home-reviews-score" data-own-reviews={own.count}>{h.ownSub(ONE(lang).format(own.avg ?? 5), own.count)}</p>}
+        {own.count > 0 && <p className="home-reviews-score" data-own-reviews={own.count}>{h.ownSub(decimal(own.avg ?? 5, lang, 1, 1), own.count)}</p>}
       </div>
       {said.length > 0 && <CardRow label={h.reviewsList} prev={h.reviewsPrev} next={h.reviewsNext} pause={h.reviewsPause} play={h.reviewsPlay} endless={said.length > 2}>
         {said.map(card)}

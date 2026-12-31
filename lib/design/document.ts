@@ -5,17 +5,16 @@
 // The studio address (?r=living&s=arch&w=80…) is one way to write a document down:
 //   fromAddress(query) reads any studio address, old or new, into a document
 //   toAddress(doc)     writes the address the studio puts in the browser bar
-// parseDocument(json) checks a document kept as JSON (a saved design, an order snapshot) and
+// parseDocument(json), in parseDocument.ts, checks a document kept as JSON (a saved design, an order snapshot) and
 // brings every value back within the same limits as an address, through the same codecs in
 // lib/mirror.ts and lib/shop/pieces.ts, so there is one set of rules for both.
 //
 // Prices are never kept here: the server prices a document's pieces with priceFor.
-import { z } from "zod";
 import { type MirrorSpec, fromQuery, toQuery } from "@/lib/mirror";
 import { type PieceKind, type PieceSpec, STORED_IMAGE_RE, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 import { photoRef } from "@/lib/uploads/photo";
 import { type Box, MAX_MIRRORS, MAX_PIECES, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
-import { DEFAULT_STYLE, DEFAULT_WALL_SIZE, ROOMS, decorIds, floorIds, parseWall, roomIds, styleIds, wallParam } from "@/lib/rooms";
+import { DEFAULT_STYLE, DEFAULT_WALL_SIZE, ROOMS, wallParam } from "@/lib/rooms";
 
 /** The document format's version. Raise it, with an upgrade step in parseDocument, when the shape changes. */
 export const DOC_VERSION = 1;
@@ -144,7 +143,7 @@ export function canHold(items: DesignItem[], kind: DesignItem["piece"]["kind"], 
 export const mirrorsOn = (items: DesignItem[]) => items.reduce((n, i) => n + (i.piece.kind === "mirror" ? i.piece.qty : 0), 0);
 
 /** the items a wall can hold, in order: the first ones win */
-const held = (items: DesignItem[]) => items.reduce<DesignItem[]>((kept, i) => (canHold(kept, i.piece.kind, i.piece.kind === "mirror" ? i.piece.qty : 1) ? [...kept, i] : kept), []);
+export const held = (items: DesignItem[]) => items.reduce<DesignItem[]>((kept, i) => (canHold(kept, i.piece.kind, i.piece.kind === "mirror" ? i.piece.qty : 1) ? [...kept, i] : kept), []);
 
 function itemFromAddress(query: URLSearchParams): DesignDocument {
   // the room, and the mirror if the address holds one, through the mirror codec
@@ -194,41 +193,4 @@ function itemAddress(doc: DesignDocument, item: DesignItem): string {
   }
   const at = item.at ? `&x=${item.at.x}&y=${item.at.y}${item.rot ? `&rot=${item.rot}` : ""}` : "";
   return `${pieceToQuery(item.piece)}&${roomQuery(doc)}${at}`;
-}
-
-// ── a document kept as JSON ─────────────────────────────────
-// The schema checks the shape and the types; the values are then brought within limits by
-// writing each item as an address and reading it back, so a stored design obeys exactly the
-// rules a link does. Unknown named values (a frame that no longer exists…) fall back to the
-// default, as in a link.
-
-const n = z.number().finite();
-const s = z.string().max(2000);
-const image = s.optional();
-const pieceSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("mirror"), shape: s, custom: z.object({ mm: z.array(z.tuple([n, n])).max(2000) }).nullable(),
-    width: n, height: n, frame: s, fo: s.optional(), pm: n.optional(), fill: s.optional(), raised: z.boolean().optional(), double: z.boolean().optional(), thickness: s, glass: s, bevel: z.boolean(), led: s, tone: s, antifog: z.boolean(),
-    mount: s, qty: n, arr: s, gap: n,
-  }),
-  z.object({ kind: z.literal("neon"), text: s, font: s, color: s, width: n, backing: s, outdoor: z.boolean(), glow: n, fx: s.optional(), color2: s.optional(), icon: s.optional(), iconAt: s.optional(), image }),
-  z.object({ kind: z.literal("art"), art: s, image, width: n, height: n, frame: s, edge: s.optional(), mat: z.boolean().optional(), zoom: n.optional(), cx: n.optional(), cy: n.optional() }),
-  z.object({ kind: z.literal("wood"), style: s, wood: s, width: n, height: n, led: z.boolean(), made: s.optional() }),
-  z.object({ kind: z.literal("wallpaper"), pattern: s, color: s, area: n, hanging: z.boolean(), image }),
-]);
-const documentSchema = z.object({
-  v: z.literal(DOC_VERSION),
-  room: z.enum(roomIds), wall: s.refine((w) => parseWall(w) !== null), floor: z.enum(floorIds), decor: z.enum(decorIds), style: z.enum(styleIds),
-  ww: n, wh: n,
-  items: z.array(z.object({ piece: pieceSchema, at: z.object({ x: n, y: n }).nullable(), rot: n })).min(1).max(50),
-  context: z.object({ from: s.optional(), upload: s.optional() }).optional(),
-});
-
-/** Checks a document kept as JSON. Returns it within limits, or null when it is not a design document. */
-export function parseDocument(input: unknown): DesignDocument | null {
-  const r = documentSchema.safeParse(input);
-  if (!r.success) return null;
-  const doc = { ...r.data, wall: parseWall(r.data.wall)! } as DesignDocument;
-  const read = doc.items.map((item) => fromAddress(new URLSearchParams(toAddress({ ...doc, items: [item] }))));
-  return { ...read[0], items: held(read.map((d) => d.items[0])) };
 }

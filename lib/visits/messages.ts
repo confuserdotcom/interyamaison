@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/intl";
 import { TZ } from "@/lib/admin/time";
 import { firstName } from "@/lib/requests/templates";
 import type { Kind } from "./plan";
@@ -5,8 +6,8 @@ import type { Kind } from "./plan";
 /** "mardi 24 novembre à 10 h 30" / "Tuesday 24 November at 10:30", in Oujda's time */
 export function whenText(iso: string, lang: string): string {
   const en = lang === "en";
-  const d = new Intl.DateTimeFormat(en ? "en-GB" : "fr-FR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
-  const t = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  const d = dateFormat(en ? "en-GB" : "fr-FR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+  const t = dateFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
   return en ? `${d} at ${t}` : `${d} à ${t.replace(":", " h ")}`;
 }
 

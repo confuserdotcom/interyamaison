@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/intl";
 import { dayOf, timeAt } from "@/lib/automations/reminders";
 import { formatMAD } from "@/lib/money";
 import { firstName } from "@/lib/requests/templates";
@@ -32,6 +33,6 @@ export const TEMPLATES = {
   delivery_reminder: (client: string, number: string, on: string, lang: string) => ({ name: "delivery_reminder", params: [firstName(client), number, dayOf(on, lang)] }),
   visit_reminder: (client: string, startsAt: string, lang: string) => ({
     name: "visit_reminder",
-    params: [firstName(client), new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { timeZone: "Africa/Casablanca", weekday: "long", day: "numeric", month: "long" }).format(new Date(startsAt)), timeAt(startsAt)],
+    params: [firstName(client), dateFormat(lang === "en" ? "en-GB" : "fr-FR", { timeZone: "Africa/Casablanca", weekday: "long", day: "numeric", month: "long" }).format(new Date(startsAt)), timeAt(startsAt)],
   }),
 };

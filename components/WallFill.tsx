@@ -40,10 +40,10 @@ export function WallFill({ h2, sub, cta, href, label, sofa, height }: {
       last = now;
       const r = svg.getBoundingClientRect();
       const t = wallTargets(scrollProgress(r.top, r.height, innerHeight), innerWidth < 600);
-      let moving = false;
-      t.forEach((v, i) => { shown[i] = approach(shown[i], v, dt, 0.22); if (shown[i] !== v) moving = true; });
-      paint();
-      el.dataset.done = shown.every((k) => k === 1) ? "1" : "0";
+      let moving = false, changed = false;
+      t.forEach((v, i) => { const was = shown[i]; shown[i] = approach(was, v, dt, 0.22); if (shown[i] !== v) moving = true; if (shown[i] !== was) changed = true; });
+      // most of a page's scroll goes by with the wall already as it should be: nothing to write then
+      if (changed) { paint(); el.dataset.done = shown.every((k) => k === 1) ? "1" : "0"; }
       if (moving) raf = requestAnimationFrame(frame); else last = 0;
     };
     const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
