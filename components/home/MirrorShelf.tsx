@@ -59,7 +59,7 @@ function Card({ p, lang, t, added, onAdd }: { p: Product; lang: Locale; t: Omit<
   };
   return (
     <li className="shelf-card" data-slug={p.slug}>
-      <Link href={productUrl(lang, p.slug)} className="shelf-link">
+      <Link href={productUrl(lang, p.slug)} className="shelf-link" data-light-pair="">
         {photo && <Pic className={lighting} src={photo.src} alt={photo.alt[lang]} w={photo.w} h={photo.h} bg={photo.bg} sizes="(min-width:1025px) 25vw, 78vw" />}
         <h3>{p.name}</h3>
         <span className="shelf-kind">{p.kind[lang]}</span>

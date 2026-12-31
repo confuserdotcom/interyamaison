@@ -25,7 +25,7 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
  * The product photos (decision 9A): one large picture with a rail of thumbnails beside it on a
- * computer, a swipe strip with dots on a phone; a click opens the full-screen lightbox.
+ * computer, a swipe strip with the thumbnails under it on a phone; a click opens the full-screen lightbox.
  * It shows only the pictures of what is chosen in the buy box (ADR 0013, galleryFor): a picture of
  * another finish or size never shows as this one. With no picture of the exact choice yet, it says so
  * and offers the 3D studio. `opening` is the configuration the buy box opens on, so the server's HTML
@@ -146,13 +146,6 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
             );
           })}
         </ul>
-        {n > 1 && (
-          <div className="gal-dots">
-            {images.map((im, k) => (
-              <button key={place(im, k)} type="button" aria-label={t.photo(k + 1, n)} aria-current={k === i} onClick={() => go(k)} />
-            ))}
-          </div>
-        )}
         <p className="gal-caption" role="status" hidden={exact || undefined}>
           {!exact && <>{t.noExactPhoto}{config.studio && <> <Link className="link" href={`/${lang}/configurateur?${config.studio}`}>{t.view3d}</Link></>}</>}
         </p>

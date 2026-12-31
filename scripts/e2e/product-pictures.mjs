@@ -75,7 +75,7 @@ try {
     // CON-230: on the second picture, a new LED tone keeps the client on the same kind of picture
     const before = pictures("100", "neutral");
     if (before.length > 1) {
-      await b.ev(`(() => { const d = document.querySelectorAll(".gal-dots button")[1]; const r = document.querySelectorAll(".gal-rail button")[1]; (d && d.offsetParent ? d : r).click(); })()`);
+      await b.ev(`document.querySelectorAll(".gal-rail button")[1].click()`);
       await sleep(1100);
       const after = pictures("100", "warm");
       const want = keepView(before, 1, after);
@@ -123,7 +123,7 @@ try {
     requested.clear();
     await b.go(`${base}/fr/produit/${slug}`);
     await b.wait('document.querySelectorAll(".gal-track img").length === 4', 30000);
-    await b.ev(`[...document.querySelectorAll(".gal-dots button, .gal-rail button")].filter(el => el.offsetParent)[3].click()`);
+    await b.ev(`document.querySelectorAll(".gal-rail button")[3].click()`);
     await b.wait('document.querySelectorAll(".gal-track li")[3]?.getAttribute("aria-hidden") !== "true"');
     if (w <= 900 && slug === "mur-tv-niche") {
       await sleep(1500);
