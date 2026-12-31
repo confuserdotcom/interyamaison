@@ -85,7 +85,7 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
                   <Pic src={p.image} alt="" w={600} h={750} sizes="(min-width:1025px) 30vw, 50vw" />
                 </span>
                 <h3 className="pcard-name">{p.name}</h3>
-                <span className="pcard-meta">{p.kind} · <PhasedPrice prices={p.prices} lang={lang} from={p.sizes > 1 ? shopWords[lang].from : undefined} /></span>
+                <span className="pcard-meta">{p.kind}<span className="pcard-dot"> · </span><span className="pcard-price"><PhasedPrice prices={p.prices} lang={lang} from={p.sizes > 1 ? shopWords[lang].from : undefined} /></span></span>
               </Link>
             ))}
           </div>

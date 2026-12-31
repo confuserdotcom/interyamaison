@@ -283,13 +283,19 @@ a:hover .pic img { transform: scale(1.03); }
 :root { --evening: 0; }
 :root[data-appearance="dark"] { --evening: 1; }
 @media (hover: hover) and (pointer: fine) {
-  .pcard:hover [data-light-pair] { --evening: 1; }
-  [data-appearance="dark"] .pcard:hover [data-light-pair] { --evening: 0; }
+  .pcard:hover [data-light-pair], .shelf-link:hover { --evening: 1; }
+  [data-appearance="dark"] :is(.pcard:hover [data-light-pair], .shelf-link:hover) { --evening: 0; }
 }
-.pcard:focus-visible [data-light-pair] { --evening: 1; }
-[data-appearance="dark"] .pcard:focus-visible [data-light-pair] { --evening: 0; }
+/* a phone has no hover: the card in the middle of the screen does it (components/motion/PassingLight.tsx) */
+[data-light-pair][data-lit], .pcard:focus-visible [data-light-pair], .shelf-link:focus-visible { --evening: 1; }
+[data-appearance="dark"] :is([data-light-pair][data-lit], .pcard:focus-visible [data-light-pair], .shelf-link:focus-visible) { --evening: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .pic[data-evening] .evening-shade, .pic[data-evening]::after { transition: opacity var(--dur-1) var(--ease); }
+}
+/* slower than a hover, and a beat late, so a fast scroll does not flicker; the second column follows the first */
+@media (hover: none) and (prefers-reduced-motion: no-preference), (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  :is(.pcard, .shelf-link) .pic[data-evening] .evening-shade, :is(.pcard, .shelf-link) .pic[data-evening]::after { transition: opacity 700ms var(--ease) 80ms; }
+  .pcard-cell:nth-child(even) .pic[data-evening] .evening-shade, .pcard-cell:nth-child(even) .pic[data-evening]::after { transition-delay: 220ms; }
 }
 .pcard-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .pcard-name { margin: 0; font: 500 1.5rem/1.15 var(--font-display), system-ui, sans-serif; hyphens: auto; overflow-wrap: anywhere; }
@@ -316,17 +322,18 @@ a:hover .pic img { transform: scale(1.03); }
 .gal-zoom .pic img { transition: transform var(--dur-2) var(--ease-out-expo); }
 @media (hover: hover) { .gal-zoom:hover .pic img { transform: scale(1.025); } }
 .gal-caption { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--muted); }
-.gal-dots { display: none; }
 @media (min-width: 901px) {
   .gal { position: sticky; top: 88px; }
 }
 @media (max-width: 900px) {
-  .gal { grid-template-columns: minmax(0, 1fr); }
-  .gal-rail { display: none; }
-  .gal-dots { display: flex; justify-content: center; }
-  .gal-dots button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
-  .gal-dots button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--line); transition: background-color 0.2s; }
-  .gal-dots button[aria-current="true"]::after { background: var(--ink); }
+  .gal { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* photo, thumbnails, then the captions */
+  .gal-main { display: contents; }
+  .gal-track { min-width: 0; }
+  .gal-caption { order: 2; }
+  /* the same thumbnails as on a computer, in a row under the photo */
+  .gal-rail { order: 1; display: flex; justify-content: center; gap: 8px; }
+  .gal-rail li { flex: 0 1 56px; min-width: 44px; }
 }
 
 /* lightbox: a modal dialog over a cedar backdrop */
@@ -509,6 +516,11 @@ a:hover .pic img { transform: scale(1.03); }
 @media (max-width: 63.999em) {
   .back-prefix { display: none; }
   .back-top > span::first-letter { text-transform: uppercase; }
+}
+/* on a phone the two icons are enough: the word covered the names and prices behind it */
+@media (max-width: 600px) {
+  .back-top { padding: 0; width: var(--tool-size); justify-content: center; }
+  .back-top > span { display: none; }
 }
 .page-tools { --tool-size: clamp(44px, 3.2vw, 4rem); }
 .page-tools .appearance { width: var(--tool-size); height: var(--tool-size); }
@@ -962,6 +974,9 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
   .cgrid { gap: 32px 14px; }
   .cgrid .pcard-name { font-size: 1.25rem; }
   .cgrid .pcard-meta { font-size: 0.875rem; }
+  /* two narrow columns: the price keeps a line of its own */
+  .cgrid .pcard-dot { display: none; }
+  .cgrid .pcard-price { display: block; margin-top: 2px; color: var(--ink); }
 }
 @keyframes fsheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {
@@ -1125,7 +1140,7 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
   .sticky-buy-text { display: grid; min-width: 0; margin: 0; }
   .sticky-buy-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 1.25rem/1.2 var(--font-display), system-ui, sans-serif; }
   .sticky-buy-price { font-size: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .buybox .sticky-buy .btn { flex: none; width: auto; }
+  .sticky-buy .btn { flex: none; width: auto; }
   .ai { transition: bottom 0.35s var(--ease); }
   body:has(.sticky-buy[data-on]) .ai { bottom: calc(88px + env(safe-area-inset-bottom)); }
   body:has(.sticky-buy[data-on]) .page-tools { bottom: calc(92px + env(safe-area-inset-bottom)); }

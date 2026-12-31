@@ -6,6 +6,7 @@ import { BusinessLd } from "@/components/BusinessLd";
 import { BackTop } from "@/components/site/BackTop";
 import { PageFade } from "@/components/motion/PageFade";
 import { PressThrough } from "@/components/motion/PressThrough";
+import { PassingLight } from "@/components/motion/PassingLight";
 import { Reveal } from "@/components/motion/Reveal";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { VisitCount } from "@/components/VisitCount";
@@ -65,6 +66,7 @@ export default async function Layout({ children, params }: { children: ReactNode
         <BackTop lang={lang as Locale} />
         <PressThrough />
         <Reveal />
+        <PassingLight />
         <VisitCount />
         <TrackClicks />
         <EarlyPhoto cover={coverPhoto()} />

@@ -38,7 +38,7 @@ export function ProductCard({ p, lang, priority = false, index = 0 }: { p: Produ
             </span>
           )}
         </span>
-        <span className="pcard-meta">{p.kind[lang]} · <CardPrice p={priced(p)} lang={lang} from={t.shop.from} /></span>
+        <span className="pcard-meta">{p.kind[lang]}<span className="pcard-dot"> · </span><span className="pcard-price"><CardPrice p={priced(p)} lang={lang} from={t.shop.from} /></span></span>
       </Link>
       <FavHeart slug={p.slug} name={p.name} lang={lang} />
     </div>
