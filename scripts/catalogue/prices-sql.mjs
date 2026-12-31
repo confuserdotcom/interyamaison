@@ -6,8 +6,10 @@
 //   node scripts/catalogue/prices-sql.mjs --before > before.sql   the same products as they are now: keep its answer
 //   node scripts/catalogue/prices-sql.mjs > prices.sql
 //   node scripts/catalogue/prices-sql.mjs --sets > sets.sql        later: only the pairs, trios and larger sets of mirrors
+//   node scripts/catalogue/prices-sql.mjs --shapes > shapes.sql    last: the bouclé, logo and cut mirrors, and Arcade's price
 import "./ts.mjs";
 import { SETS } from "./mirror-sets.mjs";
+import { SHAPES } from "./mirror-shapes.mjs";
 
 const { SEED_PRODUCTS } = await import("@/lib/shop/seed");
 const { ATELIER_PRODUCTS } = await import("@/lib/shop/seedAtelier");
@@ -29,8 +31,8 @@ const PRICES = {
   "miroir-nuage-led": ["variants", "options"],
 };
 /** the first three sets, already in the catalogue, get their new pictures; nothing else on them moves */
-const sets = process.argv.includes("--sets");
-const MOVED = sets ? { "miroir-duo": ["images"], "miroir-trio": ["images"], "miroir-vagues-jumelles": ["images"] } : PRICES;
+const sets = process.argv.includes("--sets"), shapes = process.argv.includes("--shapes");
+const MOVED = shapes ? { "miroir-salon-logo": ["variants", "options"] } : sets ? { "miroir-duo": ["images"], "miroir-trio": ["images"], "miroir-vagues-jumelles": ["images"] } : PRICES;
 const quote = (s) => `'${s.replaceAll("'", "''")}'`;
 if (process.argv.includes("--before")) {
   console.log(`select slug, version, data from public.products where slug in (${Object.keys(MOVED).map(quote).join(", ")}) order by slug;`);
@@ -42,7 +44,7 @@ const moved = Object.entries(MOVED).map(([slug, keys]) => {
 });
 /** the same places as atelier-sql.mjs: the first free one of each family */
 const next = { miroirs: 41, bois: 61 };
-const added = ATELIER_PRODUCTS.map((p) => ({ p, at: next[p.category]++ })).filter(({ p }) => p.slug in SETS === sets)
+const added = ATELIER_PRODUCTS.map((p) => ({ p, at: next[p.category]++ })).filter(({ p }) => p.slug in SETS === sets && p.slug in SHAPES === shapes)
   .map(({ p, at }) => `  (${quote(p.slug)}, ${quote(p.category)}, ${at}, true, ${!!p.featured}, ${quote(JSON.stringify(p))}::jsonb)`);
 // a picture the owner uploaded stays after ours, unless it shows a finish that is no longer sold
 console.log(`begin;

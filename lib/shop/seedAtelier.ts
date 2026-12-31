@@ -7,7 +7,7 @@ import type { OptionGroup, Product, T, Variant } from "./catalog";
 import { START, type Wall, choose, studioAddress } from "@/lib/boiserie";
 import { FRESH } from "./fresh";
 import { packWall } from "./packs";
-import { DEFAULT_RATES, cladPrice, glassPrice, mirrorPrice, nichePrice, wallPrice } from "./pricing";
+import { DEFAULT_RATES, LOGO, SANDBLAST, bouclePrice, cladPrice, glassPrice, mirrorPrice, nichePrice, wallPrice } from "./pricing";
 
 const size = (id: string, fr: string, en = fr, price = 0): Variant => ({ id, label: { fr, en }, price, dims: { fr, en } });
 const wide = (cm: number) => size(String(cm), `${cm} cm de large`, `${cm} cm wide`);
@@ -58,6 +58,17 @@ const lit = (slug: string, name: string, kind: T, variants: Variant[], descripti
   { slug, category: "miroirs", name, kind, variants, options: [light], description, materials: [GLASS, LED], rooms, ...(featured ? { featured } : {}), fragile: true, ...time });
 const edged = (slug: string, name: string, kind: T, count: number, variants: Variant[], description: T, rooms: Product["rooms"], featured = false): Omit<Product, "images"> => (
   { slug, category: "miroirs", name, kind, variants, options: [extraLed(count * DEFAULT_RATES.mirror.ledM2), FRAMES], description, materials: [GLASS, STRIP], rooms, ...(featured ? { featured } : {}), fragile: true, ...time });
+
+/** one lit mirror cut to a shape */
+const shaped = (slug: string, name: string, kind: T, sizes: [number, number][], description: T, rooms: Product["rooms"], featured = false) => ({ ...lit(slug, name, kind, sizes.map(([w, h]) => litSize(w, h)), description, rooms, featured), materials: [say("Verre argenté 5 mm, découpé à la forme, bord poli", "5 mm silvered glass, cut to shape, polished edge"), LED] });
+/** a full-length mirror with a bare edge: its light costs more on a larger one, so each size is listed with and without */
+const withLight = (sizes: [number, number][], price: (w: number, h: number, led?: boolean) => number): Variant[] => [false, true].flatMap((on) => sizes.map(([w, h]) => size(`${w}x${h}${on ? "-led" : ""}`, `${w} × ${h} cm${on ? ", avec LED" : ""}`, `${w} × ${h} cm${on ? ", with LED" : ""}`, price(w, h, on))));
+/** the owner's five fabrics, the one in the pictures first */
+const FABRICS: OptionGroup = { id: "fabric", label: say("Couleur du tissu", "Fabric colour"), values: [value("cream", "Blanc cassé", "Off-white", "#ece4d4"), value("rose", "Rose", "Pink", "#e5b8bb"), value("black", "Noir", "Black", "#2a2726"), value("brown", "Marron", "Brown", "#6b4a35"), value("white", "Blanc", "White", "#fbfaf7")] };
+const boucle = (slug: string, name: string, kind: T, description: T, featured = false): Omit<Product, "images"> => (
+  { slug, category: "miroirs", name, kind, variants: withLight([[60, 160], [80, 180]], bouclePrice), options: [FABRICS], description, materials: [say("Verre argenté 5 mm", "5 mm silvered glass"), say("Cadre rembourré, tissu bouclé", "Padded frame, bouclé fabric")], rooms: ["chambre", "salon", "commerces"], ...(featured ? { featured } : {}), fragile: true, ...time });
+const OUTLINE: OptionGroup = { id: "outline", label: say("Contour sablé", "Sandblasted outline"), looks: false, values: [value("no", "Sans contour", "Without"), { ...value("yes", "Avec contour lumineux", "With a glowing outline"), delta: SANDBLAST }] };
+const ETCHED = say("Votre logo sablé dans le verre", "Your logo sandblasted into the glass");
 
 const time = { leadDays: [10, 20] as [number, number], madeToOrder: true };
 const LED = say("Bandeau LED, transformateur caché", "LED strip, hidden power supply");
@@ -133,7 +144,7 @@ const LIST: Omit<Product, "images">[] = [
   },
   {
     slug: "miroir-salon-logo", config: mirror("r=salon&s=arch&w=80&h=180&f=none&l=back"), category: "miroirs", name: "Arcade", kind: say("Miroir de salon avec logo", "Salon mirror with your logo"), collection: say("Professionnels", "Trade"),
-    variants: [size("70x160", "70 × 160 cm"), size("80x180", "80 × 180 cm")], options: [light],
+    variants: [[70, 160], [80, 180]].map(([w, h]) => size(`${w}x${h}`, `${w} × ${h} cm`, undefined, mirrorPrice(w, h, true) + LOGO)), options: [light, OUTLINE],
     description: say("Une arche lumineuse par poste de coiffage, avec le nom de votre salon gravé dans le verre et éclairé. Un poste ou toute la rangée.", "A lit arch for each styling station, with your salon’s name etched in the glass and lit. One station or the whole row."),
     materials: [say("Verre argenté 5 mm", "5 mm silvered glass"), say("Logo gravé, éclairé par l’arrière", "Etched logo, lit from behind"), say("Ruban LED", "LED strip"), FITTED], rooms: ["salon-de-coiffure", "commerces"], fragile: true, ...time,
   },
@@ -218,6 +229,45 @@ const LIST: Omit<Product, "images">[] = [
     say("Trois capsules fines qui descendent d’un cran à chaque fois. Elles suivent très bien un escalier.", "Three slim capsules, each a step lower than the last. They follow a staircase beautifully."), ["entree", "salon"]),
   edged("miroir-quatuor-rosace", "Rosace", say("Quatre quarts de rond", "Four quarter-circle mirrors"), 4, [size("120", "Ø 120 cm (4 miroirs)", "Ø 120 cm (4 mirrors)", 4 * mirrorPrice(60, 60)), size("160", "Ø 160 cm (4 miroirs)", "Ø 160 cm (4 mirrors)", 4 * mirrorPrice(80, 80))],
     say("Un grand rond en quatre quarts, séparés par une croix fine. Il passe par les portes et les escaliers où un miroir d’une pièce ne passe pas.", "A large circle in four quarters with a fine cross between them. It gets through doors and stairs where a single mirror would not."), ["salon", "entree", "commerces"], true),
+  // what the owner asked for on 2026-12-30: bouclé frames, salon mirrors with a logo, cut shapes (scripts/catalogue/mirror-shapes.mjs)
+  boucle("miroir-boucle-vague", "Houle", say("Miroir ondulé en tissu bouclé", "Wavy bouclé mirror"),
+    say("Un cadre doux et rembourré qui ondule tout autour du verre. Posé contre le mur, il réchauffe une chambre ou une cabine d’essayage.", "A soft padded frame that ripples all around the glass. Leaning on the wall, it warms a bedroom or a fitting room."), true),
+  boucle("miroir-boucle-galet", "Cocon", say("Miroir ovale en tissu bouclé", "Oval bouclé mirror"),
+    say("Un grand ovale entouré de tissu bouclé, sans un seul angle. Il va avec un fauteuil ou un lit de la même matière.", "A tall oval wrapped in bouclé, without a single corner. It goes with an armchair or a bed in the same fabric.")),
+  boucle("miroir-boucle-rectangle", "Douceur", say("Miroir rectangulaire en tissu bouclé", "Rectangular bouclé mirror"),
+    say("Droit dehors, libre dedans : le tissu s’élargit et se resserre autour du verre.", "Straight outside, free inside: the fabric widens and narrows around the glass.")),
+  {
+    slug: "miroir-logo-capsule", category: "miroirs", name: "Enseigne", kind: say("Miroir capsule avec votre logo", "Capsule mirror with your logo"), collection: say("Professionnels", "Trade"),
+    variants: [[70, 160], [80, 180]].map(([w, h]) => size(`${w}x${h}`, `${w} × ${h} cm`, undefined, mirrorPrice(w, h, true) + LOGO + SANDBLAST)), options: [light],
+    description: say("Votre logo en haut du verre et un trait de lumière qui suit le bord. Envoyez-nous votre logo : on vous montre le tracé avant de graver.", "Your logo at the top of the glass and a line of light along the edge. Send us your logo: we show you the drawing before we etch it."),
+    materials: [GLASS, ETCHED, say("Contour sablé, éclairé par l’arrière", "Sandblasted outline, lit from behind"), LED], rooms: ["salon-de-coiffure", "commerces"], featured: true, fragile: true, ...time,
+  },
+  {
+    slug: "miroir-logo-rectangle", category: "miroirs", name: "Vitrine", kind: say("Grand miroir avec votre logo", "Large mirror with your logo"), collection: say("Professionnels", "Trade"),
+    variants: [[80, 160], [90, 180]].map(([w, h]) => size(`${w}x${h}`, `${w} × ${h} cm`, undefined, mirrorPrice(w, h, true) + LOGO)), options: [light, OUTLINE],
+    description: say("Un grand miroir éclairé qui porte le nom de votre salon. Vos clientes s’y prennent en photo, et votre logo est sur l’image.", "A large lit mirror that carries the name of your salon. Your clients take their picture in it, and your logo is in the shot."),
+    materials: [GLASS, ETCHED, LED], rooms: ["salon-de-coiffure", "commerces"], fragile: true, ...time,
+  },
+  shaped("miroir-visage-led", "Profil", say("Miroir visage rétroéclairé", "Backlit face mirror"), [[60, 130], [75, 160]],
+    say("Un visage de profil découpé dans le verre, dessiné par la lumière. Pour un salon de beauté ou une chambre.", "A face in profile cut from the glass and drawn by the light. For a beauty salon or a bedroom."), ["salon-de-coiffure", "chambre", "commerces"], true),
+  shaped("miroir-ourson-led", "Ourson", say("Miroir ourson rétroéclairé", "Backlit teddy bear mirror"), [[70, 125], [90, 160]],
+    say("Un grand ourson lumineux où l’enfant se voit de la tête aux pieds. Le soir, il sert de veilleuse.", "A large glowing bear where a child sees themselves from head to toe. In the evening it doubles as a night light."), ["chambre", "commerces"], true),
+  shaped("miroir-panda-led", "Panda", say("Miroir panda rétroéclairé", "Backlit panda mirror"), [[80, 76], [100, 95]],
+    say("Une tête ronde et deux petites oreilles au-dessus du lavabo. Se brosser les dents devient plus facile.", "A round head and two small ears above the basin. Brushing teeth gets easier."), ["salle-de-bain", "chambre"]),
+  {
+    slug: "miroir-sonboula", category: "miroirs", name: "Sonboula", kind: say("Grand miroir de forme libre", "Tall free-form mirror"),
+    variants: withLight([[60, 150], [80, 180]], mirrorPrice),
+    description: say("Un grand miroir aux courbes longues, comme un épi dans le vent. Sans cadre, posé contre le mur ou fixé.", "A tall mirror with long curves, like an ear of wheat in the wind. Frameless, leaning on the wall or fixed."),
+    materials: [GLASS], rooms: ["entree", "salon", "chambre"], featured: true, fragile: true, ...time,
+  },
+  {
+    slug: "miroir-grande-arche", category: "miroirs", name: "Palais", kind: say("Très grand miroir arche", "Extra-large arch mirror"),
+    variants: withLight([[90, 180], [110, 200]], mirrorPrice),
+    description: say("Une arche à la taille d’une porte. Posée au sol, elle double la lumière d’un salon.", "An arch the size of a doorway. Standing on the floor, it doubles the light of a living room."),
+    materials: [GLASS], rooms: ["salon", "entree", "commerces"], fragile: true, ...time,
+  },
+  edged("miroir-duo-facettes", "Facettes", say("Deux miroirs à pans coupés", "Two faceted mirrors"), 2, [group("75x105-60x80", [[75, 105], [60, 80]]), group("95x130-75x100", [[95, 130], [75, 100]])],
+    say("Deux formes taillées comme des pierres, presque bord à bord. Au-dessus d’un canapé, elles se passent de tableau.", "Two shapes cut like stones, almost edge to edge. Above a sofa, they need no painting."), ["salon", "entree"]),
 ];
 
 export const ATELIER_PRODUCTS: Product[] = LIST.map((p) => ({ ...p, images: [...FRESH[p.slug]] }));

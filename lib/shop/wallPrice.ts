@@ -11,6 +11,12 @@ export const tens = (n: number) => Math.round(n / 10) * 10;
 /** one mirror of the catalogue, by its size: the m² rate, with or without light */
 export const mirrorPrice = (w: number, h: number, led = false, r: Rates = DEFAULT_RATES) => tens(Math.max(MIRROR_MIN_M2, (w * h) / 10_000) * (r.mirror.m2.clear + (led ? r.mirror.ledM2 : 0)));
 
+/** the owner's prices of 2026-12-30 for a mirror in a bouclé frame, per m² of the whole piece; its light costs the same as on any mirror */
+export const BOUCLE_M2 = 1000;
+export const bouclePrice = (w: number, h: number, led = false, r: Rates = DEFAULT_RATES) => tens(Math.max(MIRROR_MIN_M2, (w * h) / 10_000) * (BOUCLE_M2 + (led ? r.mirror.ledM2 : 0)));
+/** what a logo etched in the glass adds, and a sandblasted band along its edge, whatever the size (the owner, 2026-12-30) */
+export const LOGO = 300, SANDBLAST = 200;
+
 /** cm: the width one lot of boards covers, and the height the price is for */
 export const WALL_LOT = 150, WALL_HIGH = 280;
 /** a clad wall, work included: one price up to 150 cm wide, then the boards for each full 150 cm. Higher than 280 cm, the boards grow with it */
