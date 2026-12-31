@@ -8,10 +8,11 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { NEW_PIECES } from "../../lib/shop/newPieces.ts";
 import { SETS } from "./../catalogue/mirror-sets.mjs";
+import { SHAPES } from "./../catalogue/mirror-shapes.mjs";
 
 const DIR = "public/catalog/pieces", OUT = "public/lighting/pieces", W = 224, H = 280;
 /** sold with their light, so it is on in every view */
-const LIT = ["mur-tv-complet", "entree-demi-lune-bois", "vitre-niche", ...Object.keys(SETS).filter((s) => SETS[s].lit)];
+const LIT = ["mur-tv-complet", "entree-demi-lune-bois", "vitre-niche", ...Object.keys(SETS).filter((s) => SETS[s].lit), ...Object.keys(SHAPES).filter((s) => SHAPES[s].light)];
 const slugOf = (name) => NEW_PIECES.filter((s) => name === s || name.startsWith(`${s}-`)).sort((a, b) => b.length - a.length)[0];
 const ramp = (v, a, b) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 

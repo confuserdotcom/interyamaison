@@ -165,3 +165,38 @@ Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
 miroir-quatuor-rosace,miroirs,Rosace,Quatre quarts de rond,Four quarter-circle mirrors,,,"Un grand rond en quatre quarts, séparés par une croix fine. Il passe par les portes et les escaliers où un miroir d’une pièce ne passe pas.",A large circle in four quarters with a fine cross between them. It gets through doors and stairs where a single mirror would not.,"Verre argenté 5 mm, bord poli
 Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
 1 cm strip: gold, silver or black",10,20,yes,yes,yes,yes,"salon, entree, commerces"
+miroir-boucle-vague,miroirs,Houle,Miroir ondulé en tissu bouclé,Wavy bouclé mirror,,,"Un cadre doux et rembourré qui ondule tout autour du verre. Posé contre le mur, il réchauffe une chambre ou une cabine d’essayage.","A soft padded frame that ripples all around the glass. Leaning on the wall, it warms a bedroom or a fitting room.","Verre argenté 5 mm
+Cadre rembourré, tissu bouclé","5 mm silvered glass
+Padded frame, bouclé fabric",10,20,yes,yes,yes,yes,"chambre, salon, commerces"
+miroir-boucle-galet,miroirs,Cocon,Miroir ovale en tissu bouclé,Oval bouclé mirror,,,"Un grand ovale entouré de tissu bouclé, sans un seul angle. Il va avec un fauteuil ou un lit de la même matière.","A tall oval wrapped in bouclé, without a single corner. It goes with an armchair or a bed in the same fabric.","Verre argenté 5 mm
+Cadre rembourré, tissu bouclé","5 mm silvered glass
+Padded frame, bouclé fabric",10,20,yes,yes,no,yes,"chambre, salon, commerces"
+miroir-boucle-rectangle,miroirs,Douceur,Miroir rectangulaire en tissu bouclé,Rectangular bouclé mirror,,,"Droit dehors, libre dedans : le tissu s’élargit et se resserre autour du verre.","Straight outside, free inside: the fabric widens and narrows around the glass.","Verre argenté 5 mm
+Cadre rembourré, tissu bouclé","5 mm silvered glass
+Padded frame, bouclé fabric",10,20,yes,yes,no,yes,"chambre, salon, commerces"
+miroir-logo-capsule,miroirs,Enseigne,Miroir capsule avec votre logo,Capsule mirror with your logo,Professionnels,Trade,Votre logo en haut du verre et un trait de lumière qui suit le bord. Envoyez-nous votre logo : on vous montre le tracé avant de graver.,Your logo at the top of the glass and a line of light along the edge. Send us your logo: we show you the drawing before we etch it.,"Verre argenté 5 mm, bord poli
+Votre logo sablé dans le verre
+Contour sablé, éclairé par l’arrière
+Bandeau LED, transformateur caché","5 mm silvered glass, polished edge
+Your logo sandblasted into the glass
+Sandblasted outline, lit from behind
+LED strip, hidden power supply",10,20,yes,yes,yes,yes,"salon-de-coiffure, commerces"
+miroir-logo-rectangle,miroirs,Vitrine,Grand miroir avec votre logo,Large mirror with your logo,Professionnels,Trade,"Un grand miroir éclairé qui porte le nom de votre salon. Vos clientes s’y prennent en photo, et votre logo est sur l’image.","A large lit mirror that carries the name of your salon. Your clients take their picture in it, and your logo is in the shot.","Verre argenté 5 mm, bord poli
+Votre logo sablé dans le verre
+Bandeau LED, transformateur caché","5 mm silvered glass, polished edge
+Your logo sandblasted into the glass
+LED strip, hidden power supply",10,20,yes,yes,no,yes,"salon-de-coiffure, commerces"
+miroir-visage-led,miroirs,Profil,Miroir visage rétroéclairé,Backlit face mirror,,,"Un visage de profil découpé dans le verre, dessiné par la lumière. Pour un salon de beauté ou une chambre.",A face in profile cut from the glass and drawn by the light. For a beauty salon or a bedroom.,"Verre argenté 5 mm, découpé à la forme, bord poli
+Bandeau LED, transformateur caché","5 mm silvered glass, cut to shape, polished edge
+LED strip, hidden power supply",10,20,yes,yes,yes,yes,"salon-de-coiffure, chambre, commerces"
+miroir-ourson-led,miroirs,Ourson,Miroir ourson rétroéclairé,Backlit teddy bear mirror,,,"Un grand ourson lumineux où l’enfant se voit de la tête aux pieds. Le soir, il sert de veilleuse.",A large glowing bear where a child sees themselves from head to toe. In the evening it doubles as a night light.,"Verre argenté 5 mm, découpé à la forme, bord poli
+Bandeau LED, transformateur caché","5 mm silvered glass, cut to shape, polished edge
+LED strip, hidden power supply",10,20,yes,yes,yes,yes,"chambre, commerces"
+miroir-panda-led,miroirs,Panda,Miroir panda rétroéclairé,Backlit panda mirror,,,Une tête ronde et deux petites oreilles au-dessus du lavabo. Se brosser les dents devient plus facile.,A round head and two small ears above the basin. Brushing teeth gets easier.,"Verre argenté 5 mm, découpé à la forme, bord poli
+Bandeau LED, transformateur caché","5 mm silvered glass, cut to shape, polished edge
+LED strip, hidden power supply",10,20,yes,yes,no,yes,"salle-de-bain, chambre"
+miroir-sonboula,miroirs,Sonboula,Grand miroir de forme libre,Tall free-form mirror,,,"Un grand miroir aux courbes longues, comme un épi dans le vent. Sans cadre, posé contre le mur ou fixé.","A tall mirror with long curves, like an ear of wheat in the wind. Frameless, leaning on the wall or fixed.","Verre argenté 5 mm, bord poli","5 mm silvered glass, polished edge",10,20,yes,yes,yes,yes,"entree, salon, chambre"
+miroir-grande-arche,miroirs,Palais,Très grand miroir arche,Extra-large arch mirror,,,"Une arche à la taille d’une porte. Posée au sol, elle double la lumière d’un salon.","An arch the size of a doorway. Standing on the floor, it doubles the light of a living room.","Verre argenté 5 mm, bord poli","5 mm silvered glass, polished edge",10,20,yes,yes,no,yes,"salon, entree, commerces"
+miroir-duo-facettes,miroirs,Facettes,Deux miroirs à pans coupés,Two faceted mirrors,,,"Deux formes taillées comme des pierres, presque bord à bord. Au-dessus d’un canapé, elles se passent de tableau.","Two shapes cut like stones, almost edge to edge. Above a sofa, they need no painting.","Verre argenté 5 mm, bord poli
+Bande de 1 cm : dorée, argentée ou noire","5 mm silvered glass, polished edge
+1 cm strip: gold, silver or black",10,20,yes,yes,no,yes,"salon, entree"

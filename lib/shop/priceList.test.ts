@@ -4,7 +4,7 @@ import { START, addItem, choose, findSpot, itemsOf, madeCode, offered, panelForT
 import { layout } from "@/lib/boiserie/layout";
 import { DEFAULT_SPEC } from "@/lib/mirror";
 import { packOf } from "./packs";
-import { cladPrice, drawerPrice, glassPrice, mirrorEstimate, mirrorPrice, nichePrice, priceFor, wallPrice } from "./pricing";
+import { bouclePrice, cladPrice, drawerPrice, glassPrice, mirrorEstimate, mirrorPrice, nichePrice, priceFor, wallPrice } from "./pricing";
 import { SEED_PRODUCTS } from "./seed";
 
 const go = (patch: Partial<Wall>, from: Wall = START) => choose(from, patch).wall;
@@ -17,6 +17,16 @@ describe("the owner's price list", () => {
     const spec = { ...DEFAULT_SPEC, width: 100, height: 150, shape: "organic" as const, frame: "brass" as const, led: "none" as const };
     expect(mirrorEstimate(spec)).toMatchObject({ price: 750, low: 750, high: 750 });
     expect(mirrorEstimate({ ...spec, frame: "silver", led: "back" }).price).toBe(980); // 975, to the nearest 10
+  });
+  it("prices a salon mirror with its logo and a bouclé mirror as he wrote them", () => {
+    const price = (slug: string, variant: string, choices: Record<string, string>) => priceFor({ from: "product", product: SEED_PRODUCTS.find((p) => p.slug === slug)!, variant, choices }).unit;
+    // his example: 1,60 m × 0,70 m × 650 DH + 300 DH for the logo + 200 DH for the outline = 1 228 DH, to the nearest 10
+    expect(price("miroir-logo-capsule", "70x160", { light: "warm" })).toBe(1230);
+    expect(price("miroir-salon-logo", "70x160", { light: "warm", outline: "yes" })).toBe(1230);
+    expect(price("miroir-salon-logo", "70x160", { light: "warm", outline: "no" })).toBe(1030);
+    // 1 000 DH the m², 1 150 with its light, and at least 1 m²
+    expect([bouclePrice(100, 200), bouclePrice(100, 200, true), bouclePrice(60, 160)]).toEqual([2000, 2300, 1000]);
+    expect(price("miroir-boucle-vague", "80x180-led", { fabric: "rose" })).toBe(1660);
   });
   it("prices a clad wall by its width, work included", () => {
     expect([80, 149, 150].map((w) => cladPrice(w, 280))).toEqual([1350, 1350, 1350]);

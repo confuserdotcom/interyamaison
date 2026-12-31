@@ -12,6 +12,7 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
 import { SETS } from "./mirror-sets.mjs";
+import { BOUCLE, SHAPES } from "./mirror-shapes.mjs";
 
 const run = promisify(execFile);
 const [work, stage, ...only] = process.argv.slice(2);
@@ -68,6 +69,14 @@ for (const [slug, m] of Object.entries(SETS)) LIST[slug] = {
 // the sets that came first get the same second room and LED view
 for (const [slug, second] of [["miroir-duo", "a bathroom above a double basin"], ["miroir-trio", "a dining room above a walnut sideboard"], ["miroir-vagues-jumelles", "an entrance hall above a console"]]) Object.assign(LIST[slug], { second, set: true, lit: true });
 
+// The owner asked for some pictures a client could have taken (2026-12-30): one snapshot per piece, in an ordinary home. It
+// is still a generated picture and says so on the site; it is never presented as a client's photo.
+const PHONE = "It must look like a quick snapshot taken by hand with an iPhone by an ordinary person, not by a photographer: held a little tilted and not quite centred, slightly wide lens, deep focus, plain mixed indoor light, mild noise in the shadows, highlights a little blown, nothing styled, a few everyday things left where they were. No phone, no person and no reflection of the photographer anywhere. No text except what the product itself carries, no watermark. Portrait 4:5, 1120 x 1400 px";
+for (const [slug, m] of Object.entries(SHAPES)) LIST[slug] = {
+  style: m.style, whole: `${m.whole}. ${REAL}`, close: `close up on ${m.close}`, phone: m.phone, light: m.light, one: !m.edged, set: m.edged, fabric: m.fabric, lit: m.fabric || m.led,
+  part: m.fabric ? "the bouclé fabric of the frame" : "the thin frame of both mirrors", colours: ["", m.fabric ? BOUCLE : m.edged ? FRAMES : {}],
+};
+
 /** one picture: Codex is given the pictures in order and writes out.png in a folder of its own */
 async function make(name, images, ask) {
   const file = join(out, `${name}.png`);
@@ -88,7 +97,7 @@ async function make(name, images, ask) {
   } catch (e) {
     const why = `${e.message}${e.stdout ?? ""}${e.stderr ?? ""}`;
     // out of ChatGPT quota: every other try would fail too, and count
-    if (/usage[ _]limit|limit has been reached/i.test(why)) { jobs.length = 0; console.log("LIMIT", name, /resets_at\D+(\d+)/.exec(why)?.[1] ?? ""); } else console.log("FAILED", name, String(e.message).slice(-300));
+    if (/usage[ _]limit|limit has been reached|out of credits/i.test(why)) { jobs.length = 0; console.log("LIMIT", name, /resets_at\D+(\d+)/.exec(why)?.[1] ?? ""); } else console.log("FAILED", name, String(e.message).slice(-300));
   }
 }
 
@@ -99,13 +108,14 @@ for (const [slug, p] of picked) {
   if (stage === "whole") jobs.push([slug, [...p.style.map(shop), join(dir, "shapes", `${slug}.jpg`)], `Images 1 and 2 are pictures of our shop: match their photographic look, light, colour grading and kind of home, not their products. Image 3 is only a drawing: take from it the product's exact shape and proportions, not its flat look. Subject, seen from the front: ${p.whole}. A ${LOOK}.`]);
   if (stage !== "rest" || !existsSync(front(slug))) continue;
   const from = `Image 1 is our finished front view of a product. Make another photograph of the very same product in the very same room: same shape, size, material, colour, objects and light.`;
-  jobs.push([`${slug}-cote`, [front(slug)], `${from} This one is taken ${p.side}. A ${LOOK}.`]);
+  if (p.phone) jobs.push([`${slug}-photo`, [front(slug)], `Image 1 is our finished front view of a product. Show the very same product (same shape, size, material, colour${p.light ? ", light and logo if it has one" : ""}) after delivery, in another place: ${p.phone}. ${PHONE}.`]);
+  if (!p.phone) jobs.push([`${slug}-cote`, [front(slug)], `${from} This one is taken ${p.side}. A ${LOOK}.`]);
   jobs.push([`${slug}-detail`, [front(slug)], `${from} This one is a ${p.close}, with a shallow depth of field. A ${LOOK}.`]);
   for (const [id, words] of Object.entries(p.colours?.[1] ?? {})) jobs.push([`${slug}-${id}`, [front(slug)], `Edit image 1: change only the colour of ${p.part} to ${words}. ${same}`]);
   if (p.second) jobs.push([`${slug}-piece`, [front(slug)], `Image 1 is our finished front view of a product: a set of mirrors. Photograph the very same set (same number, same shapes, same sizes, same gaps, same edge${p.light ? ", same light behind" : ""}) hung in another home: ${p.second}. ${REAL}. A ${LOOK}.`]);
-  if (p.light) jobs.push([`${slug}-neutral`, [front(slug)], `Edit image 1: change only the colour of the LED light behind the mirrors, from warm white to a clean neutral white (4000 K). ${same}`]);
+  if (p.light) jobs.push([`${slug}-neutral`, [front(slug)], `Edit image 1: change only the colour of the LED light behind the ${p.one ? "mirror" : "mirrors"}, from warm white to a clean neutral white (4000 K). ${same}`]);
   // the same piece with its LED on
-  if (p.lit) jobs.push([`${slug}-led`, [front(slug)], `Edit image 1: ${p.set ? GLOW : "a warm LED strip hidden along the inside of the niche is now switched on and lights every compartment with a soft even glow"}. ${same}`]);
+  if (p.lit) jobs.push([`${slug}-led`, [front(slug)], `Edit image 1: ${p.set ? GLOW : p.one ? `a warm white LED strip hidden behind the ${p.fabric ? "padded frame" : "glass"} now makes a soft even halo on the wall all around it` : "a warm LED strip hidden along the inside of the niche is now switched on and lights every compartment with a soft even glow"}. ${same}`]);
 }
 if (stage === "save") {
   for (const f of readdirSync(out).filter((x) => x.endsWith(".png"))) {

@@ -12,7 +12,7 @@ import { MIRROR_MIN_M2, cladPrice, tens, wallPrice } from "./wallPrice";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
 
 export { DEFAULT_RATES, type Rates } from "./rates";
-export { MIRROR_MIN_M2, type WallLine, type WallPrice, cladPrice, drawerPrice, glassPrice, mirrorPrice, nichePrice, wallPrice } from "./wallPrice";
+export { BOUCLE_M2, LOGO, MIRROR_MIN_M2, SANDBLAST, bouclePrice, type WallLine, type WallPrice, cladPrice, drawerPrice, glassPrice, mirrorPrice, nichePrice, wallPrice } from "./wallPrice";
 
 /** prices end in 0 or 90, like a shop's */
 export const roundPrice = (n: number) => {

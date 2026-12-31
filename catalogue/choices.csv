@@ -76,6 +76,8 @@ miroir-nuage-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-nuage-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
 miroir-salon-logo,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
 miroir-salon-logo,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-salon-logo,Contour sablé,Sandblasted outline,Sans contour,Without,0,,outline,no
+miroir-salon-logo,Contour sablé,Sandblasted outline,Avec contour lumineux,With a glowing outline,200,,outline,yes
 mur-tv-complet,Teinte du bois,Wood tone,Chêne,Oak,0,#c9a77c,wood,oak
 mur-tv-complet,Teinte du bois,Wood tone,Noyer,Walnut,0,#7a5238,wood,walnut
 mur-tv-complet,Teinte du bois,Wood tone,Noir,Black,0,#2b2420,wood,black
@@ -155,3 +157,35 @@ miroir-quatuor-rosace,LED,LED,Avec LED,With LED,600,,led,yes
 miroir-quatuor-rosace,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
 miroir-quatuor-rosace,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
 miroir-quatuor-rosace,Contour,Edge,Noir,Black,0,#2b2420,strip,black
+miroir-boucle-vague,Couleur du tissu,Fabric colour,Blanc cassé,Off-white,0,#ece4d4,fabric,cream
+miroir-boucle-vague,Couleur du tissu,Fabric colour,Rose,Pink,0,#e5b8bb,fabric,rose
+miroir-boucle-vague,Couleur du tissu,Fabric colour,Noir,Black,0,#2a2726,fabric,black
+miroir-boucle-vague,Couleur du tissu,Fabric colour,Marron,Brown,0,#6b4a35,fabric,brown
+miroir-boucle-vague,Couleur du tissu,Fabric colour,Blanc,White,0,#fbfaf7,fabric,white
+miroir-boucle-galet,Couleur du tissu,Fabric colour,Blanc cassé,Off-white,0,#ece4d4,fabric,cream
+miroir-boucle-galet,Couleur du tissu,Fabric colour,Rose,Pink,0,#e5b8bb,fabric,rose
+miroir-boucle-galet,Couleur du tissu,Fabric colour,Noir,Black,0,#2a2726,fabric,black
+miroir-boucle-galet,Couleur du tissu,Fabric colour,Marron,Brown,0,#6b4a35,fabric,brown
+miroir-boucle-galet,Couleur du tissu,Fabric colour,Blanc,White,0,#fbfaf7,fabric,white
+miroir-boucle-rectangle,Couleur du tissu,Fabric colour,Blanc cassé,Off-white,0,#ece4d4,fabric,cream
+miroir-boucle-rectangle,Couleur du tissu,Fabric colour,Rose,Pink,0,#e5b8bb,fabric,rose
+miroir-boucle-rectangle,Couleur du tissu,Fabric colour,Noir,Black,0,#2a2726,fabric,black
+miroir-boucle-rectangle,Couleur du tissu,Fabric colour,Marron,Brown,0,#6b4a35,fabric,brown
+miroir-boucle-rectangle,Couleur du tissu,Fabric colour,Blanc,White,0,#fbfaf7,fabric,white
+miroir-logo-capsule,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-logo-capsule,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-logo-rectangle,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-logo-rectangle,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-logo-rectangle,Contour sablé,Sandblasted outline,Sans contour,Without,0,,outline,no
+miroir-logo-rectangle,Contour sablé,Sandblasted outline,Avec contour lumineux,With a glowing outline,200,,outline,yes
+miroir-visage-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-visage-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-ourson-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-ourson-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-panda-led,Lumière,Light,Blanc chaud,Warm white,0,#ffd49a,light,warm
+miroir-panda-led,Lumière,Light,Blanc neutre,Neutral white,0,#fff0dc,light,neutral
+miroir-duo-facettes,LED,LED,Sans LED,Without LED,0,,led,no
+miroir-duo-facettes,LED,LED,Avec LED,With LED,300,,led,yes
+miroir-duo-facettes,Contour,Edge,Doré,Gold,0,#a8865a,strip,brass
+miroir-duo-facettes,Contour,Edge,Argenté,Silver,0,#c3c7cb,strip,silver
+miroir-duo-facettes,Contour,Edge,Noir,Black,0,#2b2420,strip,black

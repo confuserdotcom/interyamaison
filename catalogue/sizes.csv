@@ -64,8 +64,8 @@ miroir-goutte-led,50 × 80 cm,50 × 80 cm,650,50 × 80 cm,50 × 80 cm,50x80
 miroir-goutte-led,60 × 95 cm,60 × 95 cm,650,60 × 95 cm,60 × 95 cm,60x95
 miroir-nuage-led,90 × 60 cm,90 × 60 cm,650,90 × 60 cm,90 × 60 cm,90x60
 miroir-nuage-led,120 × 80 cm,120 × 80 cm,650,120 × 80 cm,120 × 80 cm,120x80
-miroir-salon-logo,70 × 160 cm,70 × 160 cm,0,70 × 160 cm,70 × 160 cm,70x160
-miroir-salon-logo,80 × 180 cm,80 × 180 cm,0,80 × 180 cm,80 × 180 cm,80x180
+miroir-salon-logo,70 × 160 cm,70 × 160 cm,1030,70 × 160 cm,70 × 160 cm,70x160
+miroir-salon-logo,80 × 180 cm,80 × 180 cm,1240,80 × 180 cm,80 × 180 cm,80x180
 mur-tv-complet,TV 43″ (135 cm),43″ TV (135 cm),2650,TV 43″ (135 cm),43″ TV (135 cm),135
 mur-tv-complet,TV 55″ (160 cm),55″ TV (160 cm),2750,TV 55″ (160 cm),55″ TV (160 cm),160
 mur-tv-complet,TV 65″ (180 cm),65″ TV (180 cm),2750,TV 65″ (180 cm),65″ TV (180 cm),180
@@ -112,3 +112,35 @@ miroir-trio-capsules,3 × (30 × 120 cm),3 × (30 × 120 cm),1500,3 × (30 × 12
 miroir-trio-capsules,3 × (40 × 150 cm),3 × (40 × 150 cm),1500,3 × (40 × 150 cm),3 × (40 × 150 cm),3x40x150
 miroir-quatuor-rosace,Ø 120 cm (4 miroirs),Ø 120 cm (4 mirrors),2000,Ø 120 cm (4 miroirs),Ø 120 cm (4 mirrors),120
 miroir-quatuor-rosace,Ø 160 cm (4 miroirs),Ø 160 cm (4 mirrors),2000,Ø 160 cm (4 miroirs),Ø 160 cm (4 mirrors),160
+miroir-boucle-vague,60 × 160 cm,60 × 160 cm,1000,60 × 160 cm,60 × 160 cm,60x160
+miroir-boucle-vague,80 × 180 cm,80 × 180 cm,1440,80 × 180 cm,80 × 180 cm,80x180
+miroir-boucle-vague,"60 × 160 cm, avec LED","60 × 160 cm, with LED",1150,"60 × 160 cm, avec LED","60 × 160 cm, with LED",60x160-led
+miroir-boucle-vague,"80 × 180 cm, avec LED","80 × 180 cm, with LED",1660,"80 × 180 cm, avec LED","80 × 180 cm, with LED",80x180-led
+miroir-boucle-galet,60 × 160 cm,60 × 160 cm,1000,60 × 160 cm,60 × 160 cm,60x160
+miroir-boucle-galet,80 × 180 cm,80 × 180 cm,1440,80 × 180 cm,80 × 180 cm,80x180
+miroir-boucle-galet,"60 × 160 cm, avec LED","60 × 160 cm, with LED",1150,"60 × 160 cm, avec LED","60 × 160 cm, with LED",60x160-led
+miroir-boucle-galet,"80 × 180 cm, avec LED","80 × 180 cm, with LED",1660,"80 × 180 cm, avec LED","80 × 180 cm, with LED",80x180-led
+miroir-boucle-rectangle,60 × 160 cm,60 × 160 cm,1000,60 × 160 cm,60 × 160 cm,60x160
+miroir-boucle-rectangle,80 × 180 cm,80 × 180 cm,1440,80 × 180 cm,80 × 180 cm,80x180
+miroir-boucle-rectangle,"60 × 160 cm, avec LED","60 × 160 cm, with LED",1150,"60 × 160 cm, avec LED","60 × 160 cm, with LED",60x160-led
+miroir-boucle-rectangle,"80 × 180 cm, avec LED","80 × 180 cm, with LED",1660,"80 × 180 cm, avec LED","80 × 180 cm, with LED",80x180-led
+miroir-logo-capsule,70 × 160 cm,70 × 160 cm,1230,70 × 160 cm,70 × 160 cm,70x160
+miroir-logo-capsule,80 × 180 cm,80 × 180 cm,1440,80 × 180 cm,80 × 180 cm,80x180
+miroir-logo-rectangle,80 × 160 cm,80 × 160 cm,1130,80 × 160 cm,80 × 160 cm,80x160
+miroir-logo-rectangle,90 × 180 cm,90 × 180 cm,1350,90 × 180 cm,90 × 180 cm,90x180
+miroir-visage-led,60 × 130 cm,60 × 130 cm,650,60 × 130 cm,60 × 130 cm,60x130
+miroir-visage-led,75 × 160 cm,75 × 160 cm,780,75 × 160 cm,75 × 160 cm,75x160
+miroir-ourson-led,70 × 125 cm,70 × 125 cm,650,70 × 125 cm,70 × 125 cm,70x125
+miroir-ourson-led,90 × 160 cm,90 × 160 cm,940,90 × 160 cm,90 × 160 cm,90x160
+miroir-panda-led,80 × 76 cm,80 × 76 cm,650,80 × 76 cm,80 × 76 cm,80x76
+miroir-panda-led,100 × 95 cm,100 × 95 cm,650,100 × 95 cm,100 × 95 cm,100x95
+miroir-sonboula,60 × 150 cm,60 × 150 cm,500,60 × 150 cm,60 × 150 cm,60x150
+miroir-sonboula,80 × 180 cm,80 × 180 cm,720,80 × 180 cm,80 × 180 cm,80x180
+miroir-sonboula,"60 × 150 cm, avec LED","60 × 150 cm, with LED",650,"60 × 150 cm, avec LED","60 × 150 cm, with LED",60x150-led
+miroir-sonboula,"80 × 180 cm, avec LED","80 × 180 cm, with LED",940,"80 × 180 cm, avec LED","80 × 180 cm, with LED",80x180-led
+miroir-grande-arche,90 × 180 cm,90 × 180 cm,810,90 × 180 cm,90 × 180 cm,90x180
+miroir-grande-arche,110 × 200 cm,110 × 200 cm,1100,110 × 200 cm,110 × 200 cm,110x200
+miroir-grande-arche,"90 × 180 cm, avec LED","90 × 180 cm, with LED",1050,"90 × 180 cm, avec LED","90 × 180 cm, with LED",90x180-led
+miroir-grande-arche,"110 × 200 cm, avec LED","110 × 200 cm, with LED",1430,"110 × 200 cm, avec LED","110 × 200 cm, with LED",110x200-led
+miroir-duo-facettes,75 × 105 + 60 × 80 cm,75 × 105 + 60 × 80 cm,1000,75 × 105 + 60 × 80 cm,75 × 105 + 60 × 80 cm,75x105-60x80
+miroir-duo-facettes,95 × 130 + 75 × 100 cm,95 × 130 + 75 × 100 cm,1120,95 × 130 + 75 × 100 cm,95 × 130 + 75 × 100 cm,95x130-75x100
