@@ -105,6 +105,12 @@ html.js [data-reveal="clip"] { clip-path: inset(0 0 100% 0); transition: clip-pa
 html.js [data-reveal="clip"].is-in { clip-path: inset(0); }
 html.js [data-reveal="clip"] img { transform: scale(1.08); transition: transform 1.6s var(--ease-out-expo); }
 html.js [data-reveal="clip"].is-in img { transform: none; }
+/* Not on a phone's catalogue: Chrome repaints a wipe by hand on every frame, and with a card every few centimetres that was
+   nearly half the work of scrolling the list (2026-12-31, median of 5: 2,013 ms to 1,128). Each photo still fades in as it loads. */
+@media (hover: none), (pointer: coarse) {
+  html.js .cgrid [data-reveal="clip"] { clip-path: none; transition: none; }
+  html.js .cgrid [data-reveal="clip"] img { transform: none; }
+}
 
 .lede { font-size: clamp(1.0625rem, 1.3vw, 1.25rem); line-height: 1.5; color: var(--ink); max-width: 34em; }
 .tag { font: 500 0.75rem/1.4 var(--font-text), system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
