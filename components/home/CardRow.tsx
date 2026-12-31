@@ -13,6 +13,8 @@ const onMotion = (done: () => void) => {
 const SPEED = 28; // px per second
 /** after a visitor scrolls, swipes or clicks, the row waits this long before gliding again */
 const REST = 4000;
+/** the buttons under the row moved it: it rests, as after a swipe */
+const ROW_MOVED = "row-moved";
 
 /**
  * Cards in one row that scrolls sideways (CON-296): by finger, trackpad, the two buttons, or the
@@ -57,52 +59,47 @@ export function CardRow({ label, prev, next, pause, play, endless = false, child
     const el = row.current;
     if (!el || !loop) return;
     const b = busy.current;
-    let raf = 0, last = 0, x = el.scrollLeft;
-    const wrap = () => {
-      const h = half();
-      if (h <= 0) return;
-      if (el.scrollLeft >= h) el.scrollLeft -= h;
-    };
+    let raf = 0, last = 0, x = 0, h = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // While it glides, a frame only writes the new place: the place is counted here, never read back from the page.
+    // While it waits (off screen, paused, a hand on it) no frame runs at all; `wake` starts it again.
     const tick = (t: number) => {
-      const dt = last ? Math.min(t - last, 100) : 0;
+      raf = 0;
+      if (stopped || b.hover || b.focus || !b.seen || document.hidden) return;
+      if (t < b.until) { timer = setTimeout(wake, b.until - t); return; }
+      if (last) x += (SPEED * Math.min(t - last, 100)) / 1000;
       last = t;
-      const still = stopped || b.hover || b.focus || !b.seen || document.hidden || t < b.until;
-      if (still) x = el.scrollLeft;
-      else {
-        x += (SPEED * dt) / 1000;
-        el.scrollLeft = x;
-      }
-      wrap();
-      if (Math.abs(el.scrollLeft - x) > 2) x = el.scrollLeft;
+      if (h > 0 && x >= h) x -= h;
+      el.scrollLeft = x;
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    const rest = () => { b.until = performance.now() + REST; };
+    const wake = () => {
+      clearTimeout(timer);
+      if (raf) return;
+      last = 0; x = el.scrollLeft; h = half();
+      raf = requestAnimationFrame(tick);
+    };
+    // a hand, or the buttons, can go past the first copy too
+    const loopRound = () => { if (!raf) { const at = half(); if (at > 0 && el.scrollLeft >= at) el.scrollLeft -= at; } };
+    const rest = () => { b.until = performance.now() + REST; wake(); };
     const enter = (e: PointerEvent) => { if (e.pointerType === "mouse") b.hover = true; };
-    const leave = () => { b.hover = false; };
+    const leave = () => { b.hover = false; wake(); };
     const fin = () => { b.focus = true; };
-    const fout = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node)) b.focus = false; };
-    const seen = new IntersectionObserver(([e]) => { b.seen = e.isIntersecting; });
+    const fout = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node)) { b.focus = false; wake(); } };
+    const seen = new IntersectionObserver(([e]) => { b.seen = e.isIntersecting; wake(); });
     seen.observe(el);
-    el.addEventListener("pointerenter", enter);
-    el.addEventListener("pointerleave", leave);
-    el.addEventListener("pointerdown", rest);
-    el.addEventListener("wheel", rest, { passive: true });
-    el.addEventListener("touchstart", rest, { passive: true });
-    el.addEventListener("keydown", rest);
-    el.addEventListener("focusin", fin);
-    el.addEventListener("focusout", fout);
+    const size = new ResizeObserver(() => { h = half(); });
+    size.observe(el);
+    const on: [string, (e: never) => void][] = [["pointerenter", enter], ["pointerleave", leave], ["pointerdown", rest], ["wheel", rest], ["touchstart", rest], ["keydown", rest], ["focusin", fin], ["focusout", fout], ["scroll", loopRound], [ROW_MOVED, rest]];
+    for (const [name, f] of on) el.addEventListener(name, f as EventListener, { passive: true });
+    document.addEventListener("visibilitychange", wake);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(timer);
       seen.disconnect();
-      el.removeEventListener("pointerenter", enter);
-      el.removeEventListener("pointerleave", leave);
-      el.removeEventListener("pointerdown", rest);
-      el.removeEventListener("wheel", rest);
-      el.removeEventListener("touchstart", rest);
-      el.removeEventListener("keydown", rest);
-      el.removeEventListener("focusin", fin);
-      el.removeEventListener("focusout", fout);
+      size.disconnect();
+      for (const [name, f] of on) el.removeEventListener(name, f as EventListener);
+      document.removeEventListener("visibilitychange", wake);
     };
   }, [loop, stopped]);
 
@@ -110,7 +107,7 @@ export function CardRow({ label, prev, next, pause, play, endless = false, child
     const el = row.current;
     const card = el?.firstElementChild as HTMLElement | null;
     if (!el || !card) return;
-    busy.current.until = performance.now() + REST;
+    el.dispatchEvent(new Event(ROW_MOVED));
     const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
     // as many whole cards as fit, at least one
     const step = card.offsetWidth + gap;
