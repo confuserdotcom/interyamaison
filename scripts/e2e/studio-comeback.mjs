@@ -65,6 +65,13 @@ try {
   const got = Object.fromEntries(await Promise.all(["s", "w", "r", "l"].map(async (k) => [k, await param(k)])));
   check((await q("window.__same")) === 1 && Object.entries(got).every(([k, v]) => v === wanted.get(k)), `${tag} a product's 3D link opens that product (${asked.slice(18, 60)}: ${JSON.stringify(got)})`);
 
+  // a TV wall with five lights: its long list of lights must not widen the panel past the screen
+  await b.go(`${root}/fr/configurateur?type=wood&style=slats&wood=walnut&w=240&h=250&made=tv.salon.slats.veneer.walnut.standard.groove.niches_drawers.top_niches_under_edge_tv.1.55&r=living&led=1`);
+  check(await b.wait("!!document.querySelector('.studio-panel .opts .fold')", 15000), `${tag} a TV wall opens with its choices`);
+  await sleep(600);
+  const over = await q(`(()=>{const p=document.querySelector('.studio-panel').getBoundingClientRect();return [...document.querySelectorAll('.studio-panel .opts *')].filter((e)=>{const r=e.getBoundingClientRect();return r.width&&r.right>p.right+1&&!e.closest('.fold-v')}).map((e)=>e.className||e.tagName).slice(0,4)})()`);
+  check(over.length === 0, `${tag} none of its choices is cut by the edge of the screen ${over.join(", ")}`);
+
   // the language switch keeps the design (the original CON-125)
   await b.go(`${root}/fr/configurateur?v=2&type=neon&text=Bonjour`);
   await b.wait("new URLSearchParams(location.search).get('text') === 'Bonjour'", 8000);

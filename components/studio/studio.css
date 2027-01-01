@@ -140,7 +140,8 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 /* four names side by side need room: the icon goes above in the narrow column of a small laptop or a tablet */
 @media (max-width: 1360px) { .studio .tab { flex-direction: column; gap: 3px; min-height: 56px; padding: 6px 2px; font-size: 0.9375rem; } }
 /* a family of choices, then its drop-downs: closed, each row says what is chosen (CON-457) */
-.opts { display: grid; }
+/* held to the panel: a long list of lights ends in an ellipsis, it does not widen every line above it */
+.opts { display: grid; grid-template-columns: minmax(0, 1fr); }
 .opts > .tag { margin: 0; padding-bottom: 8px; }
 .fold { border-top: 1px solid var(--line); }
 .opts > .fold:last-child, .tab-panel > .fold:last-of-type { border-bottom: 1px solid var(--line); }
