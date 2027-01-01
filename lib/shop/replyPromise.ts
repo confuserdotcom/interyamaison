@@ -1,3 +1,4 @@
+import { oujdaTime } from "./oujdaTime";
 import type { Day } from "@/lib/admin/week";
 import type { Business } from "@/lib/business";
 import type { Locale } from "@/lib/site";
@@ -19,8 +20,6 @@ export const REPLY = {
   closed: ["01-01", "01-11", "05-01", "07-30", "08-14", "08-20", "08-21", "11-06", "11-18"] as string[],
 };
 
-export const TZ = "Africa/Casablanca";
-
 export type ReplyPromise =
   | { kind: "soon"; within: number }
   /** open now, but the reply lands after a break: by this time (rounded up to a quarter hour) */
@@ -39,11 +38,8 @@ const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:
 
 /** the wall clock in Oujda: its date, weekday and minute of the day */
 function localNow(now: Date) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-      .formatToParts(now).map((p) => [p.type, p.value]),
-  );
-  return { ymd: `${parts.year}-${parts.month}-${parts.day}`, day: SHORT_TO_DAY[parts.weekday], min: Number(parts.hour) * 60 + Number(parts.minute) };
+  const { ymd, weekday, min } = oujdaTime(now);
+  return { ymd, day: SHORT_TO_DAY[weekday], min };
 }
 
 /** the local date `n` days after `ymd`, and its weekday (calendar arithmetic, no clock involved) */

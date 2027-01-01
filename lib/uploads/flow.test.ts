@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "@/lib/shop/seed";
-import { type CartLine, priceLine } from "@/lib/shop/order";
+import { type CartLine } from "@/lib/shop/order";
+import { priceLine } from "@/lib/shop/priceLine";
 import { pieceFromQuery } from "@/lib/shop/pieces";
 import { priced } from "@/lib/shop/pricing";
 import { DEFAULT_SETTINGS } from "@/lib/shop/settings";

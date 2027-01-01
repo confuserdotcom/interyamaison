@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/intl";
 import Link from "@/components/site/Link";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
@@ -10,7 +11,7 @@ import { type Locale, SITE_URL } from "@/lib/site";
 import { Block, Cta, Head } from "./ContentPages";
 
 const date = (iso: string, lang: Locale) =>
-  new Intl.DateTimeFormat(lang === "fr" ? "fr-MA" : "en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
+  dateFormat(lang === "fr" ? "fr-MA" : "en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
 
 /** an article's picture: one of its room's own, not the one its card shows; else the workbench */
 const cover = (a: Article): Photo => (a.room ? roomPhotos[a.room][3] : undefined) ?? AMBIANCE.bench;

@@ -1,10 +1,11 @@
+import { numberFormat } from "@/lib/intl";
 import type { PushPayload } from "@/lib/integrations/push";
 
 export type Brief = { subject: string; user: string; role: "manager" | "staff"; visits: number; deliveries: number; unanswered: number; late: number; owed_c: number | null; reviews: number | null };
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-const dh = (c: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(c / 100)).replace(/ | /g, " ")} DH`;
+const dh = (c: number) => `${numberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(c / 100)).replace(/ | /g, " ")} DH`;
 
 export const newRequestPush = (r: { number: string; name: string; city: string | null }): PushPayload =>
   ({ title: `Nouvelle demande ${r.number}`, body: [first(r.name), r.city].filter(Boolean).join(", "), url: `/admin/requests/${r.number}`, tag: r.number });

@@ -517,22 +517,29 @@ export function offset(pts: Pt[], d: number): Pt[] {
  * (240 x 240 per ring, many rings per mirror), so the edges are laid out once
  * in a flat array, lengths are compared squared instead of through Math.hypot
  * (slow in V8), and the scan stops at the first edge close enough (CON-57).
+ * It also jumps: from an edge whose start is D away, nothing less than D - r
+ * further along the outline can be within r, so those edges are not looked at.
  */
 function closerThan(pts: Pt[], r: number): (p: Pt) => boolean {
-  const n = pts.length, e = new Float64Array(n * 5);
+  const n = pts.length, e = new Float64Array(n * 5), end = new Float64Array(n);
+  let run = 0;
   for (let i = 0; i < n; i++) {
     const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
-    const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
-    e.set([ax, ay, vx, vy, l2 ? 1 / l2 : 0], i * 5);
+    const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy, k = i * 5;
+    e[k] = ax; e[k + 1] = ay; e[k + 2] = vx; e[k + 3] = vy; e[k + 4] = l2 ? 1 / l2 : 0;
+    end[i] = run += Math.sqrt(l2);
   }
   const r2 = r * r;
   return ([x, y]) => {
     if (r <= 0) return false;
-    for (let k = 0; k < e.length; k += 5) {
-      const dx = x - e[k], dy = y - e[k + 1], vx = e[k + 2], vy = e[k + 3];
+    for (let i = 0; i < n; ) {
+      const k = i * 5, dx = x - e[k], dy = y - e[k + 1], vx = e[k + 2], vy = e[k + 3];
       const t = Math.max(0, Math.min(1, (dx * vx + dy * vy) * e[k + 4]));
       const ex = dx - t * vx, ey = dy - t * vy;
       if (ex * ex + ey * ey < r2) return true;
+      // the last place along the outline that is surely too far; the hair's width covers rounding
+      const clear = (i ? end[i - 1] : 0) + Math.sqrt(dx * dx + dy * dy) - r - 1e-9;
+      do i++; while (i < n && end[i] <= clear);
     }
     return false;
   };

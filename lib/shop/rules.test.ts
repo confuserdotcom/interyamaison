@@ -3,7 +3,8 @@ import { fromQuery } from "@/lib/mirror";
 import { type OptionRule, type Product } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
 import { LUNE } from "./testLune";
-import { type CartLine, priceLine } from "./order";
+import { type CartLine } from "./order";
+import { priceLine } from "./priceLine";
 import { priceFor, priced, studioChoices, studioQuery } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
 import {

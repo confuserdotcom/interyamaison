@@ -91,6 +91,8 @@ const GREEN: Record<PlantKind, [string, string]> = {
 function stem(tip: THREE.Vector3, soil: number, radius: number) {
   const mid = new THREE.Vector3(tip.x * 0.35, soil + (tip.y - soil) * 0.75, tip.z * 0.35);
   const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, soil - 0.01, 0), mid, tip);
+  // the stem is measured in 40 steps, not 200: the same curve to a hundredth of a millimetre
+  curve.arcLengthDivisions = 40;
   return new THREE.TubeGeometry(curve, 10, radius, 5, false);
 }
 

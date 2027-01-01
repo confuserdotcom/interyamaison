@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/intl";
 import { notFound } from "next/navigation";
 import { TZ } from "@/lib/admin/time";
 import { whatsappLink } from "@/lib/business";
@@ -40,9 +41,9 @@ type View = {
 };
 
 const day = (lang: string, iso: string) =>
-  new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric", timeZone: TZ }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso));
+  dateFormat(lang, { day: "numeric", month: "long", year: "numeric", timeZone: TZ }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso));
 const short = (lang: string, iso: string) =>
-  new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso));
+  dateFormat(lang, { day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso));
 
 /** the client's private page: where their mirror stands, the quote, what is paid */
 export default async function TrackPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ ok?: string }> }) {

@@ -1,4 +1,5 @@
 "use client";
+import { dateFormat } from "@/lib/intl";
 import "@/app/track-steps.css";
 import { Btn } from "@/components/site/Btn";
 import { useSyncExternalStore } from "react";
@@ -31,7 +32,7 @@ export type OrderView = { ref: string; lines: CartLine[]; totals: Totals; paymen
 /** where the atelier order behind a converted web order stands (CON-220) */
 export type Progress = ReturnType<typeof atelierProgress>;
 
-const shortDay = (lang: Locale, iso: string) => new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso));
+const shortDay = (lang: Locale, iso: string) => dateFormat(lang, { day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso));
 
 const noSub = () => () => {};
 const readSnap = () => { try { return sessionStorage.getItem(SNAPSHOT); } catch { return null; } };

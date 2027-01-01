@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/intl";
 import { valueLabel } from "@/lib/dashboard/report";
 import { formatMAD } from "@/lib/money";
 import { ORDER_STATUS, type OrderStatus } from "@/lib/quotes/labels";
@@ -21,8 +22,8 @@ export type Due = {
 export type Mail = { subject: string; text: string };
 
 const TZ = "Africa/Casablanca";
-const when = (iso: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-const date = (d: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(`${d}T00:00:00Z`));
+const when = (iso: string) => dateFormat("fr-FR", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const date = (d: string) => dateFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(`${d}T00:00:00Z`));
 const s = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const source = (k: string) => (SOURCE as Record<string, string>)[k] ?? k;
 const status = (k: string) => ORDER_STATUS[k as OrderStatus] ?? k;

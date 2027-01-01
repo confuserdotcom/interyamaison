@@ -2,7 +2,8 @@ import { z } from "zod";
 import { fr } from "@/lib/admin/i18n/core";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
 import { RATE_FIELDS } from "@/lib/shop/rateEdit";
-import { mergeDeep, parseRates } from "@/lib/shop/settings";
+import { mergeDeep } from "@/lib/shop/settings";
+import { parseRates } from "@/lib/shop/parseRates";
 import type { Ctx, Outcome } from "../types";
 
 /**

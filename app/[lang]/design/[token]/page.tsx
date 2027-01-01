@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/components/shop/Shell";
-import { parseDocument, toAddress } from "@/lib/design/document";
+import { toAddress } from "@/lib/design/document";
+import { parseDocument } from "@/lib/design/parseDocument";
 import { TOKEN_RE } from "@/lib/design/share";
 import { supabasePublic } from "@/lib/supabase/public";
 import { OpenSaved } from "./OpenSaved";

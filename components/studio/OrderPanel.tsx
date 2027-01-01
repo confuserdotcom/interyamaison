@@ -25,7 +25,8 @@ import { mad } from "@/lib/shop/money";
 import { type PieceSpec, pieceToQuery } from "@/lib/shop/pieces";
 import { type Quote, type Rates, priceFor } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
-import { usePriceCount } from "@/components/motion/usePriceCount";
+import { CountingPrice } from "@/components/shop/CountingPrice";
+import { decimal } from "@/lib/decimal";
 import { Btn } from "@/components/site/Btn";
 import { Toggle } from "./controls";
 import { PL } from "./studioCopy";
@@ -84,11 +85,9 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const onAsk = lines.some((l) => l.quote.unit === 0);
   const orderWord = onAsk ? t.config.cta : many ? pl.many.order : sc.order;
   const approx = shown.estimate ? "≈ " : "";
-  const shownPrice = usePriceCount(shown.price);
   const pieceTitle = sc.types[kind];
 
   const { glassArea, weightKg, totalKg } = measure(spec);
-  const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
 
   const mirrorRows = (m: MirrorSpec): [string, string][] => [
     [s.room, s.rooms[m.room]],
@@ -236,9 +235,9 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
           </dl>
           {!piece && (
             <dl className="sheet-figures">
-              <div><dt>{s.area}</dt><dd>{nf.format(glassArea)} m²</dd></div>
-              <div><dt>{spec.qty > 1 ? s.weightEach : s.weight}</dt><dd>≈ {nf.format(weightKg)} kg</dd></div>
-              {spec.qty > 1 && <div><dt>{s.weightAll}</dt><dd>≈ {nf.format(totalKg)} kg</dd></div>}
+              <div><dt>{s.area}</dt><dd>{decimal(glassArea, lang, 1)} m²</dd></div>
+              <div><dt>{spec.qty > 1 ? s.weightEach : s.weight}</dt><dd>≈ {decimal(weightKg, lang, 1)} kg</dd></div>
+              {spec.qty > 1 && <div><dt>{s.weightAll}</dt><dd>≈ {decimal(totalKg, lang, 1)} kg</dd></div>}
             </dl>
           )}
           </div>
@@ -247,7 +246,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <div className="studio-price">
           <p className="tag">{many ? pl.many.total(lines.length) : quote.estimate ? sc.estimate : sc.catalogPrice}</p>
           <p className="studio-amount-wrap" aria-live="polite" data-price={shown.price}>
-            <Price className="studio-amount" unit={onAsk ? 0 : shown.price} was={was} approx={shown.low !== shown.high} shown={onAsk ? 0 : shownPrice} lang={lang} />
+            <CountingPrice className="studio-amount" unit={onAsk ? 0 : shown.price} was={was} approx={shown.low !== shown.high} to={shown.price} lang={lang} />
           </p>
           {many && (
             <dl className="onwall-lines" aria-label={pl.many.each}>

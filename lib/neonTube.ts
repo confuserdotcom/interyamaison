@@ -28,6 +28,8 @@ export function tubeGeometry(paths: P2[][], map: PicToSign, r: number): THREE.Bu
   // the tube's back lies on the plate (z = 0)
   const at = ([x, y]: P2) => new THREE.Vector3((x / pw - 0.5) * w, (0.5 - y / ph) * h, r);
   const parts: THREE.BufferGeometry[] = [];
+  // every open end wears the same bead: made once, copied into place
+  const bead = new THREE.SphereGeometry(r, SIDES, 4);
   for (const p of paths) {
     if (p.length < 2) continue;
     const a = p[0], b = p.at(-1)!;
@@ -36,7 +38,7 @@ export function tubeGeometry(paths: P2[][], map: PicToSign, r: number): THREE.Bu
     const curve = new THREE.CatmullRomCurve3(pts, closed, "centripetal");
     const segments = Math.max(2, Math.ceil(curve.getLength() / STEP));
     parts.push(new THREE.TubeGeometry(curve, segments, r, SIDES, closed));
-    if (!closed) for (const end of [pts[0], pts.at(-1)!]) parts.push(new THREE.SphereGeometry(r, SIDES, 4).translate(end.x, end.y, end.z));
+    if (!closed) for (const end of [pts[0], pts.at(-1)!]) parts.push(new THREE.BufferGeometry().copy(bead).translate(end.x, end.y, end.z));
   }
   if (!parts.length) {
     const g = new THREE.BufferGeometry();

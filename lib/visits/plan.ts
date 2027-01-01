@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/intl";
 import { fr } from "@/lib/admin/i18n/core";
 import type { AdminLang } from "@/lib/admin/lang";
 import { localToUtc } from "@/lib/admin/time";
@@ -126,8 +127,8 @@ export function addDays(day: string, n: number): string {
 export const weekDays = (monday: string) => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
 const locale = (lang: AdminLang) => (lang === "en" ? "en-GB" : "fr-FR");
-const dayFmt = (lang: AdminLang) => new Intl.DateTimeFormat(locale(lang), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const shortFmt = (lang: AdminLang) => new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "long", timeZone: "UTC" });
+const dayFmt = (lang: AdminLang) => dateFormat(locale(lang), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const shortFmt = (lang: AdminLang) => dateFormat(locale(lang), { day: "numeric", month: "long", timeZone: "UTC" });
 /** "lundi 16 novembre", "Monday 16 November" */
 export const dayName = (day: string, lang: AdminLang = "fr") => dayFmt(lang).format(new Date(`${day}T00:00:00Z`));
 /** "16 – 22 novembre" or "30 novembre – 6 décembre" (English: "16 – 22 November") */

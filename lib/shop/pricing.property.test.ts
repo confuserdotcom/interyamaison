@@ -8,7 +8,8 @@
 
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "./seed";
-import { type CartLine, priceLine, totals } from "./order";
+import { type CartLine, totals } from "./order";
+import { priceLine } from "./priceLine";
 import { MIRROR_MIN_M2, type Priced, priced, priceFor } from "./pricing";
 import { type Promotion, discountOn } from "./promotions";
 import { DEFAULT_SETTINGS } from "./settings";

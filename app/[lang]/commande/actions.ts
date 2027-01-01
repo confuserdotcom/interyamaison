@@ -4,9 +4,9 @@ import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { overLimit } from "@/lib/requests/rate";
 import { getCatalogue, getPromotions, getShopSettings } from "@/lib/shop/data";
-import {
-  type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals, wentUp,
-} from "@/lib/shop/order";
+import { type CartLine, type Totals, allowedPayments, orderMessage, orderRef, totals, wentUp } from "@/lib/shop/order";
+import { type Checkout, checkoutSchema } from "@/lib/shop/orderSchema";
+import { priceLine } from "@/lib/shop/priceLine";
 import { orderMoneyC } from "@/lib/shop/orderMoney";
 import { clientOrderEmail, orderEmail, storeOrder } from "@/lib/shop/storeOrder";
 import type { PaymentId } from "@/lib/shop/settings";

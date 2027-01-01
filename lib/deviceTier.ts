@@ -31,6 +31,9 @@ const WEAK = [
   /apple a(9|10|11|12)\b/i,
 ];
 
+/** No graphics card at work: the processor draws the 3D itself (a blocked driver, a remote desktop, CI). */
+export const drawnInSoftware = (gpu: string) => /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(gpu);
+
 /** Chips with power to spare on a desktop or laptop. */
 const STRONG = [/nvidia|geforce|rtx|quadro/i, /radeon (rx|pro)|radeon\(tm\) rx/i, /apple m\d/i];
 

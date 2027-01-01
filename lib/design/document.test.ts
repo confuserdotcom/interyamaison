@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DOC_VERSION, ROT_MAX, canHold, fromAddress, parseDocument, toAddress, type DesignDocument } from "./document";
+import { DOC_VERSION, ROT_MAX, canHold, fromAddress, toAddress, type DesignDocument } from "./document";
+import { parseDocument } from "./parseDocument";
 import { MAX_PIECES } from "@/lib/placement";
 import { MIRROR_LINKS, PIECE_LINKS } from "@/lib/linkFormat.fixtures";
 import { fromQuery, toQuery } from "@/lib/mirror";

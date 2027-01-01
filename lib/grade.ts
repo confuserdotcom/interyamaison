@@ -39,20 +39,24 @@ export function gradeAt(room: RoomId, evening: boolean): Grade {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** One colour, 0..1 per channel, through a grade. */
-export function gradeColor([r, g, b]: [number, number, number], { warmth, contrast, saturation, lift }: Grade): [number, number, number] {
+export function gradeColor([r, g, b]: [number, number, number], grade: Grade): [number, number, number] {
+  const out: [number, number, number] = [0, 0, 0];
+  gradeInto(out, 0, r, g, b, grade);
+  return out;
+}
+
+function gradeInto(out: number[] | Float32Array, at: number, r: number, g: number, b: number, { warmth, contrast, saturation, lift }: Grade) {
   // warmth: red up, blue down, by at most 6 %
-  let c: [number, number, number] = [r * (1 + 0.06 * warmth), g * (1 + 0.015 * warmth), b * (1 - 0.06 * warmth)];
+  const cr = r * (1 + 0.06 * warmth), cg = g * (1 + 0.015 * warmth), cb = b * (1 - 0.06 * warmth);
   // saturation around the colour's own luma
-  const y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  c = c.map((v) => y + (v - y) * saturation) as typeof c;
-  // a smooth S-curve that leaves 0, 0.5 and 1 where they are
-  c = c.map((v) => {
-    const x = clamp01(v);
-    const s = x * x * (3 - 2 * x);
-    return x + (s - x) * contrast;
-  }) as typeof c;
-  // lift: blacks up, white kept
-  return c.map((v) => clamp01(lift + v * (1 - lift))) as typeof c;
+  const y = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+  for (let k = 0; k < 3; k++) {
+    const v = y + ((k === 0 ? cr : k === 1 ? cg : cb) - y) * saturation;
+    // a smooth S-curve that leaves 0, 0.5 and 1 where they are
+    const x = clamp01(v), s = x * x * (3 - 2 * x);
+    // lift: blacks up, white kept
+    out[at + k] = clamp01(lift + (x + (s - x) * contrast) * (1 - lift));
+  }
 }
 
 /** RGBA floats for a `size`³ lookup table, red fastest, the layout postprocessing's LookupTexture reads. */
@@ -63,8 +67,8 @@ export function lutData(grade: Grade, size = 16): Float32Array {
     for (let g = 0; g < size; g++)
       for (let r = 0; r < size; r++) {
         const i = (r + g * size + b * size * size) * 4;
-        const [R, G, B] = gradeColor([r * s, g * s, b * s], grade);
-        data[i] = R; data[i + 1] = G; data[i + 2] = B; data[i + 3] = 1;
+        gradeInto(data, i, r * s, g * s, b * s, grade);
+        data[i + 3] = 1;
       }
   return data;
 }

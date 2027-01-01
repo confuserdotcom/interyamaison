@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RATES } from "./pricing";
-import { parseRates } from "./settings";
+import { parseRates } from "./parseRates";
 
 // the rates the owner types in Réglages boutique: a bad one is refused and named,
 // never saved and never swapped silently for a default test price (CON-77)

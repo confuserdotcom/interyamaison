@@ -12,6 +12,7 @@ import { lattice } from "@/lib/mashrabiya";
 import { readMade } from "@/lib/boiserie";
 import { Joinery } from "./Joinery";
 import { useReal } from "./materials";
+import { sharing } from "@/lib/sharedPictures";
 import { repeated, surface } from "./surfaces";
 
 
@@ -131,10 +132,9 @@ function useGrain(wood: Extract<PieceSpec, { kind: "wood" }>["wood"], per: [numb
     // a scan's grain runs up the picture (the frames turn it); the made grain runs across it
     const one = (t: THREE.Texture | undefined, turn: number) => {
       if (!t) return undefined;
-      const c = t.clone();
+      const c = sharing(t);
       c.wrapS = c.wrapT = THREE.RepeatWrapping;
       c.center.set(0.5, 0.5); c.rotation = turn; c.repeat.set(px, py);
-      c.needsUpdate = true;
       return c;
     };
     const turn = scan ? 0 : Math.PI / 2;

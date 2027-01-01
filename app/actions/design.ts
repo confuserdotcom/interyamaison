@@ -1,6 +1,6 @@
 "use server";
 import { headers } from "next/headers";
-import { parseDocument } from "@/lib/design/document";
+import { parseDocument } from "@/lib/design/parseDocument";
 import { TOKEN_RE } from "@/lib/design/share";
 import { clientIp, ipHash } from "@/lib/requests/submit";
 import { supabasePublic } from "@/lib/supabase/public";

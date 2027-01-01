@@ -3,8 +3,12 @@ import { useEffect, useRef, useState } from "react";
 
 export const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
+// asked once and kept: the answer stays up to date by itself, and asking anew costs a style pass
+let asked: { by: typeof window.matchMedia; mq: MediaQueryList } | null = null;
 export function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  if (asked?.by !== window.matchMedia) asked = { by: window.matchMedia, mq: window.matchMedia("(prefers-reduced-motion: reduce)") };
+  return asked.mq.matches;
 }
 
 /** rAF tween from → to. Calls onUpdate each frame; returns a cancel function. Reduced motion: target at once. */

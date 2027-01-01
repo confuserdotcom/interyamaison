@@ -14,61 +14,84 @@ export type P2 = [number, number];
 const DX = [0, 1, 1, 1, 0, -1, -1, -1];
 const DY = [-1, -1, 0, 1, 1, 1, 0, -1];
 
-// one buffer for every look round a pixel: thinning looks at every pixel many times, and must stay quick as the client types
-const RING = new Uint8Array(8);
-
-function ring(m: Uint8Array, w: number, h: number, x: number, y: number, r: Uint8Array | number[] = [0, 0, 0, 0, 0, 0, 0, 0]) {
-  for (let k = 0; k < 8; k++) {
-    const nx = x + DX[k], ny = y + DY[k];
-    r[k] = nx >= 0 && ny >= 0 && nx < w && ny < h ? m[ny * w + nx] : 0;
+/**
+ * What a pixel's 8 neighbours mean, worked out once for the 256 ways they can be lit (bit k is
+ * neighbour k above). DROP1 and DROP2: the pixel goes on Zhang-Suen's first or second pass. NODE:
+ * a line ends here, or lines meet.
+ */
+const DROP1 = 1, DROP2 = 2, NODE = 4;
+const KIND = new Uint8Array(256);
+for (let c = 0; c < 256; c++) {
+  const r = (k: number) => (c >> (k & 7)) & 1;
+  // runs: separate stretches of lit neighbours, 1 on a line's end or middle, 3 or more where lines meet
+  let n = 0, runs = 0;
+  for (let k = 0; k < 8; k++) { n += r(k); if (!r(k) && r(k + 1)) runs++; }
+  if (n >= 2 && n <= 6 && runs === 1) {
+    // P2·P4·P6 and P4·P6·P8 on the first pass; P2·P4·P8 and P2·P6·P8 on the second
+    if (!(r(0) & r(2) & r(4)) && !(r(2) & r(4) & r(6))) KIND[c] |= DROP1;
+    if (!(r(0) & r(2) & r(6)) && !(r(0) & r(4) & r(6))) KIND[c] |= DROP2;
   }
-  return r;
+  if (n === 1 || runs >= 3) KIND[c] |= NODE;
 }
 
-/** how many separate runs of lit neighbours: 1 on a line's end or middle, 3 or more where lines meet */
-const crossings = (r: ArrayLike<number>) => {
-  let a = 0;
-  for (let k = 0; k < 8; k++) if (!r[k] && r[(k + 1) % 8]) a++;
-  return a;
-};
+/** the mask with a dark border one pixel wide, so a look at a neighbour never has to ask where the picture ends */
+function bordered(m: Uint8Array, w: number, h: number) {
+  const W = w + 2, b = new Uint8Array(W * (h + 2));
+  for (let y = 0; y < h; y++) b.set(m.subarray(y * w, y * w + w), (y + 1) * W + 1);
+  return b;
+}
+/** the 8 neighbours of pixel i of a bordered mask, as one number */
+const around = (b: Uint8Array, i: number, W: number) =>
+  b[i - W] | (b[i - W + 1] << 1) | (b[i + 1] << 2) | (b[i + W + 1] << 3) | (b[i + W] << 4) | (b[i + W - 1] << 5) | (b[i - 1] << 6) | (b[i - W - 1] << 7);
 
-/** Zhang-Suen thinning: peels the strokes down to a line one pixel wide, keeping their shape and holes */
+/**
+ * Zhang-Suen thinning: peels the strokes down to a line one pixel wide, keeping their shape and holes.
+ * After the first two passes only the pixels beside one that just went can change their answer, so
+ * only those are looked at again: the sign is redrawn as the client types.
+ */
 export function thin(src: Uint8Array, w: number, h: number): Uint8Array {
-  const m = src.slice();
-  const drop: number[] = [];
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (let pass = 0; pass < 2; pass++) {
-      drop.length = 0;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        if (!m[y * w + x]) continue;
-        const r = ring(m, w, h, x, y, RING);
-        const n = r[0] + r[1] + r[2] + r[3] + r[4] + r[5] + r[6] + r[7];
-        if (n < 2 || n > 6 || crossings(r) !== 1) continue;
-        // P2·P4·P6 and P4·P6·P8 on the first pass; P2·P4·P8 and P2·P6·P8 on the second
-        if (pass === 0 ? r[0] * r[2] * r[4] || r[2] * r[4] * r[6] : r[0] * r[2] * r[6] || r[0] * r[4] * r[6]) continue;
-        drop.push(y * w + x);
-      }
-      for (const i of drop) m[i] = 0;
-      if (drop.length) changed = true;
+  const W = w + 2, b = bordered(src, w, h);
+  const step = [-W, -W + 1, 1, W + 1, W, W - 1, -1, -W - 1];
+  let look: number[] = [];
+  for (let i = W; i < b.length - W; i++) if (b[i] && around(b, i, W) !== 255) look.push(i);
+  const first = look;
+  /** the last pass that listed a pixel, so a list holds it once */
+  const listed = new Int32Array(b.length);
+  let before: number[] = [];
+  for (let pass = 0, quiet = 0; quiet < 2; pass++) {
+    // what this same kind of pass would see new: beside a pixel dropped by either of the last two passes
+    const bit = pass & 1 ? DROP2 : DROP1, drop: number[] = [];
+    for (const i of look) if (b[i] && KIND[around(b, i, W)] & bit) drop.push(i);
+    for (const i of drop) b[i] = 0;
+    quiet = drop.length ? 0 : quiet + 1;
+    look = pass === 0 ? first.slice() : [];
+    for (const list of [before, drop]) for (const i of list) for (const d of step) {
+      const j = i + d;
+      if (b[j] && listed[j] !== pass + 1) { listed[j] = pass + 1; look.push(j); }
     }
+    before = drop;
   }
-  return m;
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) out.set(b.subarray((y + 1) * W + 1, (y + 1) * W + 1 + w), y * w);
+  return out;
 }
 
 /** follows a one-pixel-wide line into polylines: one per stretch between ends and meeting points, one per closed loop */
 export function trace(m: Uint8Array, w: number, h: number): P2[][] {
   const lit = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] === 1;
-  const nodeAt = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (!lit(x, y)) continue;
-    const r = ring(m, w, h, x, y, RING);
-    const n = r[0] + r[1] + r[2] + r[3] + r[4] + r[5] + r[6] + r[7];
-    if (n === 1 || crossings(r) >= 3) nodeAt[y * w + x] = 1;
+  const nodeAt = new Uint8Array(w * h), b = bordered(m, w, h);
+  /** the line's pixels, in reading order: a few hundred out of a few hundred thousand */
+  const line: number[] = [];
+  for (let i = 0; i < m.length; i++) {
+    if (!m[i]) continue;
+    line.push(i);
+    const x = i % w, y = (i - x) / w;
+    if (KIND[around(b, (y + 1) * (w + 2) + x + 1, w + 2)] & NODE) nodeAt[i] = 1;
   }
   const seen = new Uint8Array(w * h);
-  const used = new Set<string>();
-  const edge = (a: number, b: number) => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  // the steps already walked, either way: a pixel and how far on the next one is (1, w - 1, w or w + 1)
+  const used = new Set<number>();
+  const edge = (p: number, q: number) => (p < q ? p * (w + 2) + q - p : q * (w + 2) + p - q);
   const paths: P2[][] = [];
   // the next pixel along: straight neighbours before diagonal ones, so a staircase is walked, not skipped
   const ORDER = [0, 2, 4, 6, 1, 3, 5, 7];
@@ -98,7 +121,7 @@ export function trace(m: Uint8Array, w: number, h: number): P2[][] {
     return path;
   };
   // every stretch that starts at an end or a meeting point
-  for (let i = 0; i < w * h; i++) {
+  for (const i of line) {
     if (!nodeAt[i]) continue;
     seen[i] = 1;
     const x = i % w, y = Math.floor(i / w);
@@ -109,8 +132,8 @@ export function trace(m: Uint8Array, w: number, h: number): P2[][] {
     }
   }
   // what is left has no ends: closed loops (an O, the bowl of an a)
-  for (let i = 0; i < w * h; i++) {
-    if (!m[i] || seen[i]) continue;
+  for (const i of line) {
+    if (seen[i]) continue;
     seen[i] = 1;
     const x = i % w, y = Math.floor(i / w);
     const first = step(x, y, -1, i, 0);
@@ -246,23 +269,52 @@ export function traceTubes(src: Uint8Array, w: number, h: number, stroke = 0): {
   return { paths: [...tubes, ...dots(src, w, h, stroke, core)], stroke };
 }
 
+/** unbroken stretches of lit (or dark) pixels, row by row: where each starts and ends, its row, and where each row's begin */
+type Runs = { from: number[]; to: number[]; row: number[]; rowAt: number[]; group: number[] };
+
+/** the stretches, grouped into patches that touch (diagonally too when `corners`); a group is named by its first stretch */
+function patches(src: Uint8Array, w: number, h: number, lit: 0 | 1, corners: boolean): Runs {
+  const from: number[] = [], to: number[] = [], row: number[] = [], rowAt: number[] = [], group: number[] = [];
+  const root = (a: number) => { while (group[a] !== a) a = group[a] = group[group[a]]; return a; };
+  const reach = corners ? 1 : 0, other = lit ? 0 : 1;
+  for (let y = 0; y < h; y++) {
+    let above = y ? rowAt[y - 1] : 0;
+    const last = from.length, end = (y + 1) * w;
+    rowAt.push(last);
+    for (let i = y * w; i < end; ) {
+      i = src.indexOf(lit, i);
+      if (i < 0 || i >= end) break;
+      let e = src.indexOf(other, i);
+      if (e < 0 || e > end) e = end;
+      const a = i - y * w, b = e - y * w, k = from.length;
+      from.push(a); to.push(b); row.push(y); group.push(k);
+      if (y) {
+        while (above < last && to[above] + reach <= a) above++;
+        for (let j = above; j < last && from[j] < b + reach; j++) {
+          const p = root(j), q = root(k);
+          if (p < q) group[q] = p; else group[p] = q;
+        }
+      }
+      i = e;
+    }
+  }
+  rowAt.push(from.length);
+  for (let k = 0; k < group.length; k++) group[k] = root(k);
+  return { from, to, row, rowAt, group };
+}
+
 /** the mask with every enclosed dark patch smaller than `area` px lit; null when there is none */
 function closePinholes(src: Uint8Array, w: number, h: number, area: number): Uint8Array | null {
-  const seen = new Uint8Array(w * h);
+  const { from, to, row, group } = patches(src, w, h, 0, false);
+  const size = new Float64Array(group.length);
+  for (let k = 0; k < group.length; k++) {
+    const open = row[k] === 0 || row[k] === h - 1 || from[k] === 0 || to[k] === w;
+    size[group[k]] += open ? Infinity : to[k] - from[k];
+  }
   let out: Uint8Array | null = null;
-  for (let i = 0; i < src.length; i++) {
-    if (src[i] || seen[i]) continue;
-    const patch = [i];
-    let edge = false;
-    seen[i] = 1;
-    for (let k = 0; k < patch.length; k++) {
-      const j = patch[k], x = j % w, y = (j - x) / w;
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
-      for (const n of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w]) {
-        if (n >= 0 && n < src.length && !src[n] && !seen[n]) { seen[n] = 1; patch.push(n); }
-      }
-    }
-    if (!edge && patch.length < area) { out ??= src.slice(); for (const j of patch) out[j] = 1; }
+  for (let k = 0; k < group.length; k++) if (size[group[k]] < area) {
+    out ??= src.slice();
+    out.fill(1, row[k] * w + from[k], row[k] * w + to[k]);
   }
   return out;
 }
@@ -294,29 +346,20 @@ export function smooth(p: P2[], reach: number): P2[] {
  * (بيتي without its dots). Every lit blob no tube runs through becomes a short tube of its own.
  */
 function dots(src: Uint8Array, w: number, h: number, stroke: number, tubes: P2[][]): P2[][] {
-  const blob = new Int32Array(w * h);
+  const { from, to, row, rowAt, group } = patches(src, w, h, 1, true);
   const found: { n: number; x: number; y: number; xx: number; yy: number; xy: number }[] = [];
-  const stack: number[] = [];
-  for (let i = 0; i < src.length; i++) {
-    if (!src[i] || blob[i]) continue;
-    const id = found.push({ n: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0 });
-    const b = found[id - 1];
-    blob[i] = id; stack.push(i);
-    while (stack.length) {
-      const j = stack.pop()!, x = j % w, y = (j - x) / w;
-      b.n++; b.x += x; b.y += y; b.xx += x * x; b.yy += y * y; b.xy += x * y;
-      for (let k = 0; k < 8; k++) {
-        const nx = x + DX[k], ny = y + DY[k], o = ny * w + nx;
-        if (nx >= 0 && ny >= 0 && nx < w && ny < h && src[o] && !blob[o]) { blob[o] = id; stack.push(o); }
-      }
-    }
+  const blob = new Int32Array(group.length);
+  for (let k = 0; k < group.length; k++) {
+    if (group[k] === k) blob[k] = found.push({ n: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0 }); else blob[k] = blob[group[k]];
+    const b = found[blob[k] - 1], y = row[k];
+    for (let x = from[k]; x < to[k]; x++) { b.n++; b.x += x; b.y += y; b.xx += x * x; b.yy += y * y; b.xy += x * y; }
   }
   const lit = new Set<number>();
   for (const t of tubes) for (const [x, y] of t) {
     // smoothing may leave a point just off its own blob: look round it
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const nx = Math.round(x) + dx, ny = Math.round(y) + dy;
-      if (nx >= 0 && ny >= 0 && nx < w && ny < h) lit.add(blob[ny * w + nx]);
+    const cx = Math.round(x), cy = Math.round(y);
+    for (let ny = Math.max(0, cy - 1); ny <= Math.min(h - 1, cy + 1); ny++) {
+      for (let k = rowAt[ny]; k < rowAt[ny + 1] && from[k] <= cx + 1; k++) if (to[k] > cx - 1) lit.add(blob[k]);
     }
   }
   return found.flatMap((b, i): P2[][] => {

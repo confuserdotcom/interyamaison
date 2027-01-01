@@ -19,37 +19,31 @@ export type Along = {
 
 export function along(outline: Pt[]): Along {
   const n = outline.length;
-  const start: number[] = [];
+  // each segment laid out flat: its start, its direction, its length and where it begins along the outline
+  const S = 6, seg = new Float64Array(n * S);
   let length = 0;
   for (let i = 0; i < n; i++) {
-    start.push(length);
     const [ax, ay] = outline[i], [bx, by] = outline[(i + 1) % n];
-    length += Math.hypot(bx - ax, by - ay);
+    const dx = bx - ax, dy = by - ay;
+    seg.set([ax, ay, dx, dy, dx * dx + dy * dy || 1, length], i * S);
+    length += Math.hypot(dx, dy);
   }
-  // the extrusion asks about the same corner many times (faces share them): answer each once
-  const seen = new Map<string, [number, number]>();
+  // the extrusion asks about the same corner many times (faces share them): answer each once.
+  // The key is the point to a micron, both numbers in one
+  const seen = new Map<number, [number, number]>();
   const at = (x: number, y: number): [number, number] => {
-    const key = `${x.toFixed(6)} ${y.toFixed(6)}`;
-    const hit = seen.get(key);
-    if (hit) return hit;
-    const r = nearest(x, y);
-    seen.set(key, r);
+    const key = Math.round(x * 1e6) * 0x4000000 + Math.round(y * 1e6);
+    let r = seen.get(key);
+    if (!r) seen.set(key, r = nearest(x, y));
     return r;
   };
-  const toSeg = (i: number, x: number, y: number): [number, number] => {
-    const [ax, ay] = outline[i], [bx, by] = outline[(i + 1) % n];
-    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+  // the best segment so far: the distance to it squared, the place along the outline, its number
+  let best = 0, s = 0, k = 0;
+  const tryOne = (i: number, x: number, y: number) => {
+    const o = i * S, ax = seg[o], ay = seg[o + 1], dx = seg[o + 2], dy = seg[o + 3], l2 = seg[o + 4];
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
-    return [Math.hypot(ax + t * dx - x, ay + t * dy - y), start[i] + t * Math.sqrt(l2)];
-  };
-  /** the nearest point of the whole outline */
-  const full = (x: number, y: number): [number, number, number] => {
-    let best = Infinity, s = 0, k = 0;
-    for (let i = 0; i < n; i++) {
-      const [d, u] = toSeg(i, x, y);
-      if (d < best) { best = d; s = u; k = i; }
-    }
-    return [s, best, k];
+    const ex = ax + t * dx - x, ey = ay + t * dy - y, d = ex * ex + ey * ey;
+    if (d < best) { best = d; s = seg[o + 5] + t * Math.sqrt(l2); k = i; }
   };
   // the extrusion walks round the outline, so the answer is nearly always
   // next to the last one: look there first, and only search everywhere when
@@ -57,16 +51,15 @@ export function along(outline: Pt[]): Along {
   let hint = 0;
   const WINDOW = 6;
   const nearest = (x: number, y: number): [number, number] => {
-    let best = Infinity, s = 0, k = hint;
-    for (let j = -WINDOW; j <= WINDOW; j++) {
-      const i = (hint + j + n) % n;
-      const [d, u] = toSeg(i, x, y);
-      if (d < best) { best = d; s = u; k = i; }
-    }
+    best = Infinity; s = 0; k = hint;
+    for (let j = -WINDOW; j <= WINDOW; j++) tryOne((((hint + j) % n) + n) % n, x, y);
     const edge = Math.abs(((k - hint + n + n / 2) % n) - n / 2) >= WINDOW;
-    if (edge || best > 0.12) [s, best, k] = full(x, y);
+    if (edge || best > 0.12 * 0.12) {
+      best = Infinity;
+      for (let i = 0; i < n; i++) tryOne(i, x, y);
+    }
     hint = k;
-    return [s, best];
+    return [s, Math.sqrt(best)];
   };
   return { at, length };
 }

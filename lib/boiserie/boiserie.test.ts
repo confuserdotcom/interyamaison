@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fromAddress, parseDocument, toAddress } from "@/lib/design/document";
+import { fromAddress, toAddress } from "@/lib/design/document";
+import { parseDocument } from "@/lib/design/parseDocument";
 import { madeOf, pieceFromQuery } from "@/lib/shop/pieces";
 import { DEFAULT_RATES, priceFor, wallPrice } from "@/lib/shop/pricing";
 import {

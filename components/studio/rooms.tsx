@@ -19,6 +19,8 @@ import { type SurfaceId, repeated, surface } from "./surfaces";
 import { JapandiLiving, JapandiShell } from "./japandi";
 import { MinimalLiving, MinimalShell } from "./minimal";
 import { RiadLiving, RiadShell } from "./riad";
+import { Straight } from "./addedLight";
+import { warmPieces } from "./warm";
 import { ClothesRail, FoldedShelf, RAIL_HALF, SHELF_HALF } from "./shopWall";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
@@ -82,6 +84,15 @@ export function Ball({ at, r, color, glow = false }: { at: V3; r: number; color:
 const POT_R = 0.19, POT_H = 0.42;
 const POT = new THREE.LatheGeometry(potProfile(POT_R, POT_H), 40);
 
+/** grown once a visit: a handful of spots, and the rooms come back to them. The graphics card's copy is freed with the page */
+const grown = new Map<string, ReturnType<typeof buildPlant>>();
+function plantOf(kind: PlantKind, seed: number) {
+  const key = `${kind}${seed}`;
+  let p = grown.get(key);
+  if (!p) grown.set(key, p = buildPlant(kind, seed, soilHeight(POT_H)));
+  return p;
+}
+
 /**
  * A potted plant (lib/plant.ts): real leaf blades on arching stems, or a
  * snake plant's upright swords, in a lathe-turned pot with soil. The same
@@ -90,8 +101,7 @@ const POT = new THREE.LatheGeometry(potProfile(POT_R, POT_H), 40);
 export function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: number; kind?: PlantKind; pot?: string }) {
   const [x, y, z] = at;
   const seed = Math.round((x * 31 + z * 17) * 100) >>> 0;
-  const plant = useMemo(() => buildPlant(kind, seed, soilHeight(POT_H)), [kind, seed]);
-  useEffect(() => () => { plant.leaves.dispose(); plant.stems?.dispose(); }, [plant]);
+  const plant = plantOf(kind, seed);
   return (
     <group position={[x, y, z]} scale={s}>
       <mesh geometry={POT} castShadow receiveShadow>
@@ -369,12 +379,14 @@ function Fit({ children }: { children?: ReactNode }) {
     if (!g) return;
     const box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
     const fit = () => {
+      // the room's own place once; then each piece alone, not every piece again for every piece
+      g.updateWorldMatrix(true, false);
       for (const o of g.children) {
         // undo the last fit, then measure the piece as drawn
         const was = o.userData.fit as { x: number; sx: number } | undefined;
         if (was) { o.position.x = was.x; o.scale.x = was.sx; } else o.userData.fit = { x: o.position.x, sx: o.scale.x };
         o.visible = true;
-        g.updateWorldMatrix(true, true);
+        o.updateWorldMatrix(false, true);
         // a baked piece's contact shadow spreads past the piece: measure the piece alone
         if (o.children.some((k) => k.name.endsWith("-shadow"))) {
           box.makeEmpty();
@@ -410,14 +422,14 @@ function Fit({ children }: { children?: ReactNode }) {
 
 const FADE_MS = 300;
 
-type Fading = { m: THREE.Material; opacity: number; transparent: boolean }[];
+type Fading = { m: THREE.Material; opacity: number; transparent: boolean; single: boolean }[];
 
 /** every material of the pieces once, with the opacity it came with */
 function materialsOf(pieces: THREE.Object3D[]): Fading {
-  const list: Fading = [];
+  const list: Fading = [], seen = new Set<THREE.Material>();
   for (const o of pieces) o.traverse((c) => {
     if (!(c instanceof THREE.Mesh)) return;
-    for (const m of Array.isArray(c.material) ? c.material : [c.material]) if (!list.some((e) => e.m === m)) list.push({ m, opacity: m.opacity, transparent: m.transparent });
+    for (const m of Array.isArray(c.material) ? c.material : [c.material]) if (!seen.has(m)) { seen.add(m); list.push({ m, opacity: m.opacity, transparent: m.transparent, single: m.forceSinglePass }); }
   });
   return list;
 }
@@ -427,7 +439,9 @@ function fadeTo(list: Fading, k: number) {
   for (const e of list) {
     e.m.opacity = e.opacity * k;
     const transparent = e.transparent || k < 1;
-    if (e.m.transparent !== transparent) { e.m.transparent = transparent; e.m.needsUpdate = true; }
+    // a see-through piece with two sides is drawn twice, its back then its front, each with a program
+    // of its own: not for the third of a second a solid piece fades in
+    if (e.m.transparent !== transparent) { e.m.transparent = transparent; e.m.forceSinglePass = e.single || !e.transparent && transparent; e.m.needsUpdate = true; }
   }
 }
 
@@ -910,7 +924,16 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
   room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; half?: number; setUrl?: string | null; standUrl?: string | null; onSet?: (shown: boolean) => void; stands?: Stands;
 }) {
   const look = LOOK[room];
-  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null, standUrl);
+  // the set joins the room once the graphics card is ready to draw it (warm.ts), fading and then solid.
+  // It used to be handed over in one go, on the frame it first showed, and the page froze for it
+  const get = useThree((s) => s.get);
+  const straight = useRef(false), toScreen = useContext(Straight);
+  useEffect(() => { straight.current = toScreen; }, [toScreen]);
+  const warm = useCallback((s: RoomSet, live: () => boolean) => {
+    const { gl, scene, camera } = get(), mats = materialsOf(s.pieces);
+    return warmPieces(gl, scene, camera, s.pieces, mats.map((e) => e.m), straight.current, [() => fadeTo(mats, 0), () => fadeTo(mats, 1)], live);
+  }, [get]);
+  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null, standUrl, warm);
   const shown = setStyle(room, style);
   const dress = shown === "moderne" ? null : shown;
   return (

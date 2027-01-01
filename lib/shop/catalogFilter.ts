@@ -14,14 +14,14 @@ export function budgetBounds(budget?: string): [number | null, number | null] {
   return [lo ?? null, hi ?? null];
 }
 
-export function keeps(p: Filterable, { room, budget, tone }: Filters): boolean {
-  const [lo, hi] = budgetBounds(budget);
+export function keeps(p: Filterable, { room, budget, tone }: Filters, [lo, hi] = budgetBounds(budget)): boolean {
   return (!room || p.rooms.includes(room)) && (!tone || !!p.tones?.includes(tone)) && (p.min > 0 || (lo == null && hi == null)) && (lo == null || p.min >= lo) && (hi == null || p.min < hi);
 }
 
 /** the places in the list of the pieces the filters keep, in the order asked for; a piece on quote has no price and comes last */
 export function shownBy(items: readonly Filterable[], f: Filters): number[] {
-  const kept = items.map((it, i) => (keeps(it, f) ? i : -1)).filter((i) => i >= 0);
+  const bounds = budgetBounds(f.budget), kept: number[] = [];
+  for (let i = 0; i < items.length; i++) if (keeps(items[i], f, bounds)) kept.push(i);
   if (f.sort !== "low" && f.sort !== "high") return kept;
   const dir = f.sort === "low" ? 1 : -1;
   return kept.sort((a, b) => { const x = items[a].min, y = items[b].min; return x > 0 && y > 0 ? (x - y) * dir || a - b : x > 0 ? -1 : y > 0 ? 1 : a - b; });

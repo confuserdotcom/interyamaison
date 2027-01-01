@@ -1,5 +1,6 @@
 import "server-only";
-import { parseDocument, type DesignDocument } from "@/lib/design/document";
+import { type DesignDocument } from "@/lib/design/document";
+import { parseDocument } from "@/lib/design/parseDocument";
 import type { supabaseServer } from "@/lib/supabase/server";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;

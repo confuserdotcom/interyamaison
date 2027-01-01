@@ -4,9 +4,10 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { loadPicture } from "./picture";
+import { sharePictures, sharing } from "@/lib/sharedPictures";
+import { handOver, lightMap } from "./warm";
 
 /**
  * The real finishes: scanned oak and walnut veneer, brushed metal and a
@@ -49,14 +50,7 @@ function loadPart(gl: THREE.WebGLRenderer, id: "studio" | FinishId): Promise<unk
     const [roughnessMap, normalMap] = await Promise.all([tex("brushed-rough", false, false), tex("brushed-normal", false, false)]);
     return { roughnessMap, normalMap };
   };
-  const studio = () => new HDRLoader().loadAsync(`${BASE}studio.hdr`).then((hdr) => {
-    hdr.mapping = THREE.EquirectangularReflectionMapping;
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const env = pmrem.fromEquirectangular(hdr).texture;
-    hdr.dispose();
-    pmrem.dispose();
-    return env;
-  });
+  const studio = () => lightMap(gl, `${BASE}studio.hdr`);
   p = (id === "studio" ? studio() : id === "brushed" ? brushed() : wood(id)).then(
     (v) => { (got as Record<string, unknown>)[id] = v; },
     (e) => { pending.delete(id); throw e; },
@@ -85,7 +79,10 @@ export function useReal(need: FinishId | null = null): Real | null {
   useEffect(() => {
     let live = true;
     const start = () => {
-      Promise.all([loadPart(gl, "studio"), need && loadPart(gl, need)]).then(() => {
+      Promise.all([loadPart(gl, "studio"), need && loadPart(gl, need)]).then(async () => {
+        // only the finish that is worn: the others stay off the graphics card until they are
+        const worn = need && got[need];
+        if (worn) await handOver(gl, [worn.map, worn.roughnessMap, worn.normalMap], () => live);
         if (live) arrived((n) => n + 1);
         loadRest(gl);
       }, () => { /* the plain colours stay; asked for again next time */ });
@@ -123,21 +120,14 @@ const probes = new Map<string, Promise<THREE.Texture | null>>();
 function loadProbe(gl: THREE.WebGLRenderer, url: string): Promise<THREE.Texture | null> {
   let p = probes.get(url);
   if (!p) {
-    p = new HDRLoader().loadAsync(url).then((hdr) => {
-      hdr.mapping = THREE.EquirectangularReflectionMapping;
-      const pmrem = new THREE.PMREMGenerator(gl);
-      const env = pmrem.fromEquirectangular(hdr).texture;
-      hdr.dispose();
-      pmrem.dispose();
-      return env;
-    }, () => { probes.delete(url); return null; });
+    p = lightMap(gl, url).catch(() => { probes.delete(url); return null; });
     probes.set(url, p);
   }
   return p;
 }
 
 function loadSet(gl: THREE.WebGLRenderer, url: string, probeUrl: string | null): Promise<RoomSet> {
-  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  const gltf = sharePictures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)).loadAsync(url);
   const probe = probeUrl ? loadProbe(gl, probeUrl) : Promise.resolve(null);
   return Promise.all([gltf, probe]).then(([g, p]) => {
     g.scene.traverse((o) => {
@@ -178,8 +168,9 @@ function release(s: RoomSet) {
  * The set at `url`, or null until it lands. `stand`: a set already shown that `url` refines (the
  * lite set, while the full one downloads on a phone, CON-355): it stays on screen meanwhile, the
  * full one takes its place in one frame, and the lite one is let go.
+ * `warm` gets the graphics card ready for a set before it is handed out.
  */
-export function useRoomSet(url: string | null, probeUrl: string | null, stand: string | null = null): RoomSet | null {
+export function useRoomSet(url: string | null, probeUrl: string | null, stand: string | null = null, warm: (s: RoomSet, live: () => boolean) => Promise<void> = async () => {}): RoomSet | null {
   const gl = useThree((s) => s.gl);
   const [set, setSet] = useState<{ url: string; set: RoomSet } | null>(null);
   const current = useRef(set);
@@ -191,7 +182,9 @@ export function useRoomSet(url: string | null, probeUrl: string | null, stand: s
     const start = () => {
       let p = sets.get(url);
       if (!p) { p = loadSet(gl, url, probeUrl); sets.set(url, p); }
-      p.then((s) => {
+      p.then(async (s) => {
+        if (!live) return;
+        await warm(s, () => live).catch(() => { /* drawn cold, as before */ });
         if (!live) return;
         const was = current.current;
         if (stand && stand !== url && was?.url === stand) {
@@ -210,7 +203,7 @@ export function useRoomSet(url: string | null, probeUrl: string | null, stand: s
       // the swap already happened: the lite set goes now, even if the view moves on before the wait is over
       if (retired) { clearTimeout(retired.timer); release(retired.set); }
     };
-  }, [gl, url, probeUrl, stand]);
+  }, [gl, url, probeUrl, stand, warm]);
   return set && (set.url === url || (!!stand && set.url === stand)) ? set.set : null;
 }
 
@@ -233,7 +226,10 @@ function loadScan(gl: THREE.WebGLRenderer, id: ShellScan): Promise<Finish> {
       return t;
     });
   const color = id === "plaster" ? Promise.resolve(undefined) : tex("color", true);
-  return Promise.all([color, tex("rough", false), tex("normal", false)]).then(([map, roughnessMap, normalMap]) => ({ map, roughnessMap, normalMap }));
+  return Promise.all([color, tex("rough", false), tex("normal", false)]).then(async ([map, roughnessMap, normalMap]) => {
+    await handOver(gl, [map, roughnessMap, normalMap]);
+    return { map, roughnessMap, normalMap };
+  });
 }
 
 /**
@@ -260,7 +256,7 @@ export function useShellScan(id: ShellScan | null, rx: number, ry: number): Fini
   const f = base && base.id === id ? base.f : null;
   const out = useMemo(() => {
     if (!f) return null;
-    const one = (t: THREE.Texture) => { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
+    const one = (t: THREE.Texture) => { const c = sharing(t); c.repeat.set(rx, ry); return c; };
     return { map: f.map && one(f.map), roughnessMap: one(f.roughnessMap), normalMap: one(f.normalMap) };
   }, [f, rx, ry]);
   useEffect(() => () => { if (out) [out.map, out.roughnessMap, out.normalMap].forEach((t) => t?.dispose()); }, [out]);

@@ -28,7 +28,7 @@ const TRACE_W = 800;
 const toMask = (c: HTMLCanvasElement, lit: (r: number, g: number, b: number, a: number) => boolean): Px => {
   const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
   const m = new Uint8Array(c.width * c.height);
-  for (let i = 0; i < m.length; i++) m[i] = lit(d[i * 4], d[i * 4 + 1], d[i * 4 + 2], d[i * 4 + 3]) ? 1 : 0;
+  for (let i = 0; i < m.length; i++) if (d[i * 4 + 3]) m[i] = lit(d[i * 4], d[i * 4 + 1], d[i * 4 + 2], d[i * 4 + 3]) ? 1 : 0;
   return { m, w: c.width, h: c.height };
 };
 
@@ -74,7 +74,10 @@ function wordMask(text: string, font: NeonFont, aspect: number, icon?: NeonIcon,
   }
   // halfway between the first line's lowest ink and the second line's highest
   const split = lines.length > 1 ? top + ((base[0] + box[0].actualBoundingBoxDescent + base[1] - box[1].actualBoundingBoxAscent) / 2) * k : undefined;
-  return { ...toMask(c, (_r, _g, _b, a) => a > 127), split };
+  const px = new Uint32Array(g.getImageData(0, 0, c.width, c.height).data.buffer), m = new Uint8Array(px.length);
+  // a pixel is one number, its opacity on top: lit when more than half covered
+  for (let i = 0; i < m.length; i++) m[i] = px[i] >>> 31;
+  return { m, w: c.width, h: c.height, split };
 }
 
 /** the lines of a drawing: dark ink on light paper (usual) or the reverse */
@@ -150,13 +153,11 @@ function build(px: Px, w: number, h: number, backing: NeonSpec["backing"], two: 
   const cast = (group: P2[][]) => {
     if (!group.length) return null;
     const glow = wallGlow(group.map((p) => p.map(m)), gw, gh);
-    const half = new Uint16Array(glow.w * glow.h * 4), one = THREE.DataUtils.toHalfFloat(1);
+    const half = new Uint16Array(glow.w * glow.h * 4).fill(THREE.DataUtils.toHalfFloat(1));
     for (let y = 0; y < glow.h; y++) for (let x = 0; x < glow.w; x++) {
       // a data texture starts at the bottom row; white, with the strength (0 to 1) in alpha, so the
       // corner shading returns as the light fades and not at the texture's edge (lightColors in lib/glow.ts)
-      const o = (y * glow.w + x) * 4;
-      half[o] = half[o + 1] = half[o + 2] = one;
-      half[o + 3] = THREE.DataUtils.toHalfFloat(glow.data[(glow.h - 1 - y) * glow.w + x]);
+      half[(y * glow.w + x) * 4 + 3] = THREE.DataUtils.toHalfFloat(glow.data[(glow.h - 1 - y) * glow.w + x]);
     }
     const t = new THREE.DataTexture(half, glow.w, glow.h, THREE.RGBAFormat, THREE.HalfFloatType);
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
