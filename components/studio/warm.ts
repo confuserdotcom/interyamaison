@@ -1,5 +1,6 @@
 import type { Camera, Material, Object3D, Scene, Texture, WebGLRenderer } from "three";
 import * as THREE from "three";
+import { drawnInSoftware, readDevice } from "@/lib/deviceTier";
 import { decodeHdr } from "@/lib/hdr";
 
 /**
@@ -14,7 +15,7 @@ import { decodeHdr } from "@/lib/hdr";
 /** ms of the page's time one slice of work may take */
 const SLICE = 5;
 /** ms: a card that never says it is ready holds nothing back for longer */
-const LONGEST = 3000;
+const LONGEST = 1000;
 const pause = (ms: number) => new Promise<void>((go) => setTimeout(go, ms));
 /** lets the page do what waits, then goes on. Not a timer: the browser holds back a timer that follows others by 4 ms each time */
 export const breath = () => new Promise<void>((go) => {
@@ -22,6 +23,17 @@ export const breath = () => new Promise<void>((go) => {
   port1.onmessage = () => { port1.close(); go(); };
   port2.postMessage(0);
 });
+
+/**
+ * Without a graphics card the processor builds the programs, and nothing is gained by asking early:
+ * measured there, the first picture came at 13 s instead of 7. Such a machine draws straight away.
+ */
+const soft = new WeakMap<WebGLRenderer, boolean>();
+function inSoftware(gl: WebGLRenderer) {
+  let is = soft.get(gl);
+  if (is === undefined) soft.set(gl, is = drawnInSoftware(readDevice(gl.getContext()).gpu));
+  return is;
+}
 
 type Program = { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown };
 type Props = { programs?: Map<string, Program> };
@@ -118,6 +130,7 @@ export function picturesOf(materials: Iterable<Material>): Texture[] {
  * nine for nothing and to bring the first picture later.
  */
 export async function warmScene(gl: WebGLRenderer, scene: Scene, camera: Camera, screen: boolean, live: () => boolean) {
+  if (inSoftware(gl)) return;
   await ask(gl, [scene], scene, camera, screen, live);
   await settled(gl, materialsIn(scene), live);
 }
@@ -127,6 +140,7 @@ export async function warmScene(gl: WebGLRenderer, scene: Scene, camera: Camera,
  * in (fading, then as loaded), as each needs a program of its own.
  */
 export async function warmPieces(gl: WebGLRenderer, scene: Scene, camera: Camera, pieces: Object3D[], materials: Material[], screen: boolean, states: (() => void)[], live: () => boolean) {
+  if (inSoftware(gl)) return;
   for (const state of states) { state(); await ask(gl, pieces, scene, camera, screen, live); }
   await handOver(gl, picturesOf(materials), live);
   await settled(gl, materials, live);

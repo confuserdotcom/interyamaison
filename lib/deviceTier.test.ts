@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startTier } from "./deviceTier";
+import { drawnInSoftware, startTier } from "./deviceTier";
 
 const desk = { cores: 8, memory: 8, touch: false };
 const phone = { cores: 8, memory: 6, touch: true };
@@ -48,4 +48,16 @@ describe("start tier", () => {
     expect(startTier({ gpu: "", cores: 8, memory: 4, touch: false })).toBe(0);
     expect(startTier({ gpu: "Apple GPU", cores: 4, memory: 0, touch: false })).toBe(2);
   });
+});
+
+describe("drawn in software", () => {
+  it.each([
+    ["ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)", true],
+    ["llvmpipe (LLVM 15.0.7, 256 bits)", true],
+    ["ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)", true],
+    ["ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)", false],
+    ["Mali-G57 MC2", false],
+    ["Apple GPU", false],
+    ["", false],
+  ])("%s: %s", (gpu, soft) => expect(drawnInSoftware(gpu)).toBe(soft));
 });
