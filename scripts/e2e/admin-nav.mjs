@@ -16,6 +16,10 @@ check(signedIn(await loginAs(b, base)), `${tag}: dev root signs in`);
 const client = await b.ev(`(async () => {
   const r = await fetch('/admin/clients'); const html = await r.text();
   const m = html.match(/href="\\/admin\\/clients\\/([0-9a-f-]{36})"/); return m ? m[1] : null; })()`);
+// orders to look for, by the start of their number: it carries the year they were made in, so it is read from
+// one of them ("C-2026" written here failed every pull request from the first minute of 2027)
+const orderYear = await b.ev(`(async () => (await (await fetch('/admin/orders')).text()).match(/\\bC-\\d{4}(?=-)/)?.[0] ?? null)()`);
+check(!!orderYear, `${tag}: there are orders to search for (${orderYear})`);
 
 const SIDE = 'nav[data-nav="side"]', BAR = 'nav[data-nav="bar"]';
 await b.go(`${base}/admin/orders`);
@@ -176,7 +180,7 @@ if (!phone) {
 check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag} inbox: no sideways scroll`);
 
 // search page
-await b.go(`${base}/admin/search?q=C-2026`);
+await b.go(`${base}/admin/search?q=${orderYear}`);
 check(await b.ev(`!!document.querySelector('[data-search-group="order"] a[href^="/admin/orders/"]')`), `${tag}: search page finds orders by number`);
 await b.go(`${base}/admin/search?q=x`);
 check(await b.ev(`document.body.innerText.includes('au moins deux')`), `${tag}: search explains the two-character minimum`);
@@ -193,7 +197,7 @@ const opened = await b.wait(OPEN, 6000);
 check(opened, `${tag}: Cmd+K opens the palette`);
 if (opened) {
   check(await b.wait(`document.activeElement?.matches('[data-palette-input]')`, 3000), `${tag}: focus is in the palette's field`);
-  await b.type("C-2026");
+  await b.type(orderYear);
   check(await b.wait(`!!document.querySelector('[role=option][data-value^="/admin/orders/"]')`, 6000), `${tag}: palette finds orders`);
   // Enter right after typing opens the first hit (nothing highlighted yet)
   const first = await b.ev(`document.querySelector('[role=option]')?.dataset.value`);
@@ -203,7 +207,7 @@ if (opened) {
   // arrows move the highlight, Enter opens the highlighted row
   await b.key("k", { meta: true });
   await b.wait(OPEN, 4000);
-  await b.type("C-2026");
+  await b.type(orderYear);
   await b.wait(`!!document.querySelector('[role=option][data-value^="/admin/orders/"]')`, 6000);
   await b.key("ArrowDown");
   await b.key("ArrowDown");
@@ -228,7 +232,7 @@ if (client) {
 }
 if (phone) {
   // every control 44px on the phone; links inside a sentence are inline targets, a checkbox counts by its label
-  for (const p of ["/admin", "/admin/dashboard", "/admin/deliveries", "/admin/stock/suppliers", "/admin/reviews", "/admin/settings/automations", "/admin/menu", "/admin/search?q=C-2026"]) {
+  for (const p of ["/admin", "/admin/dashboard", "/admin/deliveries", "/admin/stock/suppliers", "/admin/reviews", "/admin/settings/automations", "/admin/menu", `/admin/search?q=${orderYear}`]) {
     await b.go(`${base}${p}`);
     const small = await b.ev(`[...document.querySelectorAll('[role=main] :is(button, a, input:not([type=hidden]), select, textarea, summary)')]
       // a kit text field's tap target is its frame, which the <input> fills (astryx.css)
