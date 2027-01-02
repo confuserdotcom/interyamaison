@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { SHUTTER_GAP, WINDOW_FRAME as FRAME, shutterWidth } from "@/lib/farWall";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Box, Cyl, LightCtx, type SetProps, Soft, Table, WithSet, boxes, hot, useRoomSize, type V3 } from "./rooms";
 
@@ -20,8 +21,6 @@ const OAK_DARK = "#4a3a2c";
 const PAPER = "#f2ebdd";
 const LINEN = "#c7bba6";
 const CHARCOAL = "#5c5650";
-/** the window frame's width (rooms.tsx Shell) */
-const FRAME = 0.07;
 /** the slat wall: a slat, the gap between two, and the panel's widest */
 const SLAT = 0.035;
 const SLAT_GAP = 0.018;
@@ -49,12 +48,12 @@ function Shoji({ win }: { win: Win }) {
   const { W, D } = useRoomSize();
   const { grid, paper } = useMemo(() => {
     const [wx, wy] = win.at, [ww, wh] = win.size;
-    const pw = Math.min(ww / 2, 0.8), ph = wh + 2 * FRAME + 0.1;
+    const pw = shutterWidth(ww), ph = wh + 2 * FRAME + 0.1;
     const list: [V3, V3][] = [];
     const panes: { x: number; w: number; h: number }[] = [];
     const z = D - 0.04, frame = 0.035, bar = 0.012;
     for (const side of [-1, 1]) {
-      const cx = wx + side * (ww / 2 + FRAME + 0.02 + pw / 2);
+      const cx = wx + side * (ww / 2 + FRAME + SHUTTER_GAP + pw / 2);
       if (Math.abs(cx) + pw / 2 > W / 2 - 0.05) continue;
       list.push(
         [[cx, wy + ph / 2 - frame / 2, z], [pw, frame, 0.03]],

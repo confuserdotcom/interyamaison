@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { SHUTTER_GAP, WINDOW_FRAME as FRAME, shutterWidth } from "@/lib/farWall";
 import { useShellScan } from "./materials";
 import { Box, Cyl, LightCtx, Plant, type SetProps, Soft, Table, WithSet, boxes, hot, useRoomSize, useSurface, type V3 } from "./rooms";
 
@@ -25,8 +26,6 @@ const TILE = 0.8;
 /** the carved frieze's height, and the metres one carving covers */
 const FRIEZE = 0.28;
 const CARVING = 0.24;
-/** the window frame's width (rooms.tsx Shell) */
-const FRAME = 0.07;
 
 /** one zellige panel on a wall: a w x h plane whose bottom-left corner is at (x0, 0) along the wall */
 function Zellige({ w, h, at, ry }: { w: number; h: number; at: V3; ry: number }) {
@@ -137,11 +136,11 @@ function Mashrabiya({ win }: { win: Win }) {
   const { W, D } = useRoomSize();
   const geo = useMemo(() => {
     const [wx, wy] = win.at, [ww, wh] = win.size;
-    const pw = Math.min(ww / 2, 0.8), ph = wh + 2 * FRAME;
+    const pw = shutterWidth(ww), ph = wh + 2 * FRAME;
     const list: [V3, V3][] = [];
     const z = D - 0.035, bar = 0.014, step = 0.075, frame = 0.04;
     for (const side of [-1, 1]) {
-      const cx = wx + side * (ww / 2 + FRAME + 0.02 + pw / 2);
+      const cx = wx + side * (ww / 2 + FRAME + SHUTTER_GAP + pw / 2);
       if (Math.abs(cx) + pw / 2 > W / 2 - 0.05) continue;
       list.push(
         [[cx, wy + ph / 2 - frame / 2, z], [pw, frame, 0.035]],
